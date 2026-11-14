@@ -15,7 +15,7 @@ import zipfile
 from pathlib import Path
 
 import publish_update
-from server_net import AUTH_PORT, LAN_ADDRESS
+from server_net import AUTH_PORT, LAN_ADDRESS, ZEROTIER_NETWORK
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = Path("C:/dev/bg3-wow-friend")
@@ -27,8 +27,19 @@ README = """BG3-WoW - a turn-based, D&D-rules World of Warcraft (private server,
 INSTALL (once)
   1. Copy the whole BG3-WoW folder anywhere on your PC (e.g. C:\\Games\\BG3-WoW). It's a complete WoW 3.3.5a client -
      you don't need WoW installed already, and it won't touch any other WoW you have.
+     The game runs over ZeroTier (a free private-network app): the launcher's "Get ZeroTier" and "Join network"
+     buttons walk you through it; then the host approves you once.
   2. Double-click "Play BG3.cmd". It opens the launcher: it checks it can see the host's PC and the server, downloads
      any update, and the PLAY button starts WoW. (Running Wow.exe yourself works too, without the updates.)
+
+ZEROTIER (once - it's how your PC reaches the host's)
+  1. Download ZeroTier from https://www.zerotier.com/download/ (Windows), install it, and say yes to the prompts.
+     (Or: start "Play BG3.cmd" - the launcher's "Get ZeroTier" button opens that page.)
+  2. Join the host's network. Either click "Join network" in the launcher (say yes to the admin prompt), or click the
+     ZeroTier icon by the clock > Join New Network... > paste {network} > Join.
+     If Windows asks whether to let this network find your PC, say Yes.
+  3. Tell the host you've joined: they approve you once (my.zerotier.com > the network > Members > tick "Auth").
+  4. Back in the launcher, click "Check again": the top line should say "Connected - found the host's PC".
 
 LOG IN
   - Use the account name and password you were given. (Account names aren't case sensitive.)
@@ -40,9 +51,8 @@ LOG IN
 
 IT WON'T CONNECT?
   - The server only runs while {host}'s PC is on and the server is started. Ask them.
-  - You must be on the same home network (Wi-Fi) as that PC. The launcher's top line says whether it can see it.
-  - Their PC's address is {address}. If it changed, they'll send you a new realmlist.wtf: put it in
-    BG3-WoW\\Data\\enUS\\ (replacing the old one).
+  - You need ZeroTier running and approved on the host's network. The launcher's top line says where it's stuck.
+  - The host's address on it is {address}.
   - In-game addon missing? Character select > AddOns (bottom left) > make sure "DnD" is ticked.
 
 UPDATES
@@ -71,7 +81,8 @@ def full():
     # the launcher and what it would download, exactly as published, so a fresh bundle starts up to date
     publish_update.publish()
     shutil.copytree(publish_update.FILES, CLIENT, dirs_exist_ok=True)
-    (OUT / "FRIEND-README.txt").write_text(README.format(host="the host", address=LAN_ADDRESS), encoding="utf-8")
+    (OUT / "FRIEND-README.txt").write_text(README.format(host="the host", address=LAN_ADDRESS, network=ZEROTIER_NETWORK),
+                                           encoding="utf-8")
     shutil.copy(OUT / "FRIEND-README.txt", CLIENT / "FRIEND-README.txt")
     print(f"client -> {CLIENT}")
 

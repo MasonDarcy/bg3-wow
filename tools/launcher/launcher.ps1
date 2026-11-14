@@ -6,6 +6,7 @@ $ServerIp   = '__SERVER_IP__'
 $UpdatePort = __UPDATE_PORT__
 $AuthPort   = __AUTH_PORT__
 $WorldPort  = __WORLD_PORT__
+$NetworkId  = '__ZT_NETWORK__'
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
@@ -15,6 +16,7 @@ $LauncherDir = $PSScriptRoot
 $ClientDir   = Split-Path $LauncherDir -Parent
 $StateFile   = Join-Path $LauncherDir 'state.json'
 $BaseUrl     = "http://${ServerIp}:$UpdatePort"
+$ZeroTierExe = 'C:\ProgramData\ZeroTier\One\zerotier-one_x64.exe'
 $Preview     = $env:LAUNCHER_PREVIEW   # host-side screenshot of the window, no network: see the end of this file
 
 # ---------------------------------------------------------------- helpers
@@ -59,6 +61,12 @@ function Get-LocalHash($rel, $state) {
     $hash = Get-Sha256 $full
     $state[$rel] = [pscustomobject]@{ path = $rel; key = $key; sha256 = $hash }
     return $hash
+}
+
+function Get-ZeroTierState {
+    if (-not (Get-Service ZeroTierOneService -ErrorAction SilentlyContinue)) { return 'missing' }
+    if (Get-NetAdapter -ErrorAction SilentlyContinue | Where-Object { $_.Name -like "*$NetworkId*" }) { return 'joined' }
+    return 'notjoined'
 }
 
 function Test-SafePath($rel) {
@@ -272,18 +280,24 @@ function Update-Status {
     $btnPlay.Enabled = $false; $script:Pending = @(); Set-Progress 0
     Install-Staged
 
-    # the home network: can we see the host's PC at all (its update server, or its login port)?
-    $script:NetState = $(if ((Test-Port $UpdatePort) -or (Test-Port $AuthPort)) { 'joined' } else { 'away' })
-    if ($script:NetState -eq 'joined') { Set-Status $lblNet "Found the host's PC ($ServerIp)" $good }
-    else { Set-Status $lblNet "Can't see the host's PC ($ServerIp) - is it on, and are you on the same Wi-Fi?" $bad }
-    $btnFix.Text = 'Check again'
+    # ZeroTier: installed, on the host's network, and can we see the host's PC (its update server or login port)?
+    $script:NetState = Get-ZeroTierState
+    switch ($script:NetState) {
+        'missing'   { Set-Status $lblNet 'ZeroTier is not installed - click "Get ZeroTier"' $bad; $btnFix.Text = 'Get ZeroTier' }
+        'notjoined' { Set-Status $lblNet 'Not on the network yet - click "Join network"' $warn; $btnFix.Text = 'Join network' }
+        default {
+            $btnFix.Text = 'Check again'
+            if ((Test-Port $UpdatePort) -or (Test-Port $AuthPort)) { Set-Status $lblNet "Connected - found the host's PC" $good }
+            else { Set-Status $lblNet "On ZeroTier, but the host's PC isn't answering (off, or not approved you yet)" $warn }
+        }
+    }
 
     Set-Status $lblServer 'Checking...' $dim
     $auth = Test-Port $AuthPort; $world = Test-Port $WorldPort
     if ($auth -and $world) { Set-Status $lblServer 'Online' $good }
     elseif ($auth)         { Set-Status $lblServer 'Login is up, world is starting or restarting...' $warn }
-    elseif ($script:NetState -eq 'joined') { Set-Status $lblServer "Offline - the host's server isn't running" $bad }
-    else                   { Set-Status $lblServer "Unreachable until the host's PC can be seen" $bad }
+    elseif ($script:NetState -eq 'joined') { Set-Status $lblServer "Offline - the host's server isn't running (or you're not approved yet)" $bad }
+    else                   { Set-Status $lblServer 'Unreachable until you are on the network' $bad }
 
     Set-Status $lblUpd 'Checking...' $dim
     try {
@@ -417,7 +431,18 @@ function Start-Companion {
     $script:Timer.Start()
 }
 
-$btnFix.Add_Click({ Update-Status })
+$btnFix.Add_Click({
+    switch ($script:NetState) {
+        'missing' { Start-Process 'https://www.zerotier.com/download/' }
+        'notjoined' {
+            try {
+                Start-Process $ZeroTierExe -ArgumentList '-q', 'join', $NetworkId -Verb RunAs -Wait -WindowStyle Hidden
+                [Windows.Forms.MessageBox]::Show("Join request sent!`n`nTell the host to approve you in ZeroTier, then click 'Check again'.", 'ZeroTier') | Out-Null
+            } catch { }
+        }
+    }
+    Update-Status
+})
 
 $btnPlay.Add_Click({
     $btnPlay.Enabled = $false; $btnFix.Enabled = $false
@@ -445,7 +470,7 @@ if ($Preview) {
     # Host-side check of the look: sample state, drawn off screen to a PNG, then exit. No network, no WoW.
     $form.StartPosition = 'Manual'; $form.Location = New-Object Drawing.Point -3000, -3000
     $form.Show()
-    Set-Status $lblNet "Found the host's PC ($ServerIp)" $good
+    Set-Status $lblNet "Connected - found the host's PC" $good
     Set-Status $lblServer 'Online' $good
     Set-Status $lblUpd 'Version 16: 2 file(s) to download (4.7 MB)' $warn
     $news.Text = "Welcome to BG3-WoW!`r`n`r`nUPDATE v3: more minigames in the finds.`r`n`r`nUPDATE v2: a starting feat for every character."

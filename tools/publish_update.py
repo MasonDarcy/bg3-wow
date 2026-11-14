@@ -13,7 +13,7 @@ import shutil
 import time
 from pathlib import Path
 
-from server_net import AUTH_PORT, LAN_ADDRESS, WORLD_PORT
+from server_net import AUTH_PORT, LAN_ADDRESS, WORLD_PORT, ZEROTIER_NETWORK
 
 ROOT = Path(__file__).resolve().parent.parent
 UPD = Path("C:/dev/bg3-wow-friend/updates")
@@ -58,7 +58,8 @@ def stage():
                 f.unlink()
     launcher = (ROOT / "tools" / "launcher" / "launcher.ps1").read_text(encoding="utf-8-sig")
     launcher = (launcher.replace("__SERVER_IP__", LAN_ADDRESS).replace("__UPDATE_PORT__", str(UPDATE_PORT))
-                .replace("__AUTH_PORT__", str(AUTH_PORT)).replace("__WORLD_PORT__", str(WORLD_PORT)))
+                .replace("__AUTH_PORT__", str(AUTH_PORT)).replace("__WORLD_PORT__", str(WORLD_PORT))
+                .replace("__ZT_NETWORK__", ZEROTIER_NETWORK))
     put(launcher.encode("utf-8-sig"), "Launcher/launcher.ps1")    # (PowerShell 5.1 wants the BOM)
     put(PLAY_CMD.encode("ascii"), "Play BG3.cmd")
 
