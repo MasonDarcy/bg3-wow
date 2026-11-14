@@ -1,0 +1,79 @@
+"""Writes server/configs/{world,auth}server.conf from the .dist files with the bg3 settings."""
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CONF = ROOT / "server" / "configs"
+PW = dict(l.split("=", 1) for l in (ROOT / "db-password.txt").read_text().split())["acore"]
+DB = "127.0.0.1;3308;acore;" + PW + ";{}"
+
+AUTH = {
+    "LoginDatabaseInfo": f'"{DB.format("bg3_auth")}"',
+    "RealmServerPort": "3725",
+    "BindIP": '"0.0.0.0"',                   # every address: this PC and the home network (friends: tools/server_net.py)
+    "LogsDir": '"logs"',
+}
+WORLD = {
+    "LoginDatabaseInfo": f'"{DB.format("bg3_auth")}"',
+    "WorldDatabaseInfo": f'"{DB.format("bg3_world")}"',
+    "CharacterDatabaseInfo": f'"{DB.format("bg3_characters")}"',
+    "DataDir": '"data"',
+    "LogsDir": '"logs"',
+    "WorldServerPort": "8086",
+    "BindIP": '"0.0.0.0"',
+    "Ra.Enable": "0",
+    # SOAP on localhost only (this BG3 server, never the live one): lets tools run GM commands such as
+    # ".dnd spawncheck fix" without anyone typing them in game
+    "SOAP.Enabled": "1",
+    "ActivateWeather": "0",                   # mod-dnd drives the weather (DndWeather.cpp); the core's random weather is off
+    "SOAP.IP": '"127.0.0.1"',
+    "SOAP.Port": "7979",
+    "Updates.EnableDatabases": "7",
+    "Updates.AutoSetup": "1",
+    "SourceDirectory": '"C:/dev/bg3-wow/azerothcore"',
+    "MySQLExecutable": '"C:/dev/wotlk-server/mysql/bin/mysql.exe"',
+    "MapUpdate.Threads": "1",
+    "MaxPlayerLevel": "60",
+    "Rate.Talent": "0",
+    "Rate.Health": "0.0001",
+    "Rate.XP.Kill": "0",
+    "Rate.XP.Quest": "0",
+    "Rate.XP.Explore": "0",
+    "Rate.Drop.Money": "0",
+    # open: warrior (fighter), rogue, shaman (barbarian), mage (wizard), priest (sorcerer), warlock, druid (monk);
+    # shut: paladin, hunter, death knight
+    "CharacterCreating.Disabled.ClassMask": "32",   # only the Death Knight (Paladin = Bard, Hunter = Druid, Priest = Cleric)
+    "SkipCinematics": "2",
+    "Warden.Enabled": "0",
+    "Console.Enable": "0",
+    "SkillGain.Weapon": "0",
+    "SkillGain.Defense": "0",
+    "StartPlayerMoney": "0",
+    "PlayerStart.MapsExplored": "0",
+}
+EXTRA_WORLD = """
+###################################################################################################
+# mod-dnd
+#    Dnd.LogFile           - dice / combat log (relative to the worldserver folder)
+#    Dnd.PlayerTurnSeconds - auto end a player's turn after this many seconds (0 = never)
+#    Dnd.PartySize         - the party every fight is tuned for, whoever turns up (2 for testing; 3 for the real game)
+Dnd.LogFile = "logs/dnd.log"
+Dnd.PlayerTurnSeconds = 0
+Dnd.RestoreSlotsOnDeath = 1
+Dnd.PartySize = 2
+"""
+
+
+def write(name, values, extra=""):
+    text = (CONF / f"{name}.conf.dist").read_text(encoding="utf-8")
+    for k, v in values.items():
+        pat = re.compile(rf"^{re.escape(k)}\s*=.*$", re.M)
+        if not pat.search(text):
+            raise SystemExit(f"{name}: no key {k}")
+        text = pat.sub(f"{k} = {v}".replace("\\", "\\\\"), text, count=1)
+    (CONF / f"{name}.conf").write_text(text + extra, encoding="utf-8")
+
+
+write("authserver", AUTH)
+write("worldserver", WORLD, EXTRA_WORLD)
+print("configs written")

@@ -1,0 +1,324 @@
+"""Orgrimmar's conversations (SPOILERS: every scene and its solutions). Format: tools/dialogue_defs.py.
+
+238 The Overlord's Hall       a vain old overlord stuck in the Valley of Strength (talk)
+239 The Orphanage             the matron standing in the orphanage door (talk; free way out)
+240 The Reagent Seller        the Cleft of Shadow's reagent seller, who is more than that (talk)
+243 The Darkspear Chieftain   Vol'jin, among his people in the Valley of Spirits (talk)
+246 The Old Warrior           Eitrigg, the Warchief's old friend, who commands his guard (talk)
+248 Hellscream's Challenge    Garrosh, spoiling for a war (talk)
+249 The Far Seer              the Elder Far Seer, whose spirits answer the Warchief (talk; free way out)
+Treats in tools/treats_orgrimmar.py feed in as "found:<flag>" clues: runthak_medal (238), orphan_doll (239),
+burning_blade_sigil (240), darkspear_mask (243), fordring_letter (246), hellscream_pendant (248), spirit_totem (249).
+Clearing 240, 246 or 249, either way, takes a piece of the Warchief's lair away (orgrimmar.LAIR).
+"""
+from dialogue_defs import (END, EXCLAIM, FIGHT, LAUGH, NO, ONCE, PEACE, ROAR, RUDE, need)
+
+N = {"speaker": 0}
+
+
+def narr(**kw):
+    d = dict(N)
+    d.update(kw)
+    return d
+
+
+SETTINGS = {
+    238: {"patience": 3, "snap": 23890, "meter": "Temper"},
+    239: {"patience": 3, "snap": 23990, "meter": "Trust"},
+    240: {"patience": 2, "snap": 24090, "meter": "Suspicion"},
+    243: {"patience": 2, "snap": 24390, "meter": "Patience"},
+    246: {"patience": 3, "snap": 24690, "meter": "Patience"},
+    248: {"patience": 2, "snap": 24890, "meter": "Temper"},
+    249: {"patience": 3, "snap": 24990, "meter": "Patience"},
+}
+START = {
+    238: (23801, "The overlord's hall is empty. His banners have been taken down."),
+    239: (23901, "The orphanage door is shut. Behind it, children are singing."),
+    240: (24001, "The reagent stall in the Cleft is bare. Somebody has scrubbed a burnt sigil off the wall."),
+    243: (24301, "Vol'jin's place in the Valley of Spirits is empty. A voodoo charm swings from a post."),
+    246: (24601, "The old warrior's training dummy stands alone, notched by a thousand blows."),
+    248: (24801, "Hellscream's corner of the valley is empty. The ground is scarred where he paced."),
+    249: (24901, "The Far Seer has gone. The wind still smells of rain where he stood."),
+}
+
+
+def runthak_hub():
+    return [
+        ("(Size him up.)", "Insight", 15, 23802, 23803, "", ONCE),
+        ("Your Warchief's guard stands in the hold and you're stuck minding a gate. Go and claim your place - or let "
+         "Hellscream have it.", "Persuasion", 16, 23804, 23805, "", need("vain", once=True)),
+        ("(Hand him the old campaign medal you found, with his name on it.)", "", 0, 23806, 23806, "",
+         need("found:runthak_medal", once=True)),
+        ("Overlord! Grunts brawling at the Valley of Honor - they're asking for you by name!", "Deception", 15, 23807,
+         23805, "", ONCE),
+        ("Attack.", "", 0, FIGHT, FIGHT, ""),
+        ("Leave his hall.", "", 0, END, END, ""),
+    ]
+
+
+def orphan_hub():
+    return [
+        ("Why are you standing in the door like that?", "", 0, 23902, 23902, "", ONCE),
+        ("We're not here for the children. Close the door - we'll go the long way round.", "", 0, 23903, 23903, "",
+         need("orphans", once=True)),
+        ("(Hold out the little rag doll you found.)", "", 0, 23904, 23904, "", need("found:orphan_doll", once=True)),
+        ("(Crouch down to the children peeking round her legs and promise them nobody's getting hurt today.)",
+         "Persuasion", 14, 23905, 23906, "", ONCE),
+        ("Attack.", "", 0, FIGHT, FIGHT, ""),
+        ("Leave them be.", "", 0, END, END, ""),
+    ]
+
+
+def neeru_hub():
+    return [
+        ("(Look over the reagents on his stall.)", "Investigation", 15, 24002, 24003, "", ONCE),
+        ("Felblood, soul-ash and demon salt. You're the Burning Blade's man, and the Warchief burns cultists.",
+         "Intimidation", 16, 24004, 24005, "", need("fel", once=True)),
+        ("(Lay the Burning Blade sigil you found on his counter.)", "", 0, 24006, 24006, "",
+         need("found:burning_blade_sigil", once=True)),
+        ("The Blade sent me. The ritual's blown - the Kor'kron know. Get out while you can.", "Deception", 16, 24007,
+         24005, "", ONCE),
+        ("Attack.", "", 0, FIGHT, FIGHT, ""),
+        ("Buy nothing, and go.", "", 0, END, END, ""),
+    ]
+
+
+def voljin_hub():
+    return [
+        ("(Read his face while he talks.)", "Insight", 15, 24302, 24303, "", ONCE),
+        ("Hellscream wants this war, not you. Your people need this city at peace more than anyone in it.",
+         "Persuasion", 16, 24304, 24305, "", need("honour", once=True)),
+        ("(Give him the Darkspear mask you found.)", "", 0, 24306, 24306, "", need("found:darkspear_mask", once=True)),
+        ("(Meet his voodoo stare, and don't blink first.)", "Intimidation", 16, 24307, 24305, "", ONCE),
+        ("Attack.", "", 0, FIGHT, FIGHT, ""),
+        ("Leave the Darkspear to their valley.", "", 0, END, END, ""),
+    ]
+
+
+def eitrigg_hub():
+    return [
+        ("(Watch him at the training dummy.)", "Perception", 15, 24602, 24603, "", ONCE),
+        ("A human paladin once saved your life, old warrior - Tirion Fordring. Is this how you repay him?",
+         "Persuasion", 16, 24604, 24605, "", need("tirion", once=True)),
+        ("(Hand him the letter you found, signed by Tirion Fordring.)", "", 0, 24606, 24606, "",
+         need("found:fordring_letter", once=True)),
+        ("(Pick up a training blade and spar with him.)", "Athletics", 16, 24607, 24605, "", ONCE),
+        ("Attack.", "", 0, FIGHT, FIGHT, ""),
+        ("Leave him to his practice.", "", 0, END, END, ""),
+    ]
+
+
+def garrosh_hub():
+    return [
+        ("(Size him up.)", "Insight", 15, 24802, 24803, "", ONCE),
+        ("You want a real enemy, Hellscream? The Burning Blade is in your city's gut, and you're shouting at strangers.",
+         "Intimidation", 17, 24804, 24805, "", need("pride", once=True)),
+        ("(Show him the pendant you found - his father's.)", "", 0, 24806, 24806, "",
+         need("found:hellscream_pendant", once=True)),
+        ("The Warchief has sent for you. Now. He sounded angry.", "Deception", 16, 24807, 24805, "", ONCE),
+        ("Attack.", "", 0, FIGHT, FIGHT, ""),
+        ("Walk away from him.", "", 0, END, END, ""),
+    ]
+
+
+def farseer_hub():
+    return [
+        ("What do the spirits tell you, Far Seer?", "", 0, 24902, 24902, "", ONCE),
+        ("Then ask them to keep out of what comes next. Let it be between us and the Warchief.", "", 0, 24903, 24903,
+         "", need("uneasy", once=True)),
+        ("(Give him the spirit totem you found.)", "", 0, 24904, 24904, "", need("found:spirit_totem", once=True)),
+        ("You don't believe the Warchief should be fighting us at all.", "Insight", 15, 24905, 24906, "", ONCE),
+        ("Attack.", "", 0, FIGHT, FIGHT, ""),
+        ("Leave him to the wind.", "", 0, END, END, ""),
+    ]
+
+
+DIALOGUE = {
+    # ------------------------------------------------------------------ 238 The Overlord's Hall
+    23801: ("A hall off the Valley of Strength, hung with old banners and older trophies. A grizzled orc in battered "
+            "plate stands under them, arms folded, scowling. / \"Alliance! In my valley!\" He doesn't sound angry, "
+            "exactly. He sounds pleased. \"Overlord Runthak. I've waited twenty years for someone worth fighting to "
+            "walk through that gate. Speak, before I decide you're it.\"", runthak_hub(), {"speaker": 1}),
+    23802: ("The banners are from the Second War. The trophies are old. Everyone who fought beside him has gone on "
+            "to Grommash Hold or the Valley of Honor, and he's been left here minding the gate. He keeps glancing "
+            "toward the hold when he thinks you're not looking. He wants to matter again - very badly.", runthak_hub(),
+            narr(sets="vain")),
+    23803: ("An old orc in old armour, very eager for a fight.", runthak_hub(), narr(patience=-1)),
+    23804: ("Runthak's face goes through anger, doubt and wounded pride in about a heartbeat. \"Hellscream,\" he "
+            "growls. \"That pup.\" He straps on his sword. \"You're right. A real overlord stands at the Warchief's "
+            "side, not at a gate.\" He storms out toward the Valley of Honor to have it out with Garrosh, and forgets "
+            "all about you.", [("(Let him go.)", "", 0, PEACE, PEACE, "")], narr(leaves="0")),
+    23805: ("\"Enough talk!\" Runthak draws his greatsword with a roar.", runthak_hub(),
+            {"speaker": 1, "emote": NO, "patience": -1}),
+    23806: ("He takes the medal - old iron, a Horde crest, his name stamped on the back - and turns it over and over. "
+            "\"Hillsbrad,\" he says. \"I lost this at Hillsbrad. Twenty years.\" He pins it to his chest with shaking "
+            "fingers. \"Anyone who'd bring this back to an old orc isn't here to murder babies in their beds.\" He waves "
+            "you on, gruff. \"Go on. I didn't see you.\"", [("(Go on.)", "", 0, PEACE, PEACE, "")], narr(leaves="0")),
+    23807: ("\"By name?\" His chest swells. \"Of course by name.\" He's out of the hall at a run before you've finished "
+            "lying, roaring for his guards, off to the Valley of Honor to break up a brawl that isn't happening.",
+            [("(Wave him off.)", "", 0, PEACE, PEACE, "")], narr(leaves="0")),
+    23890: ("\"FIGHT ME!\" Runthak charges, delighted.", [("Here he comes.", "", 0, FIGHT, FIGHT, "")],
+            {"speaker": 1, "emote": ROAR}),
+
+    # ------------------------------------------------------------------ 239 The Orphanage
+    23901: ("The orphanage, a low building in the Valley of Honor. A broad orc woman fills the doorway, a rolling pin "
+            "in one fist. Behind her legs, small green and grey faces peer out at you. / \"No,\" she says. \"Whatever "
+            "you're here for, no. Orphan Matron Battlewail. These children have lost enough to soldiers already.\"",
+            orphan_hub(), {"speaker": 1}),
+    23902: ("\"Because every one of these little ones lost their parents to a war. Orc, troll, Forsaken - doesn't "
+            "matter. And now there's Alliance in the city and the grunts are shouting about another one.\" She grips "
+            "the rolling pin. \"You'll not get past this door without going through me, and I promise you I'm "
+            "harder to go through than I look.\"", orphan_hub(), {"speaker": 1, "sets": "orphans"}),
+    23903: ("She studies you for a long moment. Then she nods, once, and steps back inside, and you hear the bar drop "
+            "across the door. Through the shutters, faintly, she starts the children singing - something loud, to "
+            "cover whatever happens outside.", [("(Go the long way round.)", "", 0, PEACE, PEACE, "")],
+            narr(leaves="0")),
+    23904: ("A small orc girl darts out from behind the matron and snatches the doll from your hand - a rag doll with "
+            "button eyes and a tiny wooden axe. \"Grommy!\" She hugs it fiercely. The matron looks at you, and something "
+            "in her face softens. \"She's cried for that doll for a month,\" she says. \"Go on, then. And thank you.\" "
+            "She shoos the children in and shuts the door.", [("(Go.)", "", 0, PEACE, PEACE, "")], narr(leaves="0")),
+    23905: ("You crouch down and talk to the children - about nothing, mostly: what their names are, which of them is "
+            "fastest, whether the matron's porridge is as bad as it smells. Somewhere in it they start to giggle. The "
+            "matron lowers her rolling pin. \"Well,\" she says. \"That's more than any grunt's ever managed.\" She takes "
+            "them in and shuts the door, gently.", [("(Wave goodbye.)", "", 0, PEACE, PEACE, "")], narr(leaves="0")),
+    23906: ("The children shrink back behind her skirts. The matron's knuckles whiten on the rolling pin.",
+            orphan_hub(), narr(patience=-1)),
+    23990: ("\"Not one step closer to these children.\" The matron bellows for the guard, and swings.",
+            [("Defend yourself.", "", 0, FIGHT, FIGHT, "")], {"speaker": 1, "emote": ROAR}),
+
+    # ------------------------------------------------------------------ 240 The Reagent Seller
+    24001: ("The Cleft of Shadow: a dark gorge under the city, full of smoke and whispered bargains. A gaunt orc in "
+            "red robes tends a stall of jars and pouches, and greets you with a merchant's smile. / \"Customers! From "
+            "so very far away.\" His eyes are a little too bright. \"Neeru Fireblade, humble seller of reagents. "
+            "Whatever you need, Neeru has it. Whatever you're running from, Neeru never saw you.\"", neeru_hub(),
+            {"speaker": 1}),
+    24002: ("Most of the stall is honest stock: herbs, ink, candles. But at the back, half-hidden behind a cloth, are "
+            "jars no honest reagent seller keeps - felblood, soul-ash, demon salt, the makings of a summoning. And "
+            "burnt into the wood of the stall's back panel, half-sanded away, the mark of a flaming sword. The Burning "
+            "Blade.", neeru_hub(), narr(sets="fel")),
+    24003: ("Jars, pouches, and a merchant whose smile never reaches his eyes.", neeru_hub(), narr(patience=-1)),
+    24004: ("The smile goes out like a snuffed candle. Neeru looks at you, at the Kor'kron patrol passing the mouth "
+            "of the Cleft, and back. \"You'll never prove it,\" he says softly. Then he sweeps the back jars into a "
+            "sack and is gone into the smoke, and by morning his stall is bare and the Blade's man is out of the city.",
+            [("(Let him run.)", "", 0, PEACE, PEACE, "")], narr(leaves="0")),
+    24005: ("\"Pity.\" Neeru's hands start to glow a sickly green. \"I did so hope you'd buy something.\"",
+            neeru_hub(), {"speaker": 1, "emote": NO, "patience": -1}),
+    24006: ("You lay the sigil on the counter: an iron flame, the Burning Blade's own token, the kind its leaders "
+            "carry. Neeru stares at it, and you watch him do the sums. Someone else knows. Someone else has one. \"I "
+            "see,\" he says carefully. \"Then I have urgent business elsewhere.\" He leaves the stall exactly as it "
+            "stands and walks out of the Cleft without looking back.", [("(Keep the sigil.)", "", 0, PEACE, PEACE, "")],
+            narr(leaves="0")),
+    24007: ("Neeru goes grey. \"Blown?\" He doesn't ask how you know the password - he's too busy packing. \"Tell the "
+            "Master I did everything he asked,\" he babbles, stuffing jars into a sack. \"Everything!\" He's gone into "
+            "the smoke before you can answer.", [("(Watch him go.)", "", 0, PEACE, PEACE, "")], narr(leaves="0")),
+    24090: ("\"Then burn.\" Neeru's robes catch green fire, and the smoke in the Cleft starts to move.",
+            [("Here it comes.", "", 0, FIGHT, FIGHT, "")], {"speaker": 1, "emote": ROAR}),
+
+    # ------------------------------------------------------------------ 243 The Darkspear Chieftain
+    24301: ("The Valley of Spirits, high on its ledge: drums, smoke, hanging charms. A tall troll with tusks bound in "
+            "silver leans on a glaive, watching you climb up with cool, amused eyes. / \"Mon, de Alliance be gettin' "
+            "bold.\" He doesn't raise the glaive. \"Vol'jin, of de Darkspear. Dis my valley. Speak true, or speak "
+            "never again.\"", voljin_hub(), {"speaker": 1}),
+    24302: ("He talks easily, but there's steel under it. Twice he mentions Garrosh Hellscream, and both times his lip "
+            "curls. He's loyal to Thrall - you can hear that - but he has no love for war for its own sake, and none "
+            "at all for the young warlord who wants one. He respects straight talk. He's waiting to see if you have "
+            "any.", voljin_hub(), narr(sets="honour")),
+    24303: ("A troll chieftain, a glaive, and a stare you can't read.", voljin_hub(), narr(patience=-1)),
+    24304: ("Vol'jin is quiet for a while. Then he laughs, low. \"You see it too, eh? Dat boy would burn de whole "
+            "Horde for a song about it.\" He shoulders his glaive. \"De Darkspear stay in de valley tonight. What "
+            "happen in de hold be between you and Thrall.\" He turns away. \"Don' make me regret it, mon.\"",
+            [("(Leave him his valley.)", "", 0, PEACE, PEACE, "")], narr(leaves="0")),
+    24305: ("\"Wrong words, mon.\" The glaive comes up.", voljin_hub(), {"speaker": 1, "emote": NO, "patience": -1}),
+    24306: ("He takes the mask - an old Darkspear spirit mask, painted in faded colours, the kind carried off the Echo "
+            "Isles when the trolls were driven out. He runs his thumb along it. \"Dis be my father's tribe's,\" he says "
+            "slowly. \"Lost when we fled.\" He hangs it on the post beside him. \"De loa brought you, maybe. Go. De "
+            "Darkspear won' stand in your way.\"", [("(Go.)", "", 0, PEACE, PEACE, "")], narr(leaves="0")),
+    24307: ("He stares. You stare back. Somewhere in it the drums stop. The smoke drifts. You don't blink. Finally "
+            "Vol'jin grins, tusks and all. \"Strong spirit,\" he says. \"De loa like dat.\" He steps aside. \"Go on, "
+            "strong spirit. Let's see if Thrall like it too.\"", [("(Go on.)", "", 0, PEACE, PEACE, "")],
+            narr(leaves="0")),
+    24390: ("\"So be it.\" Vol'jin whistles, and a raptor answers from below the ledge.",
+            [("Here it comes.", "", 0, FIGHT, FIGHT, "")], {"speaker": 1, "emote": ROAR}),
+
+    # ------------------------------------------------------------------ 246 The Old Warrior
+    24601: ("The training grounds of the Valley of Honor. An old orc, grey-bearded and scarred, works a training "
+            "dummy with slow, perfect strokes. He finishes the form before he looks at you. / \"Alliance.\" He doesn't "
+            "sound surprised. \"I am Eitrigg. I command the Warchief's guard, for my sins. Say what you came to say, "
+            "and then we'll see.\"", eitrigg_hub(), {"speaker": 1}),
+    24602: ("He moves like a soldier, but tired - a soldier who has fought too many wars to enjoy another. And round "
+            "his neck, on a leather cord, hangs something no orc warrior should wear: a small silver token of the "
+            "Order of the Silver Hand. A human paladin's. He touches it, without thinking, when he looks at you.",
+            eitrigg_hub(), narr(sets="tirion")),
+    24603: ("An old warrior, a training dummy, and a patience that won't last forever.", eitrigg_hub(),
+            narr(patience=-1)),
+    24604: ("The old orc stops. His hand closes on the silver token. \"Tirion,\" he says, very quietly. \"He gave up "
+            "everything for me. His lands, his order, his name.\" He looks at you for a long time. \"The Kor'kron will "
+            "be at drill in the Valley of Honor tonight,\" he says at last. \"All of them. Whatever happens in the "
+            "hold - they won't hear it.\" He goes back to his dummy.", [("(Thank him.)", "", 0, PEACE, PEACE, "")],
+            narr(leaves="0")),
+    24605: ("\"Enough.\" Eitrigg turns from the dummy, and his axe is no training blade.", eitrigg_hub(),
+            {"speaker": 1, "emote": NO, "patience": -1}),
+    24606: ("He reads the letter twice. It's addressed to him, in a firm human hand: 'Old friend - if this finds you, "
+            "know that I am well, and that I think of the day we met. I hope there will never be war between our "
+            "peoples again. - T. F.' Eitrigg folds it very carefully and puts it inside his armour. \"The Kor'kron will "
+            "be elsewhere tonight,\" he says, and his voice is rough. \"Go.\"", [("(Go.)", "", 0, PEACE, PEACE, "")],
+            narr(leaves="0")),
+    24607: ("He tosses you a training blade, and you go at it on the sand - and he's old, but he's good, and you're "
+            "just good enough. When it's done you're both breathing hard. \"Hah,\" says Eitrigg. \"You fight like a "
+            "Silver Hand. Honest.\" He hangs up the blades. \"The guard drills in the valley tonight. You never heard "
+            "it from me.\"", [("(Hand back the blade.)", "", 0, PEACE, PEACE, "")], narr(leaves="0")),
+    24690: ("\"So be it.\" Eitrigg raises his axe in the old salute, and then attacks.",
+            [("Here he comes.", "", 0, FIGHT, FIGHT, "")], {"speaker": 1, "emote": ROAR}),
+
+    # ------------------------------------------------------------------ 248 Hellscream's Challenge
+    24801: ("A young orc paces at the edge of the Valley of Honor like a caged wolf: brown-skinned, tattooed jaw, a "
+            "great axe across his shoulders. He stops dead when he sees you, and his face splits in a fierce grin. / "
+            "\"Finally! The Alliance comes to Orgrimmar!\" He hefts the axe. \"Garrosh Hellscream, son of Grom. Thrall "
+            "would talk to you. I'd rather see what you're made of.\"", garrosh_hub(), {"speaker": 1}),
+    24802: ("He wants a war the way a starving wolf wants meat. But under it, there's something else: every time he "
+            "mentions Thrall his voice tightens, and when he says 'son of Grom' he says it like a man who's afraid "
+            "he'll never measure up. He doesn't want your blood. He wants an enemy big enough to make him a hero.",
+            garrosh_hub(), narr(sets="pride")),
+    24803: ("A young orc with a very large axe and no patience at all.", garrosh_hub(), narr(patience=-1)),
+    24804: ("\"The Burning Blade?\" Garrosh's grin vanishes. \"In my city?\" You tell him where: the Cleft of Shadow, "
+            "the reagent stalls, the felblood jars. His knuckles go white on the axe. \"Demon-worshippers. The ones my "
+            "father died to free us from.\" He turns and strides toward the Drag without another word, and anyone in "
+            "the Cleft tonight is going to have a very bad evening.", [("(Let him go hunting.)", "", 0, PEACE, PEACE, "")],
+            narr(leaves="0")),
+    24805: ("\"Talk!\" Garrosh spits. \"Your kind always talks.\" The axe comes off his shoulders.", garrosh_hub(),
+            {"speaker": 1, "emote": NO, "patience": -1}),
+    24806: ("He snatches it from your hand: a tusk pendant on a worn thong, carved with the Warsong mark. He knows it "
+            "at once. \"My father's,\" he says hoarsely. \"Where did -\" He stares at you, and for a moment he looks very "
+            "young. Then he closes his fist on it and turns away. \"Go,\" he says. \"Before I change my mind. I owe you "
+            "this one, Alliance. Only this one.\"", [("(Go.)", "", 0, PEACE, PEACE, "")], narr(leaves="0")),
+    24807: ("\"Now?\" Garrosh scowls. \"He never sends for me unless -\" He breaks off, already striding away toward "
+            "the hold, muttering. By the time he finds out nobody sent for him, he'll be nowhere near you.",
+            [("(Watch him go.)", "", 0, PEACE, PEACE, "")], narr(leaves="0")),
+    24890: ("\"FOR THE HORDE!\" Garrosh charges, and Gorehowl screams through the air.",
+            [("Here he comes.", "", 0, FIGHT, FIGHT, "")], {"speaker": 1, "emote": ROAR}),
+
+    # ------------------------------------------------------------------ 249 The Far Seer
+    24901: ("A quiet corner of the Valley of Wisdom, where the wind always seems to blow. An old orc shaman sits "
+            "cross-legged on a mat, eyes closed, totems standing around him. He opens one eye. / \"Ah. The strangers.\" "
+            "His voice is calm and dry. \"Zor Lonetree, Far Seer. The spirits said you would come. They said a great "
+            "many things. Sit, if you like.\"", farseer_hub(), {"speaker": 1}),
+    24902: ("\"The spirits are uneasy.\" He frowns at the wind. \"The Warchief calls them in anger now - against you, "
+            "against the cult in the Cleft, against shadows. They answer, because he is Thrall. But they do not like "
+            "to be a weapon. Earth, wind and fire are not soldiers.\" He sighs. \"I have told him so. He is very "
+            "tired, and very angry, and he does not hear me.\"", farseer_hub(), {"speaker": 1, "sets": "uneasy"}),
+    24903: ("The old shaman closes his eyes and is silent a long while. The wind shifts, and drops, and is still. "
+            "\"They agree,\" he says at last. \"Tonight the storm will not come when the Warchief calls it. Whatever "
+            "happens in the hold will be between living hands.\" He opens his eyes. \"Go gently, if you can.\"",
+            [("(Thank him.)", "", 0, PEACE, PEACE, "")], narr(leaves="0")),
+    24904: ("He takes the little totem - an old wind-totem, feathers and bone, the kind a shaman makes once and keeps "
+            "for life. \"Drek'Thar's,\" he says, wondering. \"I'd know his knots anywhere.\" He plants it in the earth "
+            "beside him, and the wind quiets around it. \"The spirits will rest tonight. Go.\"",
+            [("(Go.)", "", 0, PEACE, PEACE, "")], narr(leaves="0")),
+    24905: ("The Far Seer smiles - just a little. \"No,\" he says. \"I don't. He built this city for peace, and now "
+            "he would bleed it for a quarrel with strangers who came through a hole in the air.\" He closes his eyes. "
+            "\"Go on. I will ask the spirits to sit this one out.\"", [("(Go on.)", "", 0, PEACE, PEACE, "")],
+            narr(leaves="0")),
+    24906: ("He closes his eye again. The wind picks up.", farseer_hub(), {"speaker": 1, "patience": -1}),
+    24990: ("\"Then let the spirits judge you.\" The Far Seer rises, and lightning crackles between his totems.",
+            [("Here it comes.", "", 0, FIGHT, FIGHT, "")], {"speaker": 1, "emote": ROAR}),
+}

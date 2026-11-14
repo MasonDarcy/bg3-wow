@@ -1,0 +1,343 @@
+# BG3-WoW
+
+Turn-based, D&D 5e / Baldur's Gate 3-style rules on a 3.3.5a client, limited to the 1-60 world.
+Fully separate from `C:\dev\wotlk-server`: own database, ports, client patch and addons.
+
+## Run
+
+    Play-BG3.cmd              servers (if not running) + client
+    Play-BG3.cmd -NoClient    servers only
+    Play-BG3.cmd -Restart     restart the worldserver after a build or SQL change
+
+Log in as `burter` / `felweed1` (GM; `dnd` / `dnd` also works). New accounts: `python tools/create_account.py USER PASS [gmlevel]`. Make a dwarf or gnome **Mage** (Wizard), **Warrior** (Fighter), **Shaman** (Barbarian), **Rogue**, **Druid** (Monk), **Priest** (Sorcerer) or **Warlock**; every race starts in Coldridge Valley (`playercreateinfo` in `make_world_sql.py`; only dwarves and gnomes have racial rules).
+
+| Piece | Where |
+|---|---|
+| MySQL 8.4 (own data dir, port 3308) | `mysql-data\` (password in `db-password.txt`) |
+| authserver 127.0.0.1:3725, worldserver 127.0.0.1:8086 | `server\` |
+| Core: worktree of `wotlk-server\azerothcore` on branch `bg3` | `azerothcore\` |
+| The rules engine | `azerothcore\modules\mod-dnd\` |
+| Client (stock MPQs hardlinked, + `patch-D.MPQ`) | `client\` |
+| In-game UI addon (source; copied to the client) | `addon\DnD\` |
+| Dice / combat log | `server\logs\dnd.log` |
+
+## Change things
+
+| To change | Edit, then |
+|---|---|
+| Rules, spells, AI (C++) | `scripts/build.sh`, then `Play-BG3.cmd -Restart` |
+| Monster stat blocks, encounters, dialogue, zones and their level gates | `tools/coldridge.py` -> `python tools/make_world_sql.py`, restart (or `.dnd reload` after editing the tables directly) |
+| Spell names, tooltips, visuals, class name | `tools/make_patch.py` -> `python tools/make_patch.py`, restart server **and** client |
+| Server settings | `tools/make_configs.py` -> `python tools/make_configs.py` |
+| Addon | `addon/DnD/DnD.lua`, copy to `client/Interface/AddOns/DnD`, `/reload` |
+| Sounds (which file plays for which moment) | `CUES` in `tools/make_sounds.py` -> `python tools/make_sounds.py --preview`, copy the addon, restart the client (new files need a full restart) |
+
+Wizard levels 1-6 (`MAX_DND_LEVEL`): `DndLevels.cpp` - subclass at 2 (Abjuration: Arcane Ward / Evocation: + INT to
+evocation damage), 2nd-level spells at 3, an ASI (+2, or +1/+1) or feat at 4, 3rd-level spells at 5, subclass feature
+at 6. Each level-up shows a popup in the addon with the choice buttons. `.dnd level N` jumps to a level for testing.
+
+GM commands: `.dnd sheet`, `.dnd rest`, `.dnd fight` (selected creature), `.dnd endturn`, `.dnd setup` (re-give the kit and bars), `.dnd reload`,
+`.dnd resetfights` (every encounter alive again), `.dnd restart` (level 1, nothing cleared, fights reset), `.dnd progress` (list encounters).
+
+Progression: encounters belong to a zone (`dnd_zone`) and pay their XP once per character. Coldridge Valley's seven
+encounters add up to exactly 300 XP = level 2. Borders between built zones are open: a character who walks into a zone
+above their level is warned once (the zone's `gate_text` and a banner) and the fights there are simply harder. Zones not
+built yet (level 99) are shut and turn everyone back. GM mode (`.gm on`) ignores them.
+
+Dialogue: an encounter with a `dialogue_node` spawns friendly and opens a conversation when you walk up or right-click.
+Options can carry a skill check (d20 + ability + proficiency vs DC; nat 20/1 always pass/fail) and lead to another
+node, the end of the talk (0), a fight (-1) or a peaceful resolution (-2, full XP). Written in `tools/coldridge.py`.
+Conversations are shot like BG3: the server stands you at talking distance and turns you toward whoever a line is
+about; the addon frames each line around your character (`shot` in `tools/coldridge.py`: `close[:N]` = your point of
+view on member N, `ots:N` = your reaction while facing N, `wide`, default over your shoulder) with letterbox bars.
+Shot distances/angles: `SHOTS` in `addon/DnD/DnD.lua`.
+Several players: a fight takes in everyone within the encounter's join range when it starts, and anyone who walks into
+that range later (`TryJoin`); a player outside the fight who aims a spell or shot at someone in it (or a blast's ground
+into it) joins instead of casting (`JoinFightOf` / `JoinFightAt`, from `spell_dnd_generic::CheckCast`). Joiners roll
+initiative and wait for their turn; creatures pick targets among every player in the order; an ad-hoc fight splits its
+XP, a real encounter pays each player in it; a player who leaves doesn't end it for the rest. Conversations: players
+within 20 m of someone talking (or who right-click the busy talker) watch it on their own panel, read-only - lines,
+options and rolls (`sWatch`, `WatchScan` in `DndDialogue.cpp`, `DW` in the addon); Escape closes it until that talk ends,
+walking 30 m off closes it, a peaceful end pays everyone within 30 m, a fight pulls in everyone in join range and ends
+their talks. Talker groups that would stand friendly are neutral with a talk cursor between fights (`TalkerAtRest`), so
+any player can attack them: a right-click talks, an attack starts the fight (mid-conversation too). Party tuning:
+every encounter is written for one and tuned for a fixed party, `Dnd.PartySize` in worldserver.conf (`make_configs.py`;
+2 for now, 3 for the real game), whoever actually turns up - no creature is ever brought in for the party. A group's hit
+points x(1 + 0.5(n-1)); a lone creature's x(1 + 0.75(n-1)) and n-1 legendary actions a round (a swing or shot at the
+end of someone else's turn, back at the start of its own); damage isn't scaled (`TunedPartySize`, `Reinforce`,
+`ScaleForParty`, `LegendaryAfterTurn` in `DndCombat.cpp`; damage taken carries over). The self-test tunes for 1 unless a
+test asks (`SetTunedPartySize`); the campaign plays the setting. A lair's call is a boss's own move, not party help. XP isn't
+scaled: a real encounter pays every player in it, so a zone is still one level per character. Tests:
+`selftest.py multi.`.
+NPC placement: `python tools/fix_spawns.py` checks every encounter spawn against the collision data (walkable navmesh
+with clearance, sight lines, slope); `fix` moves bad ones to the nearest good spot and writes them back into
+`tools/coldridge.py`. It runs over SOAP on localhost:7979 (this server only). `.dnd tour` teleports you encounter to
+encounter to look.
+
+Skill checks play a tumbling d20 (sprite sheets `addon/DnD/dice*.tga`, rendered by `python tools/make_dice.py`;
+timings in `DICE` in `DnD.lua`).
+Map pins (world map + minimap) come from the server; `python tools/make_addon_maps.py` regenerates the map bounds.
+
+Sounds: `addon/DnD/sounds/*.ogg` + `DnDSounds.lua`, built by `tools/make_sounds.py` from the source packs in
+`sounds-src/`, one folder each: `bg3/` (the BG3 dice recording), `wc3/` (`python tools/extract_wc3_sounds.py` copies
+them out of a Warcraft III install, read-only), `wc2/` (Warcraft II .oggs), `oot/` (Ocarina of Time), `bk/`
+(Banjo-Kazooie, assigned by ear in `data/bk_picker.html` from `python tools/make_bk_picker.py`, saved as
+`data/bk_picks.json`), `sfx/` (a named roguelike SFX pack) and `soundfont/` (the Majora's Mask N64 soundfont, read by
+`tools/sf2.py`; the rune game's ocarina notes come from it via `tools/make_tuning_sounds.py`), plus the client's own
+MPQs. While a character's line
+types, the addon babbles their `<voice>_babble` syllables (or the shared `babble`), Banjo-Kazooie style. `data/sound_preview.html` auditions every cue.
+Talkers bark by name (`VOICES` in `DnD.lua`). `DnD.lua` is at Lua 5.1's 200-local limit for the main chunk:
+put new helpers in a `do ... end` block or a table.
+
+Zone gates: a portcullis across the way into a closed (level 99) zone (`GATES` in `tools/coldridge.py`; empty today -
+the last one, at the Gates of Ironforge, came out with the city), in phase `1 << zone id`; players below that zone's level get the phase added, so they see and bump
+into it. A zone's gate comes out when the zone is built. Place one with
+`.dnd gateprobe x1 y1 z1 x2 y2 z2` (GM/SOAP): it walks the navmesh route and prints where the zone/area changes, how wide
+the way is every 5 m and where a roof starts. Behind the gate, the old zone-line check still turns people back.
+
+Treats (small discoveries, unmarked on the map): content per zone in `tools/treats_<zone>.py` (spoilers), built by
+`tools/make_treats_sql.py` (run by `make_world_sql.py`). Each sits on a stock spawn point - an old herb/ore/chest
+spawn, a lone quest giver, or a deleted monster camp - listed by `python tools/treat_anchors.py X1 X2 Y1 Y2`; nothing is
+hand-placed. Engine: `DndTreats.cpp` (passive Perception on approach, or a roll when the tell is clicked).
+One find for everyone: the first character to claim a treat takes it from the world for every other character, for
+good (characters `dnd_treat_taken`; the tell vanishes, others are told who got there first), and gets a share of its
+gold and items for each player within 30 m to hand out. `.dnd restart` gives back what that character took;
+`.dnd treatsback` returns every treat. The self-test's bots keep their own book (they see the world fresh).
+[Update] lines in everyone's chat (`Announce` in `DndRules.cpp`): deaths (in a fight or not), finds (worded from the
+marker's name and what came out of it - "searched the broken crate in Dun Morogh and came away with ..."), victories,
+zones cleared, new levels. Lines about self-test bots go to the jig (`sAnnounced`), never to the world.
+`.dnd restart` resets them.
+About half of a zone's treats have a minigame (`game` in the treat file), and a zone uses as many different kinds as
+its finds suit - 41 kinds, in three addon files that share one panel and drawing kit (`DnDGames.lua`, `DnDGames2.lua`,
+`DnDGames3.lua`).
+Payoff games come after the find and can't be lost (`DndTreats.cpp` `PAYOFF_GAMES`): `geode` / `ice` (click to crack
+it open), `dig` (brush the snow away - earth outside Dun Morogh), `pry` (lever the nails out of a lid), `pan` (swirl
+the silt out), `sift` (shake the sieve), `shards` (drag a broken tablet's pieces into its outline), `knots` (drag pegs until no ropes
+cross), `mosaic` (turn the tiles of a map until it's whole). Everything else is a
+puzzle, opened only on a passed check, failed when it runs out of tries, easy or hard by the treat's DC (15+ is hard;
+`song` by whether you know the air): `runes` (repeat the sequence), `lock` (set each pin on the shear line), `tune`
+(tune each crystal against a root until the beating stops - tones pre-rendered by `tools/make_tuning_sounds.py`),
+`song` (a four-note air, known or guessed with Mastermind marks), `dial` (turn a strongbox dial until a tumbler clicks,
+then pull), `slide` (the zone's own map, torn into sliding tiles), `pipes` (turn channel stones to join a spring to a
+basin), `wards` (glyphs that flip their neighbours: put them all out), `pairs` (memory tiles), `sticks` (lift beams off a
+heap, never one with another across it), `wire` (draw a probe along a groove without touching the sides), `pour` (fill
+vials to their marks; the stream runs on after you let go), `fish` (reel while holding the line's tension in a band),
+`cipher` (letter wheels that turn their neighbours: spell the word), `tracks` (follow the trail by its prints),
+`shells` (watch the cup), `forge` (work the bellows to hold the heat in a band), `mirror` (turn mirrors to bend a
+sunbeam onto a crystal), `scales` (match an idol's weight in few weighings), `drum` (strike as each ring closes),
+`stack` (drop swinging stones into a cairn), `maze` (tilt a tray to roll a marble round the holes), `rats` (catch the
+one with the ring), `dive` (one breath: down for it and back), `climb` (grab the hold that flashed before your grip
+gives), `smoke` (hold smoke on the bees as they anger), `floor` (cross a trapped floor by its counts), `dye` (mix drops
+to a swatch's colour), `crates` (slide crates aside to free the chest), `sneak` (cross a room outside a lantern's
+sweep), `sling` (aim and time a throw), `stars` (find the chart's figure in the sky). A find's texts should fit its game.
+Sprites: `python tools/make_treat_sprites.py`, `make_treat_sprites2.py` and `make_treat_sprites3.py` (-> `addon/DnD/games/*.tga`); sounds: the
+`game_*` cues in `tools/make_sounds.py`. `python tools/smoke_treat_games.py` plays every game offline against a mocked
+WoW UI - each one won, each puzzle also lost (the later sets' players are in `smoke_treat_games2.py` / `3.py`, reading
+the `DnDGame_State` each game exposes; name a game or two to run just those); `/dndgame <kind> [hard]` opens one in game (no reward).
+
+Classes: the WoW class picked at character creation sets the D&D class - Mage = Wizard, Warrior = Fighter, Shaman =
+Barbarian, Rogue = Rogue, Druid = Monk, Priest = Cleric, Warlock = Warlock, Paladin = Bard, Hunter = Druid (the Death
+Knight is disabled; the sorcerer, who used to be on Priest, was retired for the cleric - its rules are still in the code; `CharacterCreating.Disabled.ClassMask` in `tools/make_configs.py`; the client shows the D&D names via
+ChrClasses.dbc, and CharBaseInfo.dbc opens all nine to dwarves and gnomes - `make_patch.py`; their start rows are
+`2026_11_11_02_dnd_classes.sql`, `_03_dnd_warlock.sql` and `2026_11_14_00_dnd_bard_druid.sql`). Bard (CHA, Lore / Valor at
+3): Bardic Inspiration (a held die that goes on the ally's next attack, save or check that would fall short), Vicious
+Mockery, Healing Word, Cure Wounds, Thunderwave, Dissonant Whispers, Faerie Fire, Hold Person, Shatter, Hypnotic
+Pattern; Jack of All Trades, Song of Rest, Expertise, Font of Inspiration; Lore's Cutting Words (automatic) and Magical
+Secrets, Valor's martial weapons and Extra Attack. Druid (WIS, Land / Moon at 2): Produce Flame, Shillelagh, Entangle,
+Moonbeam (burns at turn start), Call Lightning (free recasts while concentrating), Barkskin (Land), the heals; Wild
+Shape (`sForms` in `DndClasses.cpp`: the beast's AC, attacks and speed, its HP as temporary HP in front of yours; the
+Moon's bonus-action shape and bigger beasts), Natural Recovery, Land's Stride. Cleric (WIS, Life / Tempest at 1): Sacred
+Flame, Toll the Dead, Bless (a d4 on attacks and saves that would fall short), Guiding Bolt, Inflict Wounds, Shield of
+Faith, the heals, Aid, Lesser Restoration, Prayer of Healing, Hold Person, Spirit Guardians (an aura that moves with you),
+Mass Healing Word; Channel Divinity (Turn Undead - Destroy Undead at 5; Life's Preserve Life, Tempest's Destructive
+Wrath); Life: Disciple of Life, Blessed Healer; Tempest: martial weapons, Wrath of the Storm (automatic), Thunderwave,
+Shatter, Call Lightning, Sleet Storm, Thunderbolt Strike. Armour Class: only the chest sets the base, a shield adds 2,
+small values (magic rings, cloaks) add; stock armour off the chest doesn't count.
+More spells on the 5e lists, each built on a mechanic already in the engine (`KitHas` says who knows them): cantrips
+Chill Touch, Acid Splash (the target and one neighbour), Poison Spray; Ray of Sickness, Witch Bolt (free recasts while
+the arc holds - automatic on the same target), Sleep (a hit-point pool, weakest first, out until hurt), Heroism; Cloud
+of Daggers, Web, Blur; Fear (a cone), Stinking Cloud, Hunger of Hadar, Sleet Storm. The lasting areas (Moonbeam and these)
+act on a creature starting its turn inside (`AreaTurnStart`); Thunderwave and Hypnotic Pattern are on the wizard's and
+sorcerer's lists too, Ice Knife on the druid's. Tests: `selftest.py spells.`, `bard.`, `druid.`. Each class's hit die, saves,
+casting ability, subclass level and default build are one row of `sClasses` in `DndClasses.cpp`, which also holds the
+class rules (Unarmored Defense, Fast/Unarmored Movement, rage/ki/sorcery pools, Sneak Attack dice, Hide, metamagic, wild
+surges). Levels 1-6 of every class are listed in `FeatureText` (`DndLevels.cpp`); actions are `KitHas` / `ResolveCast` /
+`ResolveHit` in `DndSpells.cpp` and the clones in `make_patch.py` (fighter 200201-, barbarian 200401-, rogue 200501-,
+monk 200601-, sorcerer 200701-, warlock 200801-). Subclasses: Fighter Champion / Battle Master, Barbarian Berserker / Bear Totem, Rogue
+Thief / Assassin, Monk Open Hand / Shadow, Sorcerer Draconic (red, white, blue) / Wild Magic, Warlock Fiend / Great Old
+One / Archfey (sorcerers and warlocks pick at 1, wizards at 2, the rest at 3). Warlock Pact Magic: `PactLevel` /
+`PactSlots` / `SlotToSpend` in `DndClasses.cpp` (every spell takes the one pact slot level and goes off at it; a short rest
+restores them); invocations (`inv:Name`, two at 2, three at 5) and the pact boon (`pact:Blade|Tome`, at 3) in
+`DndLevels.cpp`; Armor of Agathys, Hellish Rebuke and the patrons' damage reactions in `AfterDamage` (`DndSpells.cpp`,
+called by `ApplyDamage`). Starting gear and action bars: `SetupNewCharacter`. Addon side: `CLASS_SKILLS`,
+`RECOMMENDED`, `CLASS_CHOICES` (level-up pages, including the sorcerer's metamagic picks) and the `SPELLS` entries in
+`DnD.lua`.
+
+Races: dwarves get Dwarven Toughness (+1 HP/level), Dwarven Resilience (poison damage halved, advantage on poison
+saves), Dwarven Combat Training (axes, hammers) and ignore the heavy-armour STR speed penalty (Chain Mail 13, Splint
+and Plate 15: -3 m); gnomes get Gnome Cunning; other races have no racial rules, but everyone picks a feat at level 1
+(below). WoW racial spells are removed. Venomous creature bites: `VENOM` in the
+zone file (CON save DC, poison dice, Poisoned on a failure).
+
+Zones: Coldridge (level 1, `tools/coldridge.py` and its dialogue files), Dun Morogh (2, `tools/dunmorogh.py`), Loch
+Modan (3, `tools/lochmodan.py`, `dialogue_lochmodan.py`, `treats_lochmodan.py`; 1800 XP = level 4), Ironforge (also 3:
+the city, the other road out of Dun Morogh; `tools/ironforge.py`, `dialogue_ironforge.py`, `treats_ironforge.py`;
+1800 XP; the stock city is cleared down to `KEEP` / `KEEP_GUARDS` and its treats stand where the others stood -
+`gone:` anchors), the Wetlands (4,
+`tools/wetlands.py`, `dialogue_wetlands.py`, `treats_wetlands.py`; 3800 XP = level 5), the Badlands (also 4: the
+other road out of Loch Modan; `tools/badlands.py`, `dialogue_badlands.py`, `treats_badlands.py`; 3800 XP; no Alliance
+town, Kargath is removed), the Arathi Highlands (5,
+`tools/arathi.py`, `dialogue_arathi.py`, `treats_arathi.py`; 7500 XP = level 6; Refuge Pointe is the town, Hammerfall
+is removed - `HORDE_TOWN`), the Searing Gorge (also 5: the road on from the Badlands; `tools/searinggorge.py`,
+`dialogue_searinggorge.py`, `treats_searinggorge.py`; 7500 XP; Thorium Point is the town), Stormwind City (also 4:
+after Ironforge, by the Deeprun Tram; `tools/stormwind.py`, `dialogue_stormwind.py`, `treats_stormwind.py`; 3800 XP;
+cleared down to `KEEP` / `KEEP_GUARDS` like Ironforge, treats on `gone:` anchors), Elwynn Forest (also 5: through
+Stormwind's gate; `tools/elwynn.py`, `dialogue_elwynn.py`, `treats_elwynn.py`; 7500 XP; Goldshire is the town), the
+Undercity, Thunder Bluff and Orgrimmar (6, endgame - below; `tools/undercity.py`, `thunderbluff.py`, `orgrimmar.py`
+and their `dialogue_` / `treats_` files; no XP; the last two on Kalimdor). The Burning Steppes (with Blackrock Mountain),
+Hillsbrad Foothills, the Alterac Mountains, Westfall, the Redridge Mountains, Duskwood, and the Horde lands around the
+capitals (Tirisfal Glades, Mulgore, Durotar) are closed (level 99 zones). Zones may share a level (branches): each is worth exactly one level from its own.
+`make_world_sql.py` asserts each zone's XP adds up to its level. How to build a new zone, step by step: `CLAUDE.md`.
+
+Weather: `DndWeather.cpp` drives it (the core's random weather is off: `ActivateWeather = 0`). Each open zone has a
+climate (Dun Morogh: fog, flurries, snowfall, blizzard; Loch Modan: fog, drizzle, downpour, thunderstorm, gale; the
+Wetlands: mostly fog and rain; the Badlands: sun, dust-storms, dry lightning; the Searing
+Gorge: heat, smoke, ash-winds; Arathi: clear, windy, with storms) and
+turns every 6-14 minutes, building up (a blizzard only after snowfall). Everyone fighting outdoors - players and
+monsters - plays by it: movement, ranged penalties and disadvantage, damage (drenched: vulnerable to lightning and cold,
+resistant to fire; snow feeds cold and dampens fire), a blizzard's cold each round, a thunderstorm's lightning
+strikes, a gale's longer jumps, fog's -5 to passive Perception. Indoors nothing applies. Players outdoors wear it as a
+buff (spells 200301-200308; tooltips in `tools/make_patch.py`). `.dnd weather [kind]` shows or sets it for your zone.
+
+Tavern games: innkeepers and tavern hands offer Highroll (3d6, one reroll) and Thane's Twenty-One (blackjack); brewers a
+drinking contest (CON saves, rising DC, dwarves have advantage; WoW's own drunk effect). Wagers of 1 / 5 / 10 gp, a
+finite purse per villager, Sleight of Hand cheats that get you banned from that table when caught. Server:
+`DndTavern.cpp` (deals and rolls with `Dnd::D`, so the jig rigs it); addon: `DnDTavern.lua`; which roles play what:
+`GAMES` in `tools/townsfolk.py`. `python tools/smoke_tavern.py` drives the table offline.
+
+Art: CC asset packs live in `assets/`, one folder per pack (licences there - don't ship the raw files; `assets/loose/` holds single images).
+`python tools/make_tavern_sprites.py` builds the textures from them (gold dragon frame, buttons, bar, card suits,
+drinks) into `addon/DnD/games/`; credits in `addon/DnD/CREDITS.txt`. `DnDSkin.lua` puts the dragon frame (nine-slice)
+round the treat card, the level-up popup, the minigame panel and the tavern table.
+
+Shops: `tools/shops.py` rewrites stock items into 5e weapons, armour and potions (1 gp = 1 silver) and stocks villager
+vendors with them; a vendor's talk gets a "(Browse their wares.)" option.
+
+Special arrows and grenades (spells 201401-201405 and 201411-201415, `ArrowShot` / `Grenade` in `DndSpells.cpp`): bag
+items, an Action each. An arrow is a shot with the equipped bow or crossbow (it counts as the Attack action, so Extra
+Attack follows) that adds its own dice and effect on a hit: fire (burning - 1d4 at turn start until a DC 10 DEX save),
+ice (slowed), acid (-2 AC for two rounds, `corroded`), lightning (arcs to a foe within 3 m), slaying (+2d8 against
+non-humanoids). A grenade is thrown at a spot: a 3 m burst, DEX save DC 13 whoever throws it. The arrows are deprecated
+stock arrows turned consumable in both `item_template` and Item.dbc (`ITEM_DBC` in `make_patch.py`; ammo would be equipped by
+a right-click), the grenades stock engineering bombs. They're sold from Loch Modan on (`ARROWS1/2`, `GRENADES1/2` in
+`tools/shops.py`), and they're expensive.
+
+The endgame (level 6, past the last level; `DndEndgame.cpp`, `tools/endgame.py`): the Horde capitals, one zone each,
+reached by a portal keeper in Stormwind's Wizard's Sanctum (`npc_dnd_portal`, world `dnd_portal`; level 6 to be sent,
+closed capitals listed as not open yet) with a keeper on the far side to send you home, and a graveyard with its Brother
+Marrow inside each capital (`KEEPERS`, `PORTALS`, `GRAVEYARDS` in `endgame.py`). All three are built: the Undercity,
+Thunder Bluff and Orgrimmar, each with its own boss, title and lair. A zone's encounters stand on the map its file names
+(`MAP = 1` for Kalimdor; `ZONE_MAPS` in `coldridge.py`). What's different from a levelling zone:
+- No XP. Each encounter pays rewards on a character's first clear instead (world `dnd_encounter_reward`, `REWARDS` in
+  the capital's file): coin, consumables, rare magic items; the boss adds a title (`TITLES` in `endgame.py`, a new
+  CharTitles.dbc row from `make_patch.py`) and an [Update] to the server.
+- Bosses always have legendary actions, even against one player (`LEGENDARY`, the `legendary` column of
+  `dnd_encounter`; the party size can add more actions, never creatures).
+- Lair actions (world `dnd_lair`, `LAIR`; `LairRound` in `DndCombat.cpp`): at the top of each round the boss's home acts:
+  a burst of damage around a player (save for half), a grip (save or restrained to the next round), or one more of
+  the boss's people (at most so many at once). One a round, never the same twice running, while the leader stands.
+  Each can be switched off by something the party did first: `stop` = `cleared:<encounter>` or `found:<treat flag>`.
+- Attunement: only three magic items with effects (`dnd_item_effect`) work at once; a fourth won't go on, and anything
+  past the third does nothing (`EachItemEffect`). Their tooltips say so. Plain +1 weapons and armour need none.
+- Elixirs (`ELIXIRS` in `endgame.py`, world `dnd_elixir`, `spell_dnd_elixir`): stock elixirs drunk as D&D ones - their
+  effects (the magic-item effect kinds) are worn until the end of your next fight, or an hour; one at a time; a Bonus
+  Action in a fight. With the Potion of Superior Healing (8d4+8) and the unsold 3rd-level scrolls, they're the
+  endgame's consumables: rewards and finds, not shop stock.
+Tests: `selftest.py endgame.`.
+
+Flight paths: the gryphon masters in built towns are villagers like the rest; their talk gets a "(Fly somewhere.)"
+option that learns their flight point and opens the stock flight map (`TAXI_OPTION` in `DndDialogue.cpp`). Nobody in
+the air starts or joins a fight, opens a talk or notices a find, and the zone gates skip fliers.
+
+Townsfolk: every friendly humanoid in Dun Morogh (Coldridge included), Ironforge, Loch Modan, the Wetlands, the
+Arathi Highlands, Thorium Point, Stormwind and Elwynn Forest opens a short talk (a role may be limited to one zone -
+Menethil Harbor, Refuge Pointe, Thorium Point, Ironforge, Stormwind and Goldshire have their own voices,
+`MENETHIL_ROLES`, `REFUGE_ROLES`, `THORIUM_ROLES`, `IRONFORGE_ROLES`, `STORMWIND_ROLES` and `ELWYNN_ROLES` in
+`tools/townsfolk.py`; up to 99 roles - node ids 9000-10999, which is why encounter ids 90-109 are never used) on
+right-click: one check offered two ways, a small gift for winning it (once per character and villager), no XP, no
+fights. Roles, their lines and gifts, the WoW-only NPCs pruned from the area and the D&D titles are in
+`tools/townsfolk.py`; engine in `DndDialogue.cpp` (townsfolk section). `.dnd restart` resets them too.
+
+Guards: the copy-paste Mountaineers / Gate Guards are cut down to one named guard per post, each with their own talk
+and gift (`tools/guards.py`, spoilers; they're townsfolk roles keyed by name, listed before the generic guard role).
+
+Combat odds and ends: healing potions cost a Bonus Action in combat (`spell_dnd_potion`, no WoW potion cooldown); WoW
+auto-attack is blocked outright (`DndPacketScript` drops CMSG_ATTACKSWING) - only the Attack action attacks.
+Dialogue lines adapt to class with `{{caster text|martial text}}` (Wizard/Sorcerer vs the rest) and to where the speaker stands with `[[outdoors text|indoors text]]`;
+`.dnd whereis <spawn guid> ...` (GM/SOAP) prints a spawn's area and whether it's indoors, to write lines that fit.
+Food (`spell_dnd_food`, the SQL generated from the DBC) heals 10 HP over 30 s and can't be eaten in a fight.
+Magic gear (`MAGIC` in `tools/make_treats_sql.py`, effects in world `dnd_item_effect`, summed by `EachItemEffect` in
+`DndRules.cpp`): +1 weapons, +1 AC rings and cloaks, and gear for every slot with effects - saves, skill bonuses and
+advantage, resistance, an ability score set (headbands), speed, initiative, temporary HP at a fight's start, immunity to
+prone or poisoned, flat damage reduction, damage back at melee attackers, extra damage on a hit (bane: one creature
+type), a condition on a hit (save), healing on a kill. Hooks: `SaveBonus`, `SkillBonus`, `AbilityScore`, `Speed`,
+`MakeCombatant`, `ApplyDamage`, `ApplyItemRiders` (after each weapon hit). Tests: `selftest.py items.`.
+No holidays or world events: every `game_event` (Winter Veil, Hallow's End, the Darkmoon Faire, battleground weekends,
+fishing contests, invasions...) is switched off for good in `make_world_sql.py` - the real calendar never spawns stock NPCs,
+items or quests (test `data.no_holidays_or_events`).
+Spell scrolls (`kind "scroll"` in `tools/shops.py`, stock scrolls rewritten to cast a D&D spell): anyone can read one - no
+slot, and it goes off with the scroll's own numbers (DC 13 / +5 to hit for 1st and 2nd level, DC 15 / +7 for 3rd:
+`ReadScroll`, `CastingMod` in `DndRules.cpp`). 1st-level scrolls at the early towns' supply sellers, 2nd-level in the later
+towns; the 3rd-level ones (Fireball, Hypnotic Pattern, Spirit Guardians) aren't sold. Tests: `selftest.py scroll.`.
+A claimed treat's tell disappears for everyone (a GameObjectAI `CanBeSeen` in `DndTreats.cpp`).
+Downed and death (`KnockDown`, `RollDeathSave`, `GetUp` in `DndCombat.cpp`; the damage side in `ApplyDamage`): 0 HP in a
+fight knocks a player down (alive at 1 HP, lying there, can't act; only damage past 0 as big as their whole HP kills
+outright). Death saves on their turns (10+; three successes stable, three failures dead; natural 20 up at 1 HP, natural
+1 two failures); damage while down is a failure (two from within reach); creatures ignore the downed. Help (200010, an
+Action, next to them; on every class's bar) gets them up at 1 HP; healing gets them up with what it heals; a healing
+potion used while a friend is targeted (18 m, in sight) is thrown to them (`spell_dnd_potion`). A won fight leaves the
+downed down (`sDownedOut`) until helped. Concentration ends when you go down.
+A wipe (nobody left standing) is a reload (`TakeSnapshot` / `Reload` in `DndCombat.cpp`): everyone in the fight, the
+dead too, wakes at the nearest graveyard at full HP with their sheet (slots, per-rest resources) and consumables as
+they were when they entered it; the encounter resets whole (its fallen come back, the extras go, a talker's grudge
+from that fight is forgotten). A single death in a fight the others win stays a death (Brother Marrow). It is only a wipe
+if nobody is left standing nearby either: with someone alive and on their feet within 120 m outside the fight
+(`FriendStillStanding` - by who's near, like joining a fight, never by the WoW group), the fallen lie where they fell
+rolling death saves for that friend to come and join; once nobody is still dying (stable or dead), the creatures "leave
+you for dead" - the encounter resets, the stable stay down until helped, the dead wait for Brother Marrow.
+While nobody in a fight is standing, the creatures go for the downed (`PickTarget`). A player who dies in a fight while
+anyone else is online can't release their spirit (`SPELL_FALLEN`, 200950: a death-persistent prevent-resurrection aura
+- the button greys out and the six-minute timer stops) until a friend pays Brother Marrow to raise them; if everyone else
+logs off, it lifts and they can release and walk to him (`UpdateFallen`).
+Brother Marrow (`npc_dnd_marrow`, dnd_loader.cpp): every spirit healer (entry 6491) is rewritten in `make_world_sql.py`
+as a robed skeleton seen by the living and the dead. A living player's right-click lists the dead to raise (2 silver a
+level); a ghost who comes within 15 m of him (ghosts are released at his graveyard) is raised free. Either way they
+come back beside him at full HP. Corpses turn to bones on release, so there is no corpse run and no spirit-healer
+resurrection.
+Feats (one free pick at level 1 for every character, any race, on top of the racial traits - stored as `feat1:Name`, kept
+by `.dnd restart`, not one of the ASIs - and one at each ASI; BG3's list where the engine has the mechanics): Alert, Athlete, Crossbow Expert, Durable, Elemental
+Adept, Great Weapon Master (bonus attack), Heavy Armour Master (fighters), Medium Armour Master (fighters, barbarians), Martial Adept, Mobile, Resilient, Savage
+Attacker, Shield Master, Spell Sniper (wizards, sorcerers), Tavern Brawler, Tough, Weapon Master. Server: `sFeatDefs` in
+`DndLevels.cpp` (a pick is `feat:Name[:Variant]`; half-feats' +1 is undone by `.dnd restart`); addon: `FEATS` in `DnD.lua`
+(keep the two lists in step).
+Spellbook tabs: `TABS` in `tools/make_patch.py` (class skill lines renamed; unlisted spells stay in General).
+
+Self-test: `python tools/selftest.py [filter]` (servers running) runs the automatic test jig (`DndTest.cpp`, GM command
+`.dnd selftest [filter]`). Headless bot characters with no client (one per class, dwarves and gnomes) cast every
+action through the real spell path with rigged dice, so each result is checked against the rule by number.
+- no filter: the quick suites (~260 tests, ~12 min) - every action, spell, class and subclass feature, feat, the DBC
+  audit, tavern, treats, weather; `flow.*` (fights that could hang: deaths mid-turn, logouts, unreachable enemies, two
+  players, defeat and escape); `levels.*` (every class and subclass levelled 1-6 making every pending choice);
+  `build.*` (the character builder); `progress.*` (zones, XP, every encounter wired to a zone and stat blocks)
+- `world.`: the slow world suites (~120 tests, ~45 min) - every real encounter fought for two rounds and won
+  (`world.fight.*`: no creature's turn may hang, the group joins, victory pays the XP) and every conversation walked
+  to an ending three ways (`world.talk.*`: checks pass / checks fail / always the last option). The creatures are
+  restored afterwards; an encounter with a real player within 200 m is skipped
+- `all`: everything; any other text: the tests whose name contains it
+Report in `server/logs/dnd_selftest.log`, the run's dice in `dnd_selftest_dice.log`. Bots and test creatures are removed
+after each test and nothing is saved. Add a test to `Catalogue()` for every new action, feature or rule.
+`python tools/check_trees.py` finds spawns standing inside a tree (the collision check can't).
+`python tools/check_treats.py` lints every zone's treats (texts, items, unused clue flags) and prints their balance
+(games by kind, DC spread, rewards); run it after editing `tools/treats_<zone>.py`.
+
+Addon: `/dnd` character sheet, `/dnd log` toggle dice log, `/dnd sound` toggle sounds, `/endturn`, `/dnd reset` window positions.

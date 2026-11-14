@@ -1,0 +1,15 @@
+DnD addon - art and sound credits
+
+Art (the built textures in games/ are derived from these packs; the original files are not redistributed)
+  Dragon HUDs - Kibyra                         gold dragon frame, gold buttons, bar frame
+  Cut Gems, Socket & Runes (Vol. 29) - M-Xing Studio      card suits, card seal, the King's crown
+  FreePixelFood - art by Ben Henry               the drinking contest's ale, stout, whiskey and moonshine
+  Weapons Rack - BigWander                        the Dwarf's hammer and the Thane's axe on the face cards
+  Assets by VerzatileDev, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+                                                  (A Bunch of Rocks pack)
+  Everything else (dice, geodes, ice, runestones, lock, dig, felt, cards) is rendered by tools/make_*_sprites.py.
+
+Sound
+  The Legend of Zelda: Ocarina of Time sound effects (Nintendo), Banjo-Kazooie sound effects (Rare),
+  Warcraft II / Warcraft III and World of Warcraft sounds (Blizzard), and a Baldur's Gate 3 dice recording (Larian),
+  used in this private, non-commercial mod.

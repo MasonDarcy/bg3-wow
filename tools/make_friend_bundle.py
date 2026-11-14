@@ -1,0 +1,104 @@
+"""Builds what a friend needs to play on this server from another PC on the home network.
+
+    python tools/make_friend_bundle.py          the full client (about 17 GB): C:/dev/bg3-wow-friend/BG3-WoW
+    python tools/make_friend_bundle.py update   just the mod's client files (patch, addon, realmlist), zipped:
+                                                C:/dev/bg3-wow-friend/BG3-WoW-update.zip - after a make_patch.py or
+                                                addon change, send this and they unzip it over their BG3-WoW folder
+
+The client is a copy of client/ without your logs, cache and saved settings (WTF), with the newest patch-D.MPQ and
+DnD addon, and a realmlist pointing at this PC (tools/server_net.py). Instructions: FRIEND-README.txt beside it.
+"""
+import shutil
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+
+from server_net import AUTH_PORT, LAN_ADDRESS
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = Path("C:/dev/bg3-wow-friend")
+CLIENT = OUT / "BG3-WoW"
+SKIP_DIRS = ["Cache", "Logs", "WTF", "Screenshots", "Errors"]
+README = """BG3-WoW - a turn-based, D&D-rules World of Warcraft (private server, on {host}'s PC)
+=====================================================================================
+
+INSTALL (once)
+  1. Copy the whole BG3-WoW folder anywhere on your PC (e.g. C:\\Games\\BG3-WoW). It's a complete WoW 3.3.5a client -
+     you don't need WoW installed already, and it won't touch any other WoW you have.
+  2. Double-click "Play BG3.cmd" (or run Wow.exe yourself).
+
+LOG IN
+  - Use the account name and password you were given. (Account names aren't case sensitive.)
+  - The realm is "BG3 WoW". Make a dwarf or gnome (any class - the class picks your D&D class: Mage = Wizard,
+    Warrior = Fighter, Priest = Cleric, Rogue = Rogue, Warlock = Warlock, Paladin = Bard, Hunter = Druid,
+    Shaman = Barbarian, Druid = Monk). Death Knights are switched off.
+  - The first time in, the DnD addon asks you to build your character (ability scores, background, skills), then
+    a starting feat.
+
+IT WON'T CONNECT?
+  - The server only runs while {host}'s PC is on and the server is started. Ask them.
+  - You must be on the same home network (Wi-Fi) as that PC.
+  - Their PC's address is {address}. If it changed, they'll send you a new realmlist.wtf: put it in
+    BG3-WoW\\Data\\enUS\\ (replacing the old one).
+  - In-game addon missing? Character select > AddOns (bottom left) > make sure "DnD" is ticked.
+
+UPDATES
+  When the game changes, you'll get BG3-WoW-update.zip: close WoW, unzip it into your BG3-WoW folder, say yes to
+  replacing files, start again.
+
+PLAYING
+  - Fights are turn-based: when it's your turn, the bar at the bottom shows your Action, Bonus Action and movement.
+    End Turn when you're done. Right-click people to talk; a talk can end in a fight, a deal, or a check.
+  - If you go down in a fight, you roll death saves; a friend can help you up, heal you or throw you a potion. If you
+    die, you stay dead until a friend pays Brother Marrow (at the graveyard) to raise you.
+  - Little glints and odd objects in the world are finds, some with a minigame.
+"""
+
+
+def full():
+    OUT.mkdir(parents=True, exist_ok=True)
+    # robocopy: fast, resumable, and copies only what changed when run again (exit codes below 8 are success)
+    cmd = ["robocopy", str(ROOT / "client"), str(CLIENT), "/MIR", "/NFL", "/NDL", "/NJH", "/NP", "/R:1", "/W:1",
+           "/XD"] + [str(ROOT / "client" / d) for d in SKIP_DIRS]
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if r.returncode >= 8:
+        raise SystemExit("robocopy failed:\n" + r.stdout + r.stderr)
+    mod_files(CLIENT)
+    (CLIENT / "Play BG3.cmd").write_text('@echo off\r\nstart "" "%~dp0Wow.exe" -windowed\r\n', encoding="ascii")
+    (OUT / "FRIEND-README.txt").write_text(README.format(host="the host", address=LAN_ADDRESS), encoding="utf-8")
+    shutil.copy(OUT / "FRIEND-README.txt", CLIENT / "FRIEND-README.txt")
+    print(f"client -> {CLIENT}")
+
+
+def mod_files(dest):
+    """the newest patch, addon and realmlist into a client folder"""
+    patch = ROOT / "data" / "patch-build" / "patch-D.MPQ"
+    if not patch.exists():
+        patch = ROOT / "client" / "Data" / "patch-D.MPQ"
+    (dest / "Data" / "enUS").mkdir(parents=True, exist_ok=True)
+    shutil.copy(patch, dest / "Data" / "patch-D.MPQ")
+    addon = dest / "Interface" / "AddOns" / "DnD"
+    if addon.exists():
+        shutil.rmtree(addon)
+    shutil.copytree(ROOT / "addon" / "DnD", addon)
+    (dest / "Data" / "enUS" / "realmlist.wtf").write_text(f"set realmlist {LAN_ADDRESS}:{AUTH_PORT}\r\n", encoding="ascii")
+
+
+def update():
+    OUT.mkdir(parents=True, exist_ok=True)
+    stage = OUT / "_update"
+    if stage.exists():
+        shutil.rmtree(stage)
+    mod_files(stage)
+    zpath = OUT / "BG3-WoW-update.zip"
+    with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
+        for f in stage.rglob("*"):
+            if f.is_file():
+                z.write(f, f.relative_to(stage))
+    shutil.rmtree(stage)
+    print(f"update -> {zpath} ({zpath.stat().st_size // 1024} KB)")
+
+
+if __name__ == "__main__":
+    update() if sys.argv[1:] == ["update"] else full()

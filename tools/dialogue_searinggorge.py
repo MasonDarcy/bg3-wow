@@ -1,0 +1,332 @@
+"""The Searing Gorge's conversations (SPOILERS: every scene and its solutions). Format: tools/dialogue_defs.py.
+
+132 Slave Master Blackheart   a Dark Iron overseer driving slaves on the Cauldron's rim, behind on his quota (talk)
+134 The Twilight Highlord     a Twilight's Hammer prophet preaching the end of the world on Firewatch Ridge (talk)
+136 The Geologists' Camp      Dark Iron geologists who've struck something under their camp they don't understand (talk)
+138 Obsidion                  an obsidian golem still guarding the archaeologists who built it, long dead (talk; free)
+140 The Lone Idolater         a frightened convert of the Twilight's Hammer, out of his depth (talk; free way out)
+142 The Steamsmith's Forge    a golem-wright testing a new war golem, and fishing for an audience (talk)
+144 Smoldar                   a fire elemental chained by the Dark Irons, offering a bargain for its freedom (talk)
+Treats in tools/treats_searinggorge.py feed in as "found:<flag>" clues: quota_ledger (132), doomsday_tract (134),
+thorium_vein (136), keeper_rune (138), letter_home (140), golem_schematic (142), chain_glyph (144).
+"""
+from dialogue_defs import (BOW, END, EXCLAIM, FIGHT, LAUGH, NO, ONCE, PEACE, POINT, ROAR, RUDE, SHY, YES, need)
+
+N = {"speaker": 0}
+
+
+def narr(**kw):
+    d = dict(N)
+    d.update(kw)
+    return d
+
+
+SETTINGS = {
+    132: {"patience": 2, "snap": 13290},
+    134: {"patience": 3, "snap": 13490},
+    136: {"patience": 3, "snap": 13690},
+    138: {"patience": 3, "snap": 13890, "meter": "Alarm"},
+    140: {"patience": 3, "snap": 14090, "meter": "Panic"},
+    142: {"patience": 3, "snap": 14290},
+    144: {"patience": 2, "snap": 14490, "meter": "Heat"},
+}
+START = {
+    132: (13201, "The rim of the Cauldron is quiet. The slaves' chains lie in a heap where Blackheart left them."),
+    134: (13401, "The pulpit-stone on Firewatch Ridge is bare. The wind has scattered the last of the tracts."),
+    136: (13601, "The geologists' camp is struck. Their survey stakes still stand in neat lines across the rock."),
+    138: (13801, "The obsidian golem stands where it stood before, very still, keeping its watch."),
+    140: (14001, "The idolater's little shrine is kicked over. He won't be back."),
+    142: (14201, "The forge is cold. The steamsmith has gone - and taken his golem, and his ego, with him."),
+    144: (14401, "The chain-stakes stand empty, glowing faintly. Whatever they held is gone."),
+}
+
+
+# ------------------------------------------------------------------ 132 Slave Master Blackheart
+def rim_hub():
+    return [
+        ("(Watch the work-gang.)", "Insight", 12, 13202, 13203, "", ONCE),
+        ("Your quota's short. Thaurissan will want to know why. Unless the slaves walk, and you 'lost' them.",
+         "Intimidation", 15, 13204, 13205, "", need("quota", once=True)),
+        ("(Show him his own quota ledger - with the numbers he's been faking.)", "", 0, 13206, 13206, "",
+         need("found:quota_ledger", once=True)),
+        ("I'm the Emperor's inspector. Your papers, overseer.", "Deception", 16, 13207, 13205, "", ONCE),
+        ("Attack.", "", 0, FIGHT, FIGHT, ""),
+        ("Walk away along the rim.", "", 0, END, END, ""),
+    ]
+
+
+# ------------------------------------------------------------------ 134 The Twilight Highlord
+def ridge_hub():
+    return [
+        ("What is it you're preaching?", "", 0, 13402, 13402, "", ONCE),
+        ("Your prophecy has a date on it. That date was last week.", "Religion", 15, 13403, 13404, "",
+         need("prophecy", once=True)),
+        ("(Read aloud from the Twilight tract you found - the page that contradicts him.)", "", 0, 13405, 13405, "",
+         need("found:doomsday_tract", once=True)),
+        ("(Out-preach him: announce a louder, better doom.)", "Performance", 15, 13406, 13404, "", ONCE),
+        ("Attack.", "", 0, FIGHT, FIGHT, ""),
+        ("Leave before the sermon starts again.", "", 0, END, END, ""),
+    ]
+
+
+# ------------------------------------------------------------------ 136 The Geologists' Camp
+def camp_hub():
+    return [
+        ("What have you found?", "", 0, 13602, 13602, "", ONCE),
+        ("That's not thorium, that's a gas pocket. Strike it again and the camp goes up.", "Nature", 14, 13603, 13604,
+         "", need("strike", once=True)),
+        ("(Hand them the vein-map you found: the real thorium, somewhere else.)", "", 0, 13605, 13605, "",
+         need("found:thorium_vein", once=True)),
+        ("(Help them read the strata.)", "Investigation", 15, 13606, 13604, "", ONCE),
+        ("Attack.", "", 0, FIGHT, FIGHT, ""),
+        ("Leave them to their rocks.", "", 0, END, END, ""),
+    ]
+
+
+# ------------------------------------------------------------------ 138 Obsidion
+def golem_hub():
+    return [
+        ("(Look at the inscription on its plinth.)", "", 0, 13802, 13802, "", ONCE),
+        ("Your makers are gone. Your watch is over.", "", 0, 13803, 13803, "", need("keepers", once=True)),
+        ("(Set the keeper's rune you found against its chest.)", "", 0, 13804, 13804, "", need("found:keeper_rune", once=True)),
+        ("(Walk past it like you belong here.)", "Stealth", 15, 13805, 13806, "", ONCE),
+        ("Attack.", "", 0, FIGHT, FIGHT, ""),
+        ("Back away from the golem.", "", 0, END, END, ""),
+    ]
+
+
+# ------------------------------------------------------------------ 140 The Lone Idolater
+def idol_hub():
+    return [
+        ("Are you all right?", "", 0, 14002, 14002, "", ONCE),
+        ("Go home. Nobody here will stop you.", "", 0, 14003, 14003, "", need("homesick", once=True)),
+        ("(Give him the letter from home you found.)", "", 0, 14004, 14004, "", need("found:letter_home", once=True)),
+        ("The cult will sacrifice you first. They always pick the new ones.", "Intimidation", 13, 14005, 14006, "", ONCE),
+        ("Attack.", "", 0, FIGHT, FIGHT, ""),
+        ("Leave him to his prayers.", "", 0, END, END, ""),
+    ]
+
+
+# ------------------------------------------------------------------ 142 The Steamsmith's Forge
+def forge_hub():
+    return [
+        ("That's a magnificent golem.", "", 0, 14202, 14202, "", ONCE),
+        ("Very impressive. I'll tell the Emperor myself - you should go and present it.", "Persuasion", 14, 14203, 14204,
+         "", need("vain", once=True)),
+        ("(Show him the golem schematic you found - signed by his rival.)", "", 0, 14205, 14205, "",
+         need("found:golem_schematic", once=True)),
+        ("(Point out the cracked pressure valve before he fires it up.)", "Investigation", 15, 14206, 14204, "", ONCE),
+        ("Attack.", "", 0, FIGHT, FIGHT, ""),
+        ("Leave him to his forge.", "", 0, END, END, ""),
+    ]
+
+
+# ------------------------------------------------------------------ 144 Smoldar
+def chain_hub():
+    return [
+        ("Why are you chained?", "", 0, 14402, 14402, "", ONCE),
+        ("(Break the weakest chain-stake with your weapon.)", "Athletics", 15, 14403, 14404, "", need("chains", once=True)),
+        ("(Trace the chain-glyph you found backwards across the stakes.)", "", 0, 14405, 14405, "",
+         need("found:chain_glyph", once=True)),
+        ("Swear you'll leave this world alone, and I'll free you.", "Arcana", 14, 14406, 14404, "", need("chains", once=True)),
+        ("Attack.", "", 0, FIGHT, FIGHT, ""),
+        ("Leave it in its chains.", "", 0, END, END, ""),
+    ]
+
+
+DIALOGUE = {
+    # ------------------------------------------------------------------ 132 Slave Master Blackheart
+    13201: ("On the Cauldron's rim a line of chained slaves hauls ore carts up a ramp, under the eye of a Dark Iron in "
+            "black plate with a barbed whip coiled at his belt. Two guards flank him. He looks you over the way a "
+            "butcher looks at a pig. / \"You've no chain on. Easily fixed. I'm short six pairs of hands this week.\"",
+            rim_hub(), {"speaker": 1}),
+    13202: ("The slaves are worn to the bone and moving slowly - too slowly. The carts come up half full. Blackheart's "
+            "eyes keep going to a tally-board by the ramp, and every time they do, his jaw tightens. He's behind his "
+            "quota, badly, and somebody above him is going to notice.", rim_hub(), narr(sets="quota")),
+    13203: ("Chains, carts, a whip. You don't learn more before Blackheart notices you staring.", rim_hub(),
+            narr(patience=-1)),
+    13204: ("Blackheart goes very still. He knows exactly what Thaurissan does to overseers who miss quota. He looks at "
+            "the slaves, and the tally-board, and you, and does the sums. \"...Bad air in the pit,\" he says at last, "
+            "flatly. \"Six slaves lost. Very sad.\" He unlocks the chain himself and turns his back, and the slaves run "
+            "for Thorium Point before he can change his mind. A moment later, so does he - the other way.",
+            [("Very sad.", "", 0, PEACE, PEACE, "")], narr(leaves="0", speaker=1)),
+    13205: ("The whip uncoils. \"Wrong answer.\"", rim_hub(), {"speaker": 1, "emote": NO, "patience": -1}),
+    13206: ("He reads the first page and goes grey under the soot. The ledger is his - every faked tally, every slave "
+            "reported delivered and never sent, every bar of iron that went into his own pocket. One copy of this in "
+            "the right hands at the Shadowforge and he's in the forge himself. \"What do you want?\" he says hoarsely. "
+            "You tell him. The chains come off. He takes the ledger in exchange and leaves, at speed.",
+            [("Pleasure doing business.", "", 0, PEACE, PEACE, "")], narr(leaves="0", speaker=1)),
+    13207: ("For one long moment you think it's worked. Then he laughs. \"The Emperor's inspectors don't walk.\" He "
+            "stops laughing. \"But I'll admit, that was nerve.\" He looks at you with something like respect - and "
+            "signals his guards to step back. \"Go on. Get out of my sight before I change my mind.\"",
+            [("(Go, quickly.)", "", 0, PEACE, PEACE, "")], {"speaker": 1, "emote": LAUGH}),
+    13290: ("\"Enough talk.\" Blackheart's whip cracks. \"Chain this one with the rest.\"",
+            [("Come and try.", "", 0, FIGHT, FIGHT, "")], {"speaker": 1, "emote": ROAR}),
+
+    # ------------------------------------------------------------------ 134 The Twilight Highlord
+    13401: ("On a pulpit of black rock above Firewatch Ridge, a robed figure with burning eyes preaches to two cultists "
+            "and the empty air. \"The world is a cracked egg, and the Old Gods are hatching! Flame and stone shall "
+            "unmake it!\" He sees you and spreads his arms. / \"A pilgrim! Have you come to hear the truth, child? The "
+            "end is coming. I know the day.\"", ridge_hub(), {"speaker": 1, "emote": EXCLAIM}),
+    13402: ("\"The Hour of Twilight!\" He thrusts a tract at you: a crude woodcut of the world on fire, and a date in "
+            "red - the day the sky splits and the deep things rise. You look at the date. You count. It was last week. "
+            "Neither of his followers seems to have noticed. Yet.", ridge_hub(), narr(sets="prophecy", speaker=1)),
+    13403: ("You point at the date. Then at the sky, which is unsplit. Then at the ground, from which nothing has risen. "
+            "The two cultists look at the date too. One of them, slowly, starts counting on his fingers. The highlord "
+            "begins to explain about recalculations, and celestial error, and the day the world ends being more of an "
+            "idea - but his congregation is already drifting off down the ridge, and after a while he gives up and "
+            "follows them, still explaining.",
+            [("Next week, maybe.", "", 0, PEACE, PEACE, "")], narr(leaves="0")),
+    13404: ("His burning eyes narrow. \"A doubter. The Hour has a place for doubters, child. It is very hot.\"",
+            ridge_hub(), {"speaker": 1, "emote": POINT, "patience": -1}),
+    13405: ("You read it aloud: the Twilight's own scripture, in their own hand, naming a different day entirely - and "
+            "calling anyone who preaches otherwise a heretic, fit for the fire. The cultists turn and look at their "
+            "highlord. He looks at the tract. \"That is a FORGERY -\" he begins, and his followers, being Twilight's "
+            "Hammer, take the scripture's side. He runs. They chase him. You have the ridge to yourself.",
+            [("(Fold the tract away.)", "", 0, PEACE, PEACE, "")], narr(leaves="0")),
+    13406: ("You climb on a rock and announce, at the top of your lungs, a doom so much worse than his - with dragons, "
+            "and worms, and tax collectors - that the two cultists turn to listen to you instead. The highlord tries to "
+            "out-shout you and can't. When you finish, his followers are looking at you with shining eyes. He drags "
+            "them away by their collars before they can convert.",
+            [("Repent!", "", 0, PEACE, PEACE, "")], {"speaker": 1, "emote": RUDE}),
+    13490: ("\"Then you shall be the first to burn!\" The highlord's hands fill with violet flame.",
+            [("Not today.", "", 0, FIGHT, FIGHT, "")], {"speaker": 1, "emote": ROAR}),
+
+    # ------------------------------------------------------------------ 136 The Geologists' Camp
+    13601: ("Three Dark Irons crouch round a hole in the rock, two geologists with hammers and a watchman leaning on a "
+            "halberd. One of the geologists is tapping at a seam of glittering stone with enormous care. He waves you "
+            "back without looking up. / \"Stay back! Thorium! Biggest seam since the Cataclysm - since before it! "
+            "Don't you DARE breathe on it.\"", camp_hub(), {"speaker": 1}),
+    13602: ("\"Thorium,\" he breathes, and strikes the seam again: a little puff of yellowish air hisses out, and the "
+            "watchman wrinkles his nose. The stone glitters, all right - but it's the wrong glitter, and that smell is "
+            "rotten eggs. They have struck a gas pocket, and they're hitting it with a steel hammer, next to a "
+            "camp-fire.", camp_hub(), narr(sets="strike", speaker=1)),
+    13603: ("You explain, slowly, about gas, and steel, and sparks. The geologist stops with the hammer in the air. He "
+            "looks at the fire. The watchman looks at the fire. Then all three of them are running, and you're running "
+            "too - and behind you, a moment later, the seam goes off with a WHUMP and a sheet of yellow flame, and when "
+            "the smoke clears the camp is gone. The geologists are sitting on a rock some way off, singed and very "
+            "grateful. They don't argue when you suggest they go home.",
+            [("Mind the eyebrows.", "", 0, PEACE, PEACE, "")], narr(leaves="0")),
+    13604: ("The watchman straightens up and hefts his halberd. \"He said stay back.\"",
+            camp_hub(), {"speaker": 1, "emote": NO, "patience": -1}),
+    13605: ("The geologist snatches the map. It's a Thorium Brotherhood vein-survey, years old - and the seam it marks "
+            "is a real one, rich and deep, in the far end of the Gorge. He forgets the hole he's been tapping at. He "
+            "forgets you. \"PACK UP! We're moving!\" They're gone in minutes. Somebody should probably warn the "
+            "Brotherhood.",
+            [("Happy digging.", "", 0, PEACE, PEACE, "")], narr(leaves="0")),
+    13606: ("You get down beside him and read the layers together, and he is so delighted to have someone who "
+            "understands strata that he forgets you're the enemy. By the time you've worked out together that the real "
+            "seam runs a mile north, you're old friends. He gives you a lump of the ore, as a keepsake, and moves the "
+            "whole camp.",
+            [("Good luck.", "", 0, PEACE, PEACE, "")], {"speaker": 1, "emote": YES}),
+    13690: ("\"Spy!\" shrieks the geologist. \"Brotherhood spy! Get it!\"",
+            [("Here we go.", "", 0, FIGHT, FIGHT, "")], {"speaker": 1, "emote": ROAR}),
+
+    # ------------------------------------------------------------------ 138 Obsidion
+    13801: ("A golem of polished black glass stands at the end of a ruined dig, among broken tents and rusted tools. It "
+            "is beautiful, and enormous, and its eyes are two coals. When you take a step closer its head turns, with a "
+            "sound like a bell. / \"HALT. THE DIG IS UNDER GUARD. STATE YOUR BUSINESS WITH THE EXPEDITION.\"",
+            golem_hub(), {"speaker": 1}),
+    13802: ("The plinth is carved in the Explorers' League's hand: OBSIDION, KEEPER OF THE DIG, MADE BY THE HANDS OF THE "
+            "EXPEDITION, TO GUARD THEM UNTIL THEY RETURN. Under the broken tents, you can see, the expedition did "
+            "return - and never left again. The golem has guarded their bones for years.", golem_hub(),
+            narr(sets="keepers")),
+    13803: ("The coals of its eyes dim a little. For a long while it says nothing. Then it turns its great head to the "
+            "broken tents, and back to you. \"THE EXPEDITION... DOES NOT RETURN.\" It isn't a question. It lowers "
+            "itself onto one knee among the bones, very slowly, like a dog lying down beside its master, and goes still. "
+            "Its eyes stay lit, just. It lets you pass.",
+            [("(Leave it with them.)", "", 0, PEACE, PEACE, "")], N),
+    13804: ("The rune flares when it touches the glass, and the golem's eyes flare with it - a keeper's mark, the "
+            "expedition's own. \"AUTHORITY RECOGNISED,\" it says, and something in the voice sounds almost relieved. "
+            "\"KEEPER... RELIEVED OF WATCH.\" It turns and walks, slowly, out of the dig and away up the Gorge, and does "
+            "not look back.",
+            [("Rest well.", "", 0, PEACE, PEACE, "")], narr(leaves="0")),
+    13805: ("You walk past it as if you've every right to. The golem's head follows you all the way, but it decides - "
+            "after a long, grinding pause - that someone walking that confidently must be with the expedition.",
+            [("(Keep walking.)", "", 0, PEACE, PEACE, "")], N),
+    13806: ("\"HALT,\" says the golem again, and this time the ground shakes when it steps forward.",
+            golem_hub(), {"speaker": 1, "emote": EXCLAIM, "patience": -1}),
+    13890: ("\"INTRUDER AT THE DIG.\" The golem's fists come up, glittering.",
+            [("Easy, easy -!", "", 0, FIGHT, FIGHT, "")], {"speaker": 1, "emote": ROAR}),
+
+    # ------------------------------------------------------------------ 140 The Lone Idolater
+    14001: ("A young human in a Twilight robe much too big for him kneels before a lumpy clay idol on a rock, muttering a "
+            "prayer he clearly hasn't learned yet. He jumps up when he sees you and brandishes a knife, with both hands, "
+            "shaking. / \"Stay back! I - I serve the Hour! I'm very dangerous! Please stay back.\"",
+            idol_hub(), {"speaker": 1, "emote": SHY}),
+    14002: ("\"I'm FINE,\" he says, and then his face crumples. \"They said there'd be power. They said I'd be someone. I "
+            "was a farmhand in Redridge. Now I'm out here on my own, guarding a rock, and the others laugh at me, and "
+            "I miss my mum.\" He wipes his nose on the enormous sleeve.", idol_hub(), narr(sets="homesick", speaker=1)),
+    14003: ("He stares at you as if nobody has ever suggested it. \"...Can I?\" He looks at the idol, and back the way "
+            "you came, and then he pulls off the robe, drops it on the rock and runs - in his shirt and breeches, as "
+            "fast as he can, east, toward home.",
+            [("Go on.", "", 0, PEACE, PEACE, "")], narr(leaves="0")),
+    14004: ("He reads it twice. It's from Redridge, in a careful, unpractised hand: the harvest is in, the dog had "
+            "puppies, they've kept his room, come home. He sits down on the rock with the letter on his knees and cries, "
+            "and you let him. Then he gets up, kicks the idol off the rock, and goes.",
+            [("Safe road home.", "", 0, PEACE, PEACE, "")], narr(leaves="0", speaker=1)),
+    14005: ("He goes white. He has seen the way the highlord looks at him. \"...You think so?\" You do. The knife drops. "
+            "So does the robe. He is gone down the ridge before it hits the ground.",
+            [("(Watch him run.)", "", 0, PEACE, PEACE, "")], narr(leaves="0")),
+    14006: ("\"You're LYING!\" he squeaks, and the knife shakes harder. \"Go away!\"",
+            idol_hub(), {"speaker": 1, "emote": NO, "patience": -1}),
+    14090: ("He panics. The knife comes at you in a wild overhand, and he's screaming a prayer that ends in fire.",
+            [("Hey -!", "", 0, FIGHT, FIGHT, "")], {"speaker": 1, "emote": ROAR}),
+
+    # ------------------------------------------------------------------ 142 The Steamsmith's Forge
+    14201: ("A Dark Iron in a leather apron stands beside a war golem twice his height, adjusting something in its "
+            "chest with a long spanner while its furnace-heart roars. An apprentice works the bellows. He sees you, "
+            "and instead of reaching for a weapon, he puffs himself up. / \"Ah! A witness! Behold - the Mark Nine! "
+            "Faster, stronger, hotter than anything Blackrock has ever seen! Go on. Admire it.\"",
+            forge_hub(), {"speaker": 1, "emote": POINT}),
+    14202: ("He beams. \"Isn't it? My finest work. My MASTERWORK. They laughed at the Mark Eight. Nobody will laugh at "
+            "THIS.\" He talks for some time about pressure ratios. It's clear that what he wants more than anything in "
+            "the world is for someone important to see it.", forge_hub(), narr(sets="vain", speaker=1)),
+    14203: ("\"Myself? To the Emperor?\" He goes pink with pride. \"Well - yes. Yes, why not! Why should I waste it out "
+            "here?\" He and his apprentice and the golem set off at once for the Shadowforge, the steamsmith rehearsing "
+            "his speech out loud. You hope, for his sake, the Emperor is in a good mood.",
+            [("Knock them dead.", "", 0, PEACE, PEACE, "")], narr(leaves="0", speaker=1)),
+    14204: ("His face darkens. \"A critic.\" He turns to the golem. \"Mark Nine - test target.\"",
+            forge_hub(), {"speaker": 1, "emote": RUDE, "patience": -1}),
+    14205: ("He reads the schematic and his face goes from red to purple. It's his golem - every rivet of it - drawn a "
+            "year ago, and signed by another steamsmith. His Mark Nine is a copy, and somewhere a rival has been "
+            "building the original. \"THAT THIEVING -\" He grabs his spanner and storms off to have it out with "
+            "him, the apprentice and the golem trailing behind.",
+            [("Give him my regards.", "", 0, PEACE, PEACE, "")], narr(leaves="0", speaker=1)),
+    14206: ("You point at the valve. He laughs - and then looks, and stops laughing. A crack runs right through it. If "
+            "he'd fired the furnace up to full, the Mark Nine would have gone off like a bomb, taking the forge, the "
+            "apprentice and himself with it. He looks at you as if you've just saved his life, which you have. "
+            "\"...I owe you,\" he says, and means it, and lets you go.",
+            [("Mind the pressure.", "", 0, PEACE, PEACE, "")], {"speaker": 1, "emote": BOW}),
+    14290: ("\"Mark Nine!\" The steamsmith throws a lever. \"Live-fire trial!\"",
+            [("Oh, wonderful.", "", 0, FIGHT, FIGHT, "")], {"speaker": 1, "emote": ROAR}),
+
+    # ------------------------------------------------------------------ 144 Smoldar
+    14401: ("Between four iron stakes, sunk deep and glowing with runes, a figure of living flame strains against chains "
+            "of dark metal. A lesser elemental flickers at its side. When it sees you its fire leaps up, white-hot. Its "
+            "voice crackles like a forest burning. / \"A free thing! A thing with HANDS! Break these chains, and you "
+            "will have the gratitude of fire.\"", chain_hub(), {"speaker": 1}),
+    14402: ("\"The Dark Irons bound me,\" it hisses, \"to heat their forges. Every day they come and bleed me into their "
+            "furnaces.\" You look at the stakes: four of them, glyphs carved in a circle, and one stake leaning, its "
+            "base cracked by years of heat. Strong as the binding is, it's only as strong as that stake.",
+            chain_hub(), narr(sets="chains", speaker=1)),
+    14403: ("You strike the cracked stake with everything you've got. It splits. The chain on that side falls slack - "
+            "and then all four burst at once, their runes going dark. Smoldar rises, huge and blinding, and for an awful "
+            "moment you think it's going to burn you where you stand. Then it bows, in a rush of heat, and is gone, up "
+            "into the smoke over the Gorge.",
+            [("...You're welcome.", "", 0, PEACE, PEACE, "")], narr(leaves="0")),
+    14404: ("The chains flare and the elemental screams with them. \"FOOL. You make it TIGHTER.\"",
+            chain_hub(), {"speaker": 1, "emote": ROAR, "patience": -1}),
+    14405: ("You trace the glyph backwards across the stakes, one after another, and each one goes dark as you finish "
+            "it. With the fourth, the chains simply fall. Smoldar looks down at them, and then at you, for a long, "
+            "crackling moment. \"You unmade it. Clean.\" It sounds impressed. \"Fire remembers.\" Then it's gone in a "
+            "column of sparks.",
+            [("(Shield your eyes.)", "", 0, PEACE, PEACE, "")], narr(leaves="0")),
+    14406: ("It hesitates. Fire doesn't promise easily. But the chains bite, and at last it speaks the words - an oath "
+            "in the tongue of flame that makes the air shimmer. You speak the counter-word to the binding, and the "
+            "chains fall. Smoldar keeps its oath: it rises into the sky and goes, burning, toward the mountain, and the "
+            "Gorge feels cooler for its going.",
+            [("Remember your oath.", "", 0, PEACE, PEACE, "")], narr(leaves="0", speaker=1)),
+    14490: ("\"Then BURN with them!\" The chains glow white and the fire lunges as far as they'll let it.",
+            [("Here it comes!", "", 0, FIGHT, FIGHT, "")], {"speaker": 1, "emote": ROAR}),
+}

@@ -1,0 +1,33 @@
+# BG3-WoW: our work only. Everything below is either a secret, rebuilt by the tools, someone else's (the WoW client,
+# third-party sound packs), or too big - see README.md "Rebuilding from the repo".
+
+# secrets: the database password (and the generated configs that contain it)
+db-password.txt
+server/
+
+# the WoW 3.3.5a client, and the friend bundles copied from it
+client/
+
+# the AzerothCore core is upstream, untouched (see README), and our module in it (azerothcore/modules/mod-dnd) is its
+# own repository (github: mod-dnd)
+azerothcore/
+
+# build output, database files, logs
+build/
+mysql-data/
+logs/
+*.log
+
+# rebuilt by the tools from the client / the packs
+data/dbc.stock/
+data/patch-build/
+data/extract/
+data/_p*.png
+
+# third-party sound packs (the built sound bank in addon/DnD/sounds is kept)
+sounds-src/
+
+# Python / editor clutter
+__pycache__/
+*.pyc
+.vscode/

@@ -1,0 +1,4 @@
+<Bindings>
+    <Binding name="DND_ENDTURN" header="DND">DnD_EndTurn()</Binding>
+    <Binding name="DND_SHEET">DnD_ToggleSheet()</Binding>
+</Bindings>

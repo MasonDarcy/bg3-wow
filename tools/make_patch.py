@@ -1,0 +1,714 @@
+"""Builds the client patch (client/Data/patch-D.MPQ) and the matching server DBCs (server/data/dbc).
+
+  Spell.dbc       + the D&D actions and wizard spells (200001+): clones of stock spells for icon / animation /
+                    missile, with effects replaced by dummies the server resolves (mod-dnd). No mana, no
+                    cooldowns, instant casts, D&D tooltips.
+  ChrClasses.dbc  Mage is shown as "Wizard", Warrior "Fighter", Shaman "Barbarian", Druid "Monk", Priest "Sorcerer"
+                  (Rogue and Warlock keep their names).
+  CharBaseInfo.dbc  which race may be which class: dwarves and gnomes are opened up to all six D&D classes.
+
+Base is always data/dbc.stock (pristine client DBCs, tools/extract_stock_dbc.py). Re-run after any change, then
+restart the worldserver and the client.
+"""
+import shutil
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+from dbc import Dbc, STOCK  # noqa: E402
+import mpq  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+SERVER_DBC = ROOT / "server" / "data" / "dbc"
+WORK = ROOT / "data" / "patch-build"
+OUT_MPQ = WORK / "patch-D.MPQ"          # staged; scripts/start.ps1 copies it into client\Data before launching
+CLIENT_MPQ = ROOT / "client" / "Data" / "patch-D.MPQ"
+
+# Spell.dbc constants
+DUMMY, APPLY_AURA, PERSISTENT_AREA_AURA = 3, 6, 27
+AURA_DUMMY = 4
+AURA_MOD_STEALTH = 16
+T_CASTER, T_ENEMY, T_DEST_AREA_ENEMY, T_DYNOBJ_ENEMY, T_DEST_DEST, T_CONE_ENEMY = 1, 6, 16, 28, 87, 104
+T_ALLY = 21
+R_SELF, R_MELEE, R_20, R_30 = 1, 2, 3, 4
+DUR_NONE, DUR_1MIN, DUR_INFINITE = 0, 3, 21
+RAD_1, RAD_4, RAD_5 = 16, 26, 8
+RAD_3, RAD_6 = 15, 29
+R_JUMP = 300                    # custom SpellRange row: 4 m (Strength 8 / 2)
+DND_FAMILY = 12                 # unused spell family: Enhanced Leap's range bonus only touches Jump
+FLAG_JUMP = 0x1
+SPELLMOD_RANGE, AURA_ADD_FLAT_MODIFIER = 5, 107
+
+
+def build_ranges():
+    r = Dbc("SpellRange")
+    r.clone(12, R_JUMP)
+    for i in (1, 2):
+        r.set(R_JUMP, i, 0.0)
+    for i in (3, 4):
+        r.set(R_JUMP, i, 4.0)
+    return r
+
+
+def build_spells():
+    s = Dbc("Spell")
+    name_flags = s.get(133, 152)
+
+    def make(new_id, src, name, rank, desc, effects, rng, icon=None, visual=None, duration=DUR_NONE, gcd=1000,
+             tooltip="", clear_attr_ex=False, facing=0, family=0, attr_clear=0):
+        s.clone(src, new_id)
+        f = lambda i, v, fmt=None: s.set(new_id, i, v, fmt)  # noqa: E731
+        # the source spell's own requirements never carry over (found by the self-test jig, tools/selftest.py):
+        #   attr0 "on next melee swing" (0x4, 0x400) - the action would wait for a white swing, and those are blocked
+        #   attr1 "requires combo points" (0x100000, 0x400000) - Overpower's dodge combo point
+        #   TargetCreatureType (17) - Shackle Undead's undead-only
+        f(4, s.get(new_id, 4) & ~(attr_clear | 0x4 | 0x400))
+        f(5, s.get(new_id, 5) & ~(0x100000 | 0x400000))
+        for i in (1, 2, 3, 12, 13, 14, 15, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 29, 30, 31, 32, 33, 34, 35, 36, 37):
+            f(i, 0)
+        f(19, facing)
+        if clear_attr_ex:
+            f(5, 0)
+        # SPELL_ATTR3_ALWAYS_HIT: WoW's own level-based hit table must never decide - the D&D d20 does
+        # (without it a level 2 caster "misses" a level 11 target before the D&D roll even happens)
+        f(7, s.get(new_id, 7) | 0x40000)
+        f(28, 1)                                # instant
+        f(38, 1)
+        f(39, 1)
+        f(40, duration)
+        for i in range(41, 46):
+            f(i, 0)                              # no mana
+        f(46, rng)
+        f(48, 0)
+        for i in range(50, 68):
+            f(i, 0)                              # totems, reagents
+        f(68, -1, "i")
+        f(69, 0)
+        f(70, 0)
+        for k in range(3):
+            eff = effects[k] if k < len(effects) else None
+            for base in (71, 74, 80, 83, 86, 89, 92, 95, 98, 104, 107, 110, 113, 116):
+                f(base + k, 0)
+            for base in (77, 101, 119):
+                f(base + k, 0.0)
+            for j in range(3):
+                f(122 + k * 3 + j, 0)
+            if eff:
+                f(71 + k, eff["effect"])
+                f(86 + k, eff.get("target", 0))
+                f(89 + k, eff.get("targetB", 0))
+                f(92 + k, eff.get("radius", 0))
+                f(95 + k, eff.get("aura", 0))
+                f(80 + k, eff.get("bp", 0), "i")
+                f(110 + k, eff.get("misc", 0), "i")
+                f(122 + k * 3, eff.get("mask", 0))
+                f(101 + k, 1.0)
+        if visual is not None:
+            f(131, visual)
+        f(132, 0)
+        if icon is not None:
+            f(133, icon)
+        for i in range(136, 204):
+            if i not in (152, 169, 186, 203):
+                f(i, 0)
+        f(136, s.add_string(name))
+        f(153, s.add_string(rank))
+        f(170, s.add_string(desc))
+        f(187, s.add_string(tooltip))
+        for i in (152, 169, 186, 203):
+            f(i, name_flags)
+        f(204, 0)
+        f(205, 133 if gcd else 0)
+        f(206, gcd)
+        f(207, 0)
+        for i in (208, 209, 210, 211):
+            f(i, 0)                              # no class family: keeps the stock mage scripts away
+        if family:
+            f(208, DND_FAMILY)                   # our own family, only for spells other spells modify
+            f(209, family)
+        for i in (216, 217, 218):
+            f(i, 1.0)
+        for i in (219, 220, 221, 222, 223, 224, 226, 232, 233):
+            f(i, 0)
+        for i in (229, 230, 231):
+            f(i, 0.0)
+
+    E = lambda effect, target=0, **kw: dict(effect=effect, target=target, **kw)  # noqa: E731
+    hit = [E(DUMMY, T_ENEMY)]
+    selfd = [E(DUMMY, T_CASTER)]
+
+    # common actions
+    make(200001, 5277, "End Turn", "Free", "End your turn. Unused movement and actions are lost.", selfd, R_SELF,
+         icon=1784, visual=0, gcd=0)
+    make(200002, 1752, "Attack", "Action", "Make a melee attack with your main-hand weapon:\nd20 + ability modifier + "
+         "proficiency against the target's Armour Class.", hit, R_MELEE, icon=26)
+    make(200003, 2983, "Dash", "Action", "Double your movement speed for this turn.", selfd, R_SELF, icon=516)
+    make(200004, 5277, "Disengage", "Bonus Action", "Moving this turn doesn't provoke Opportunity Attacks.", selfd,
+         R_SELF, icon=539)
+    make(200005, 10, "Jump", "Bonus Action", "Leap to a spot up to (Strength / 2) m away, minimum 3 m. Jumping "
+         "doesn't use movement and doesn't provoke Opportunity Attacks.", [E(DUMMY, T_DEST_DEST, radius=RAD_1)], R_JUMP,
+         icon=3149, visual=0, clear_attr_ex=True, family=FLAG_JUMP)
+    make(200006, 11976, "Shove", "Bonus Action", "Athletics contest against the target's Athletics or Acrobatics. "
+         "On a success the target is pushed 4.5 m away.", hit, R_MELEE, icon=280)
+    # Help: a friendly target (cloned from Lesser Heal), with Resurrection's icon
+    make(200010, 2050, "Help", "Action", "Help an ally who is down back to their feet: they get up with 1 hit point.\n"
+         "Stand next to them.", [E(DUMMY, T_ALLY)], R_MELEE, icon=s.get(2006, 133))
+    s.set(200010, 6, s.get(200010, 6) | 0x1)   # SPELL_ATTR2_CAN_TARGET_DEAD: the downed look like corpses to the client
+    ally = [E(DUMMY, T_ALLY)]
+    spot = lambda r: [E(DUMMY, T_DEST_DEST, radius=r)]  # noqa: E731
+    # the bard
+    make(201001, 8092, "Vicious Mockery", "Cantrip", "Action  -  Enchantment cantrip\nA string of insults laced with magic: the "
+         "target makes a Wisdom save or takes 1d4 Psychic damage (2d4 from level 5) and has disadvantage on its next attack.\n"
+         "Range 18 m.", hit, R_20)
+    make(201002, 19740, "Bardic Inspiration", "Bonus Action", "Bonus Action\nAnother player within 18 m gains a d6 (a d8 from "
+         "level 5) that goes on their next attack roll, save or check that would otherwise fall short.\nCharisma modifier uses a "
+         "long rest (a short rest from level 5).", ally, R_20)
+    make(201003, 19750, "Healing Word", "Level 1 Evocation", "Bonus Action  -  1st-level spell slot\nAn ally within 18 m regains "
+         "1d4 + your spellcasting modifier hit points (+1d4 a slot level above 1st). Gets the fallen back up.\nRange 18 m.",
+         ally, R_20)
+    make(201004, 635, "Cure Wounds", "Level 1 Evocation", "Action  -  1st-level spell slot\nA touch: an ally regains 1d8 + your "
+         "spellcasting modifier hit points (+1d8 a slot level above 1st). Gets the fallen back up.", ally, R_MELEE)
+    make(201005, 6343, "Thunderwave", "Level 1 Evocation", "Action  -  1st-level spell slot\nA wave of thunder from you: every "
+         "creature within 4.5 m makes a Constitution save, taking 2d8 Thunder damage (half on a success); those that fail are "
+         "thrown 3 m back.", selfd, R_SELF)
+    make(201006, 5782, "Hypnotic Pattern", "Level 3 Illusion", "Action  -  3rd-level spell slot (concentration)\nA twisting web "
+         "of colour in a 4.5 m radius: each creature makes a Wisdom save or is entranced - it does nothing until something "
+         "hurts it.\nRange 18 m.", spot(RAD_5), R_20, clear_attr_ex=True)
+    # the druid
+    make(201101, 133, "Produce Flame", "Cantrip", "Action  -  Conjuration cantrip\nA flame in your hand, hurled: spell attack, "
+         "1d8 Fire damage (2d8 from level 5).\nRange 18 m.", hit, R_20)
+    make(201102, 1126, "Shillelagh", "Cantrip", "Bonus Action  -  Transmutation cantrip\nFor the rest of the fight, your "
+         "quarterstaff or club strikes with your Wisdom, and with a d8.", selfd, R_SELF)
+    make(201103, 339, "Entangle", "Level 1 Conjuration", "Action  -  1st-level spell slot (concentration)\nWeeds and vines in a "
+         "6 m radius: each creature makes a Strength save or is restrained - going nowhere, easier to hit, and its own attacks "
+         "at disadvantage. It can strain to break free instead of attacking.\nRange 18 m.", spot(RAD_6), R_20,
+         clear_attr_ex=True)
+    make(201104, 8921, "Moonbeam", "Level 2 Evocation", "Action  -  2nd-level spell slot (concentration)\nA column of pale "
+         "light 1.5 m across: whoever is in it, or starts a turn in it, makes a Constitution save, taking 2d10 Radiant damage "
+         "(half on a success).\nRange 18 m.", spot(RAD_1), R_20, clear_attr_ex=True)
+    make(201105, 403, "Call Lightning", "Level 3 Conjuration", "Action  -  3rd-level spell slot (concentration)\nA storm cloud: "
+         "a bolt strikes a 1.5 m radius - Dexterity save, 3d10 Lightning damage, half on a success. While you concentrate, cast "
+         "it again on a later turn with no slot.\nRange 27 m.", spot(RAD_3), R_30, clear_attr_ex=True)
+    make(201106, 22812, "Barkskin", "Level 2 Transmutation", "Action  -  2nd-level spell slot (concentration)\nYour skin turns "
+         "to bark: your Armour Class can't be less than 16.", selfd, R_SELF)
+    for sid, name, src, desc in (
+            (201110, "Wild Shape: Wolf", 2645, "AC 13, 11 hit points, 12 m. Bite +4, 2d4+2 Piercing; a creature it hits makes a "
+             "DC 11 Strength save or falls prone."),
+            (201111, "Wild Shape: Brown Bear", 5487, "AC 11, 34 hit points. Claws +6, 2d6+4 Slashing, then a bite, 1d8+4 Piercing "
+             "(Circle of the Moon)."),
+            (201112, "Wild Shape: Dire Wolf", 2645, "AC 14, 37 hit points, 15 m. Bite +5, 2d6+3 Piercing; DC 13 Strength save or "
+             "prone (Circle of the Moon)."),
+            (201113, "Wild Shape: Sabre-tooth", 768, "AC 12, 52 hit points. Claws +6, 2d6+5 Slashing, then a bite, 1d10+5 "
+             "Piercing; DC 14 Strength save or prone (Circle of the Moon, level 6).")):
+        make(sid, 5277, name, "Action", "Action (a Bonus Action for the Circle of the Moon)  -  twice a short rest\nBecome a "
+             "beast: its Armour Class, attacks and speed are yours, and its hit points stand in front of your own. When they "
+             "run out you change back, and the rest of the blow carries over. No spells while shaped.\n" + desc, selfd,
+             R_SELF, icon=s.get(src, 133))
+    make(201114, 5277, "Revert", "Bonus Action", "Bonus Action\nReturn to your own shape.", selfd, R_SELF,
+         icon=s.get(5487, 133))
+    # more spells (5e lists), on mechanics already here
+    make(201201, 686, "Chill Touch", "Cantrip", "Action  -  Necromancy cantrip\nA ghostly hand: spell attack, 1d8 Necrotic "
+         "damage (2d8 from level 5).\nRange 27 m.", hit, R_30)
+    make(201202, 172, "Acid Splash", "Cantrip", "Action  -  Conjuration cantrip\nA bubble of acid: the target - and one creature "
+         "right next to it - makes a Dexterity save or takes 1d6 Acid damage (2d6 from level 5).\nRange 18 m.", hit, R_20)
+    make(201203, 980, "Poison Spray", "Cantrip", "Action  -  Conjuration cantrip\nA puff of noxious gas: the target makes a "
+         "Constitution save or takes 1d12 Poison damage (2d12 from level 5).\nRange 3 m.", hit, R_MELEE)
+    make(201211, 980, "Ray of Sickness", "Level 1 Necromancy", "Action  -  1st-level spell slot\nA ray of sickening energy: "
+         "spell attack, 2d8 Poison damage (+1d8 a slot level above 1st); then a Constitution save or Poisoned.\nRange 18 m.",
+         hit, R_20)
+    make(201212, 403, "Witch Bolt", "Level 1 Evocation", "Action  -  1st-level spell slot (concentration)\nA crackling arc: "
+         "spell attack, 1d12 Lightning damage (+1d12 a slot level above 1st). While the arc holds, cast it again on a later "
+         "turn with no slot: at the same creature it hits by itself for 1d12.\nRange 18 m.", hit, R_20)
+    make(201213, 2637, "Sleep", "Level 1 Enchantment", "Action  -  1st-level spell slot\nRoll 5d8 (+2d8 a slot level above "
+         "1st): creatures in a 6 m radius fall asleep, weakest first, as long as the total covers their hit points. They sleep "
+         "until something hurts them; attacks on them have advantage.\nRange 27 m.", spot(RAD_6), R_30, clear_attr_ex=True)
+    make(201214, 19740, "Heroism", "Level 1 Enchantment", "Action  -  1st-level spell slot (concentration)\nA touch fills an "
+         "ally (or you) with courage: temporary hit points equal to your spellcasting modifier at the start of each of their "
+         "turns.", ally, R_MELEE)
+    make(201221, 1680, "Cloud of Daggers", "Level 2 Conjuration", "Action  -  2nd-level spell slot (concentration)\nSpinning "
+         "daggers fill a small spot: 4d4 Slashing damage (+2d4 a slot level above 2nd) to whoever is in it, and to anything "
+         "that starts its turn there.\nRange 18 m.", spot(RAD_1), R_20, clear_attr_ex=True)
+    make(201222, 745, "Web", "Level 2 Conjuration", "Action  -  2nd-level spell slot (concentration)\nThick sticky webbing in "
+         "a 3 m radius: each creature makes a Dexterity save or is restrained. It can strain to break free instead of "
+         "attacking.\nRange 18 m.", spot(RAD_3), R_20, clear_attr_ex=True)
+    make(201223, 5277, "Blur", "Level 2 Illusion", "Action  -  2nd-level spell slot (concentration)\nYour body blurs and "
+         "shifts: attacks on you have disadvantage.", selfd, R_SELF, icon=s.get(1856, 133))
+    make(201231, 5782, "Fear", "Level 3 Illusion", "Action  -  3rd-level spell slot (concentration)\nA 9 m cone of terror: "
+         "each creature makes a Wisdom save or is frightened - disadvantage on its attacks - until it shakes it off (a Wisdom "
+         "save each turn).", [E(DUMMY, T_CONE_ENEMY, radius=13)], R_SELF)
+    make(201232, 5740, "Stinking Cloud", "Level 3 Conjuration", "Action  -  3rd-level spell slot (concentration)\nA 6 m sphere "
+         "of yellow gas: a creature that starts its turn in it makes a Constitution save or spends the turn retching.\n"
+         "Range 27 m.", spot(RAD_6), R_30, clear_attr_ex=True)
+    make(201233, 10, "Hunger of Hadar", "Level 3 Conjuration", "Action  -  Pact Magic slot (3rd, concentration)\nA 6 m sphere "
+         "of freezing blackness: difficult terrain, and 2d6 Cold damage to anything that starts its turn inside.\nRange 27 m.",
+         spot(RAD_6), R_30, clear_attr_ex=True)
+    make(201234, 10, "Sleet Storm", "Level 3 Conjuration", "Action  -  3rd-level spell slot (concentration)\nFreezing rain and "
+         "sleet in a 9 m radius: difficult terrain, and a creature that starts its turn there makes a Dexterity save or falls "
+         "prone.\nRange 27 m.", spot(13), R_30, clear_attr_ex=True)
+    # the cleric
+    make(201301, 14914, "Sacred Flame", "Cantrip", "Action  -  Evocation cantrip\nRadiance descends on a creature: a Dexterity "
+         "save or 1d8 Radiant damage (2d8 from level 5).\nRange 18 m.", hit, R_20)
+    make(201302, 589, "Toll the Dead", "Cantrip", "Action  -  Necromancy cantrip\nA dolorous bell: a Wisdom save or 1d8 Necrotic "
+         "damage - 1d12 if it's already hurt (two dice from level 5).\nRange 18 m.", hit, R_20)
+    make(201311, 19740, "Bless", "Level 1 Enchantment", "Action  -  1st-level spell slot (concentration)\nYour target and the "
+         "two allies nearest you (within 9 m) add 1d4 to attack rolls and saves that would otherwise fall short.", ally, R_20)
+    make(201312, 585, "Guiding Bolt", "Level 1 Evocation", "Action  -  1st-level spell slot\nA flash of light: spell attack, "
+         "4d6 Radiant damage (+1d6 a slot level above 1st), and the next attack on it has advantage.\nRange 27 m.", hit, R_30)
+    make(201313, 589, "Inflict Wounds", "Level 1 Necromancy", "Action  -  1st-level spell slot\nA touch of decay: melee spell "
+         "attack, 3d10 Necrotic damage (+1d10 a slot level above 1st).", hit, R_MELEE)
+    make(201314, 17, "Shield of Faith", "Level 1 Abjuration", "Bonus Action  -  1st-level spell slot (concentration)\nA "
+         "shimmering field around an ally (or you): +2 Armour Class.\nRange 18 m.", ally, R_20)
+    make(201321, 19740, "Aid", "Level 2 Abjuration", "Action  -  2nd-level spell slot\nYour target and the two allies nearest "
+         "you (within 9 m) heal 5 hit points and gain 5 temporary hit points.", ally, R_20)
+    make(201322, 528, "Lesser Restoration", "Level 2 Abjuration", "Action  -  2nd-level spell slot\nA touch ends Poisoned.",
+         ally, R_MELEE)
+    make(201323, 596, "Prayer of Healing", "Level 2 Evocation", "Action  -  2nd-level spell slot, not in a fight\nUp to six "
+         "allies within 9 m each heal 2d8 + your spellcasting modifier.", selfd, R_SELF)
+    make(201331, 48263, "Spirit Guardians", "Level 3 Conjuration", "Action  -  3rd-level spell slot (concentration)\nSpirits "
+         "circle you: a creature that starts its turn within 4.5 m of you makes a Wisdom save, taking 3d8 Radiant damage (half on "
+         "a success), and moves at half speed. They go where you go.", selfd, R_SELF)
+    make(201332, 596, "Mass Healing Word", "Level 3 Evocation", "Bonus Action  -  3rd-level spell slot\nUp to six allies within "
+         "18 m each heal 1d4 + your spellcasting modifier.", selfd, R_SELF)
+    make(201341, 5277, "Channel Divinity: Turn Undead", "Action", "Action  -  Channel Divinity\nUndead within 9 m make a Wisdom "
+         "save or are turned: they cower and do nothing until hurt. From level 5, the weak (CR 1/2 or less) are destroyed.",
+         selfd, R_SELF, icon=s.get(10326, 133))
+    make(201342, 5277, "Channel Divinity: Preserve Life", "Action", "Action  -  Channel Divinity (Life)\n5 x your cleric level "
+         "of healing, shared out among allies within 9 m - the most hurt first, none above half their hit points. Gets the "
+         "fallen back up.", selfd, R_SELF, icon=s.get(2060, 133))
+    make(201343, 5277, "Channel Divinity: Destructive Wrath", "Free", "Free  -  Channel Divinity (Tempest)\nYour next "
+         "lightning or thunder damage roll is at its highest.", selfd, R_SELF, icon=s.get(403, 133))
+    # special arrows (bag items, tools/shops.py): a shot with the bow or crossbow, cloned from Ranged Attack's NPC bow shot
+    # (no ammo), each with a stock arrow's missile
+    def arrow(new_id, name, desc, icon, visual_src):
+        make(new_id, 8995, name, "Action", "Action  -  needs a bow or crossbow\nA ranged attack with your bow or crossbow; "
+             "on a hit, " + desc + "\nUsed up when fired.", hit, R_30, icon=icon,
+             visual=None if visual_src is None else s.get(visual_src, 131), attr_clear=0x2 | 0x80000)
+    arrow(201401, "Arrow of Fire", "+1d6 Fire damage and the target catches fire: 1d4 Fire at the start of each of its turns "
+          "until it beats the flames out (DC 10 Dexterity save).", 184, 30952)
+    arrow(201402, "Arrow of Ice", "+1d6 Cold damage and the target is slowed: -3 m on its next turn.", 172, 6984)
+    arrow(201403, "Arrow of Acid", "+1d6 Acid damage and the target's armour is eaten away: -2 Armour Class for two rounds.",
+          636, 9591)
+    arrow(201404, "Arrow of Lightning", "+1d6 Lightning damage, and the bolt leaps to the nearest other foe within 3 m "
+          "(Dexterity save DC 13: 1d6 Lightning, half on a success).", 165, 3044)
+    arrow(201405, "Arrow of Slaying", "+2d8 damage against anything that isn't a humanoid - beasts, undead, elementals, "
+          "dragonkin, demons and the like.", 218, None)
+    # grenades: anyone throws one at a spot - a 3 m burst, Dexterity save DC 13 whoever throws it
+    def grenade(new_id, src, name, desc):
+        make(new_id, src, name, "Action", "Action  -  thrown, 18 m\nA 3 m burst: each creature in it makes a Dexterity save "
+             "(DC 13): " + desc + "\nUsed up when thrown.", [E(DUMMY, T_DEST_AREA_ENEMY, radius=RAD_3)], R_20, clear_attr_ex=True)
+    grenade(201411, 4068, "Alchemist's Fire", "2d4 Fire damage, half on a success; on a failure it catches fire (1d4 Fire at "
+            "the start of each of its turns until it beats the flames out, DC 10 Dexterity).")
+    grenade(201412, 39154, "Acid Vial", "2d6 Acid damage, half on a success; on a failure its armour is eaten away (-2 "
+            "Armour Class for two rounds).")
+    grenade(201413, 4067, "Smokepowder Bomb", "3d6 Fire damage, half on a success.")
+    grenade(201414, 17291, "Holy Water", "undead and demons take 2d6 Radiant damage, half on a success. Anything else is "
+            "only splashed.")
+    grenade(201415, 39965, "Frost Bomb", "2d4 Cold damage, half on a success; on a failure it's knocked prone.")
+    make(200011, 5277, "Flee", "Free", "Leave the fight. Only on your turn, with no enemy within 20 m of you. Alone, the "
+         "fight ends and they go home; in a party, the others fight on without you.", selfd, R_SELF, icon=s.get(781, 133))
+    # an NPC bow shot for its arrow missile; no ranged-slot flag, so no ammo is needed
+    make(200008, 8995, "Ranged Attack", "Action", "Shoot or throw the weapon in your ranged slot (bow, crossbow, gun or "
+         "thrown weapon):\nd20 + Dexterity + proficiency against the target's Armour Class.\nDisadvantage with an enemy "
+         "next to you.", hit, R_30, icon=126, attr_clear=0x2 | 0x80000)
+    # two-weapon fighting (cloned from the same strike as Attack - Shiv itself carries an energy cost - with Shiv's icon)
+    make(200009, 1752, "Off-Hand Attack", "Bonus Action", "Bonus Action  -  after the Attack action, a one-handed weapon in each "
+         "hand\nStrike with the off-hand weapon: d20 + ability modifier + proficiency to hit, but no ability modifier on the "
+         "damage (unless you have the Two-Weapon Fighting style). Can carry Sneak Attack.", hit, R_MELEE,
+         icon=s.get(5938, 133))
+    make(200007, 5277, "Short Rest", "Out of combat", "Recover half your maximum hit points. Wizards also use Arcane "
+         "Recovery to regain spent spell slots. 2 per long rest.", selfd, R_SELF, icon=1467, visual=0, gcd=0)
+
+    # cantrips
+    make(200101, 133, "Fire Bolt", "Cantrip", "Action  -  Evocation cantrip\nHurl a mote of fire: spell attack, "
+         "1d10 Fire damage.\nRange 18 m.", hit, R_20)
+    make(200102, 116, "Ray of Frost", "Cantrip", "Action  -  Evocation cantrip\nA frigid beam: spell attack, 1d8 Cold "
+         "damage and the target loses 3 m of movement on its next turn.\nRange 18 m.", hit, R_20)
+    make(200103, 8042, "Shocking Grasp", "Cantrip", "Action  -  Evocation cantrip\nLightning from your hand: melee "
+         "spell attack, 1d8 Lightning damage, and the target can't take reactions until its next turn.", hit, R_MELEE)
+
+    # level 1
+    make(200111, 44425, "Magic Missile", "Level 1 Evocation", "Action  -  1st-level spell slot\nThree glowing darts "
+         "that always hit, each dealing 1d4+1 Force damage.\nRange 18 m.", hit, R_20)
+    make(200112, 31661, "Burning Hands", "Level 1 Evocation", "Action  -  1st-level spell slot\nA 5 m cone of flame: "
+         "each creature makes a Dexterity save, taking 3d6 Fire damage, half on a success.",
+         [E(DUMMY, T_CONE_ENEMY, radius=RAD_5)], R_SELF)
+    make(200113, 11366, "Chromatic Orb: Fire", "Level 1 Evocation", "Action  -  1st-level spell slot\nSpell attack, "
+         "3d8 Fire damage.\nRange 18 m.", hit, R_20)
+    make(200114, 44614, "Chromatic Orb: Cold", "Level 1 Evocation", "Action  -  1st-level spell slot\nSpell attack, "
+         "3d8 Cold damage.\nRange 18 m.", hit, R_20)
+    make(200115, 403, "Chromatic Orb: Lightning", "Level 1 Evocation", "Action  -  1st-level spell slot\nSpell attack, "
+         "3d8 Lightning damage.\nRange 18 m.", hit, R_20)
+    make(200116, 30455, "Ice Knife", "Level 1 Conjuration", "Action  -  1st-level spell slot\nA shard of ice: spell "
+         "attack, 1d10 Piercing damage. Hit or miss, it explodes: everything within 1.5 m makes a Dexterity save or "
+         "takes 2d6 Cold damage.\nRange 18 m.", hit, R_20)
+    make(200117, 6117, "Mage Armor", "Level 1 Abjuration", "Action  -  1st-level spell slot\nYour base Armour Class "
+         "becomes 13 + Dexterity modifier until your next long rest.", [E(APPLY_AURA, T_CASTER, aura=AURA_DUMMY)],
+         R_SELF, duration=DUR_INFINITE, tooltip="Base Armour Class 13 + Dexterity modifier.")
+    make(200118, 1463, "False Life", "Level 1 Necromancy", "Action  -  1st-level spell slot\nGain 1d4+4 temporary hit "
+         "points until your next long rest.", [E(APPLY_AURA, T_CASTER, aura=AURA_DUMMY)], R_SELF,
+         duration=DUR_INFINITE, tooltip="Temporary hit points absorb damage first.")
+    make(200119, 13810, "Grease", "Level 1 Conjuration", "Action  -  1st-level spell slot\nCover a 3.6 m radius in "
+         "grease for 1 minute: difficult terrain, and creatures there make a Dexterity save or fall Prone.\nRange 18 m.",
+         [E(DUMMY, T_DEST_AREA_ENEMY, radius=RAD_4), E(PERSISTENT_AREA_AURA, T_DYNOBJ_ENEMY, radius=RAD_4, aura=AURA_DUMMY)],
+         R_20, duration=DUR_1MIN, clear_attr_ex=True, tooltip="Greased: difficult terrain.")
+    make(200120, 130, "Enhanced Leap", "Level 1 Transmutation", "Action  -  1st-level spell slot\nTouch a creature: its "
+         "jump distance is tripled for 1 minute.", [E(APPLY_AURA, s.get(130, 86), aura=AURA_ADD_FLAT_MODIFIER,
+         misc=SPELLMOD_RANGE, bp=8, mask=FLAG_JUMP)], R_MELEE, duration=DUR_1MIN, tooltip="Jump distance tripled.")
+
+    # level 2 (wizard level 3+)
+    make(200121, 11366, "Scorching Ray", "Level 2 Evocation", "Action  -  2nd-level spell slot\nThree rays of fire, each a "
+         "spell attack dealing 2d6 Fire damage.\nRange 18 m.", hit, R_20)
+    make(200122, 1953, "Misty Step", "Level 2 Conjuration", "Bonus Action  -  2nd-level spell slot\nTeleport to a spot you "
+         "can see up to 18 m away. Doesn't use movement or provoke Opportunity Attacks.",
+         [E(DUMMY, T_DEST_DEST, radius=RAD_1)], R_20, clear_attr_ex=True)
+    make(200123, 6343, "Shatter", "Level 2 Evocation", "Action  -  2nd-level spell slot\nA ringing blast in a 3 m radius: each "
+         "creature makes a Constitution save, taking 3d8 Thunder damage, half on a success.\nRange 18 m.",
+         [E(DUMMY, T_DEST_AREA_ENEMY, radius=RAD_3)], R_20, clear_attr_ex=True)
+    make(200124, 9484, "Hold Person", "Level 2 Enchantment", "Action  -  2nd-level spell slot\nA humanoid makes a Wisdom save "
+         "or is paralysed: it loses its turns until it saves (once a turn). Attacks against it have advantage, and melee "
+         "hits from close by are critical.\nRange 18 m.", hit, R_20)
+
+    # level 3 (wizard level 5+)
+    make(200131, 2120, "Fireball", "Level 3 Evocation", "Action  -  3rd-level spell slot\nA bead of fire bursts in a 6 m "
+         "radius: each creature makes a Dexterity save, taking 8d6 Fire damage, half on a success.\nRange 18 m.",
+         [E(DUMMY, T_DEST_AREA_ENEMY, radius=RAD_6)], R_20, clear_attr_ex=True)
+    make(200132, 403, "Lightning Bolt", "Level 3 Evocation", "Action  -  3rd-level spell slot\nA 30 m line of lightning "
+         "through your target: each creature in it makes a Dexterity save, taking 8d6 Lightning damage, half on a "
+         "success.", hit, R_30)
+
+    # fighter
+    make(200201, 2687, "Second Wind", "Bonus Action", "Bonus Action  -  once per short rest\nDraw on a reserve of "
+         "stamina: regain 1d10 + your fighter level in hit points.", selfd, R_SELF)
+    make(200202, 1719, "Action Surge", "Free", "Free  -  once per short rest, in combat\nPush past your limits: after "
+         "using your Action, take one more Action this turn.", selfd, R_SELF, gcd=0)
+    make(200203, 1715, "Trip Attack", "Maneuver", "Action  -  1 superiority die\nA weapon attack. On a hit, add a d8 to "
+         "the damage and the target makes a Strength save or is knocked Prone.", hit, R_MELEE)
+    make(200204, 7384, "Pushing Attack", "Maneuver", "Action  -  1 superiority die\nA weapon attack. On a hit, add a d8 "
+         "to the damage and the target makes a Strength save or is driven 4.5 m away.", hit, R_MELEE)
+    make(200205, 694, "Menacing Attack", "Maneuver", "Action  -  1 superiority die\nA weapon attack. On a hit, add a d8 "
+         "to the damage and the target makes a Wisdom save or is Frightened: disadvantage on its attacks until your "
+         "next turn.", hit, R_MELEE)
+
+    # barbarian, rogue, monk, sorcerer (DndSpells.cpp / DndClasses.cpp resolve them)
+    dest = [E(DUMMY, T_DEST_DEST, radius=RAD_1)]
+    aura = [E(APPLY_AURA, T_CASTER, aura=AURA_DUMMY)]
+    make(200401, 5277, "Rage", "Bonus Action", "Bonus Action  -  limited uses, back on a long rest\nUntil the fight ends: +2 "
+         "damage on Strength melee attacks, resistance to bludgeoning, piercing and slashing damage, advantage on Strength "
+         "checks and saves.", selfd, R_SELF, icon=86)
+    make(200402, 5277, "Reckless Attack", "Free", "Free  -  in combat\nYour melee attacks this turn have advantage - and so do "
+         "attacks against you until your next turn.", selfd, R_SELF, icon=138, gcd=0)
+    make(200403, 1752, "Frenzied Strike", "Bonus Action", "Bonus Action  -  Berserker, while raging\nA melee weapon attack.",
+         hit, R_MELEE, icon=2006)
+    make(200409, 6117, "Raging", "Rage", "Raging.", aura, R_SELF, icon=86, duration=DUR_INFINITE,
+         tooltip="+2 melee damage; resistant to weapon damage; advantage on Strength.", gcd=0)
+    make(200501, 5277, "Hide", "Action", "Action (Bonus Action with Cunning Action)\nIn combat: Stealth against the enemies' "
+         "passive Perception. Hidden: your next attack has advantage and attacks against you have disadvantage. Not with an "
+         "enemy next to you.\nOut of combat: sneak. Each enemy that comes close rolls Perception against your Stealth; strike "
+         "first and you strike with advantage, and whoever never noticed you is Surprised. Cast again to stop.", selfd, R_SELF,
+         icon=250)
+    make(200502, 5277, "Cunning Action: Dash", "Bonus Action", "Bonus Action  -  rogue\nDouble your movement this turn.", selfd,
+         R_SELF, icon=516)
+    make(200503, 5277, "Cunning Action: Disengage", "Bonus Action", "Bonus Action  -  rogue\nMoving this turn doesn't provoke "
+         "Opportunity Attacks.", selfd, R_SELF, icon=539)
+    make(200509, 6117, "Hidden", "Stealth", "Hidden.", aura, R_SELF, icon=252, duration=DUR_INFINITE,
+         tooltip="Your next attack has advantage; attacks against you have disadvantage.", gcd=0)
+    # sneaking out of combat: a real stealth aura (amount 0) for WoW's translucent look; the D&D rolls do the rest
+    make(200510, 6117, "Sneaking", "Stealth", "Sneaking.", [E(APPLY_AURA, T_CASTER, aura=AURA_MOD_STEALTH)], R_SELF, icon=250,
+         duration=DUR_INFINITE, tooltip="Enemies who come close roll Perception against your Stealth. Strike first: advantage, "
+         "and whoever never noticed you is Surprised.", gcd=0)
+    make(200601, 1752, "Martial Arts: Unarmed Strike", "Bonus Action", "Bonus Action  -  after the Attack action with your fists "
+         "or a monk weapon\nAn unarmed strike: the Martial Arts die + the better of STR and DEX.", hit, R_MELEE, icon=756)
+    make(200602, 1752, "Flurry of Blows", "Bonus Action", "Bonus Action  -  1 ki, after the Attack action\nTwo unarmed strikes. "
+         "Open Hand: each hit can knock them prone (DEX save).", hit, R_MELEE, icon=1477)
+    make(200603, 5277, "Patient Defense", "Bonus Action", "Bonus Action  -  1 ki\nAttacks against you have disadvantage until "
+         "your next turn.", selfd, R_SELF, icon=291)
+    make(200604, 5277, "Step of the Wind", "Bonus Action", "Bonus Action  -  1 ki\nDash, and your jumps go twice as far this "
+         "turn.", selfd, R_SELF, icon=959)
+    make(200605, 1752, "Stunning Strike", "Action", "Action  -  1 ki, spent on a hit\nA melee attack. On a hit the target makes a "
+         "Constitution save or is Stunned: it loses its next turn, and attacks against it have advantage.", hit, R_MELEE,
+         icon=499)
+    make(200606, 5277, "Wholeness of Body", "Action", "Action  -  once per long rest\nHeal 3 x your monk level.", selfd, R_SELF,
+         icon=79)
+    make(200607, 5277, "Cloak of Shadows", "Bonus Action", "Bonus Action  -  2 ki\nWrap yourself in shadow: hidden (your next "
+         "attack has advantage, attacks against you disadvantage).", selfd, R_SELF, icon=1933)
+    make(200608, 1953, "Shadow Step", "Bonus Action", "Bonus Action\nStep from shadow to shadow, up to 18 m: your next attack "
+         "has advantage.", dest, R_20, icon=2363, clear_attr_ex=True)
+    make(200609, 6117, "Patient Defense", "Ki", "Patient Defense.", aura, R_SELF, icon=291, duration=DUR_INFINITE,
+         tooltip="Attacks against you have disadvantage until your next turn.", gcd=0)
+    for sid, name, icon, cost, tip in (
+            (200701, "Quickened Spell", 1499, 2, "Your next spell that takes an Action takes a Bonus Action instead."),
+            (200702, "Twinned Spell", 229, 1, "Your next single-target spell strikes a second foe too."),
+            (200703, "Heightened Spell", 51, 3, "The first save against your next spell is at disadvantage."),
+            (200704, "Empowered Spell", 2128, 1, "Your next spell's damage dice: 1s and 2s are rolled again.")):
+        make(sid, 5277, name, "Metamagic", f"Free  -  {cost} sorcery points\n{tip} Cast it again to call it off.", selfd,
+             R_SELF, icon=icon, gcd=0)
+    make(200705, 5277, "Font of Magic: Create Slot", "Bonus Action", "Bonus Action\nSorcery points into a spent spell slot: "
+         "level 1 for 2, level 2 for 3, level 3 for 5.", selfd, R_SELF, icon=2120)
+    make(200706, 5277, "Font of Magic: Gather Points", "Bonus Action", "Bonus Action\nYour lowest unspent spell slot becomes "
+         "sorcery points (its level).", selfd, R_SELF, icon=546)
+    make(200707, 5277, "Tides of Chaos", "Free", "Free  -  once per long rest (a Wild Magic Surge brings it back)\nYour next "
+         "attack roll has advantage.", selfd, R_SELF, icon=122, gcd=0)
+    make(200708, 5277, "Bend Luck", "Free", "Free  -  2 sorcery points\nThe next save against your spell takes -1d4.", selfd,
+         R_SELF, icon=306, gcd=0)
+
+    # warlock (DndSpells.cpp): Pact Magic spells go off at the pact level (1, 2 at warlock 3, 3 at 5)
+    make(200801, 686, "Eldritch Blast", "Cantrip", "Action  -  warlock cantrip\nA crackling beam: spell attack, 1d10 Force "
+         "damage. Two beams from level 5, each its own attack.\nAgonizing Blast: + Charisma to each beam. Repelling Blast: "
+         "each hit pushes 3 m.\nRange 27 m.", hit, R_30)
+    make(200802, 980, "Hex", "Level 1 Enchantment", "Bonus Action  -  Pact Magic slot\nCurse a creature: your attacks deal "
+         "+1d6 Necrotic to it for the rest of the fight. If it dies, cast Hex again to move it - no slot.\nRange 18 m.",
+         hit, R_20)
+    make(200803, 168, "Armor of Agathys", "Level 1 Abjuration", "Action  -  Pact Magic slot\nSpectral frost: 5 temporary hit "
+         "points per slot level, and while they last a creature that hits you in melee takes that much Cold damage.",
+         selfd, R_SELF)
+    make(200804, 348, "Hellish Rebuke", "Level 1 Evocation", "Free  -  in combat; a Pact Magic slot when it fires\nReady it: "
+         "the next creature to damage you makes a Dexterity save against 2d10 Fire (+1d10 per slot level above 1st), half "
+         "on a success. Uses your reaction.", selfd, R_SELF, gcd=0)
+    make(200805, 5484, "Arms of Hadar", "Level 1 Conjuration", "Action  -  Pact Magic slot\nDark tendrils lash everything "
+         "within 3 m: a Strength save against 2d6 Necrotic (+1d6 per slot level above 1st), half on a success; on a failure "
+         "no reactions until its turn.", selfd, R_SELF)
+    make(200806, 8092, "Dissonant Whispers", "Level 1 Enchantment", "Action  -  Pact Magic slot (Great Old One)\nA "
+         "discordant melody: a Wisdom save against 3d6 Psychic (+1d6 per slot level above 1st), half on a success; on a "
+         "failure it is Frightened until your next turn.\nRange 18 m.", hit, R_20)
+    make(200807, 770, "Faerie Fire", "Level 1 Evocation", "Action  -  Pact Magic slot (Archfey)\nA Dexterity save, or the "
+         "creature is outlined in light: attacks against it have advantage for the rest of the fight.\nRange 18 m.", hit,
+         R_20)
+    make(200808, 34914, "Vampiric Touch", "Level 3 Necromancy", "Action  -  Pact Magic slot (3rd)\nA melee spell attack: "
+         "3d6 Necrotic, and you heal half the damage dealt.", hit, R_MELEE)
+    make(200809, 8122, "Fey Presence", "Archfey", "Action  -  once per short rest\nEvery creature within 3 m makes a "
+         "Wisdom save or is Frightened until your next turn.", selfd, R_SELF)
+    make(200810, 6229, "Dark One's Own Luck", "Fiend", "Free  -  in combat, once per short rest\nYour next saving throw "
+         "gets +1d10.", selfd, R_SELF, gcd=0)
+    make(200811, 980, "Hexed", "Hex", "Hexed.", aura, R_SELF, duration=DUR_INFINITE,
+         tooltip="A warlock's attacks deal +1d6 Necrotic to it.", gcd=0)
+    make(200812, 348, "Hellish Rebuke", "Readied", "Hellish Rebuke readied.", aura, R_SELF, duration=DUR_INFINITE,
+         tooltip="The next creature to damage you burns.", gcd=0)
+    make(200813, 168, "Armor of Agathys", "Warding", "Armor of Agathys.", aura, R_SELF, duration=DUR_INFINITE,
+         tooltip="Melee attackers take Cold damage while its temporary hit points last.", gcd=0)
+
+    # weather (DndWeather.cpp): the buff players wear while it falls on them outdoors; the tooltip is the rules
+    for sid, name, icon, tip in (
+            (200301, "Fog", 331, "Ranged attacks at targets more than 9 m away have disadvantage. Passive Perception -5."),
+            (200302, "Flurries", 193, "Ranged attacks -1. Cold damage +1, fire damage -1."),
+            (200303, "Snowfall", 119, "Movement -1.5 m (not dwarves). Ranged attacks -2. Cold damage +2, fire damage -2."),
+            (200304, "Blizzard", 285, "Movement -3 m (not dwarves). Ranged attacks past 9 m: disadvantage. Cold damage +3, "
+                                      "fire -3. Each round: CON save DC 10 or 1d4 cold."),
+            (200305, "Damp", 2011, "Drizzle. Lightning and cold damage +2, fire damage -2."),
+            (200306, "Drenched", 100, "Downpour. Vulnerable to lightning and cold, resistant to fire. Movement -1.5 m, "
+                                      "ranged attacks -2."),
+            (200307, "Thunderstorm", 141, "Drenched - and each round, lightning may strike someone in a fight "
+                                          "(DEX save DC 13, 2d8 lightning)."),
+            (200308, "Gale", 220, "Ranged attacks have disadvantage. Jumps go 50% further.")):
+        make(sid, 6117, name, "Weather", tip, [E(APPLY_AURA, T_CASTER, aura=AURA_DUMMY)], R_SELF, icon=icon,
+             duration=DUR_INFINITE, tooltip=tip, gcd=0)
+
+    # creature
+    make(200901, 4164, "Thrown Rock", "", "Ranged weapon attack.", hit, R_30, gcd=0)
+    # enemy missiles by damage type (CreatureMissile in DndSpells.cpp): each keeps its source spell's missile visual
+    make(200902, 403, "Spark Bolt", "", "Ranged spell attack: Lightning.", hit, R_30, gcd=0)
+    make(200903, 116, "Frost Bolt", "", "Ranged spell attack: Cold.", hit, R_30, gcd=0)
+    make(200904, 133, "Fire Bolt", "", "Ranged spell attack: Fire.", hit, R_30, gcd=0)
+    make(200905, 6660, "Shoot", "", "Ranged weapon attack.", hit, R_30, gcd=0)
+
+    # fallen in a fight, with someone else about: no releasing the spirit (SPELL_AURA_PREVENT_RESURRECTION greys the
+    # button and stops the six-minute timer) until a friend raises you at Brother Marrow. Kept through death
+    # (SPELL_ATTR3_DEATH_PERSISTENT), and it can't be cancelled (SPELL_ATTR0_CANT_CANCEL). DndCombat.cpp Perish
+    tip = "Dead. A friend can raise you at Brother Marrow."
+    make(200950, 6117, "Fallen", "", tip, [E(APPLY_AURA, T_CASTER, aura=314)], R_SELF, duration=DUR_INFINITE, tooltip=tip, gcd=0)
+    s.set(200950, 4, s.get(200950, 4) | 0x80000000)
+    s.set(200950, 7, s.get(200950, 7) | 0x100000)
+
+    # healing potions heal D&D amounts (WoW rolls base + 1..die): Minor 2d4+2 (4-10), Lesser 4d4+4 (8-20), Greater
+    # (the Potion of Superior Healing, an endgame reward) 8d4+8 (16-40)
+    for spell_id, base, die in ((439, 3, 7), (440, 7, 13), (2024, 15, 25)):
+        s.set(spell_id, 80, base, "i")       # EffectBasePoints[0]
+        s.set(spell_id, 74, die)             # EffectDieSides[0]
+        s.set(spell_id, 77, 0.0)             # EffectRealPointsPerLevel[0]
+    return s
+
+
+# Item.dbc: the client takes an item's class and icon from here, not from the server. The special arrows are stock
+# arrows (deprecated ones nobody has) made consumables - ammo would be equipped by a right-click, not used - with the icons
+# of real arrows; the holy water is a quest item made a consumable (tools/shops.py has their server side).
+ITEM_DBC = {
+    2514: 21091,     # Arrow of Fire (Jagged Arrow's look)
+    2517: 31814,     # Arrow of Ice (Ice Threaded Arrow's)
+    3029: 40199,     # Arrow of Acid (Wicked Arrow's)
+    3031: 40523,     # Arrow of Lightning (Timeless Arrow's)
+    2103: 40200,     # Arrow of Slaying (Blackflight Arrow's)
+    13180: None,     # Holy Water (its own look)
+}
+
+
+def build_items():
+    d = Dbc("Item")
+    for entry, display in ITEM_DBC.items():
+        d.set(entry, 1, 0)            # consumable
+        d.set(entry, 2, 8)            # "other"
+        d.set(entry, 6, 0)            # not equipped
+        d.set(entry, 7, 0)
+        if display is not None:
+            d.set(entry, 5, display)
+    return d
+
+
+# CharTitles.dbc: the endgame's titles (tools/endgame.py TITLES), cloned from a stock "%s the ..." title
+def build_titles():
+    import endgame
+    t = Dbc("CharTitles")
+    for tid, (name, bit) in endgame.TITLES.items():
+        assert all(t.get(r, 36) != bit for r in t.order if r != tid), f"title bit {bit} is taken"
+        t.clone(175, tid)                    # "%s the Kingslayer"
+        off = t.add_string(name)
+        for i in range(2, 18):               # every locale's male and female name
+            t.set(tid, i, off)
+            t.set(tid, i + 17, off)
+        t.set(tid, 36, bit)
+    return t
+
+
+def build_classes():
+    c = Dbc("ChrClasses")
+    wiz = c.add_string("Wizard")
+    for i in (4, 21, 38):
+        c.set(8, i, wiz)
+    ftr = c.add_string("Fighter")
+    for i in (4, 21, 38):
+        c.set(1, i, ftr)
+    for cls, name in ((7, "Barbarian"), (11, "Monk"), (5, "Cleric"), (2, "Bard"), (3, "Druid")):
+        off = c.add_string(name)
+        for i in (4, 21, 38):
+            c.set(cls, i, off)
+    return c
+
+
+# race/class pairs the character screen offers (CharBaseInfo: 2-byte records, race then class): dwarves and gnomes
+# can be any of the seven (Shaman = Barbarian, Druid = Monk, Priest = Sorcerer, dwarven Mages and Warlocks, gnome Priests)
+EXTRA_PAIRS = [(3, 7), (3, 9), (3, 11), (3, 8), (7, 7), (7, 11), (7, 5), (7, 2), (7, 3)]   # (gnome Paladin = Bard, Hunter = Druid)
+
+
+def build_charbase(out: Path):
+    import struct
+    data = (STOCK / "CharBaseInfo.dbc").read_bytes()
+    magic, n, nf, rs, ss = struct.unpack_from("<4s4I", data)
+    recs = [tuple(data[20 + i * rs: 20 + (i + 1) * rs]) for i in range(n)]
+    for pair in EXTRA_PAIRS:
+        if pair not in recs:
+            recs.append(pair)
+    recs.sort()
+    strings = data[20 + n * rs:]
+    body = b"".join(bytes(r) for r in recs)
+    out.write_bytes(struct.pack("<4s4I", magic, len(recs), nf, rs, len(strings)) + body + strings)
+
+
+# Spellbook tabs: a class's tabs are its three class skill lines (SkillLine category 7); a spell shows in a tab when
+# SkillLineAbility links it to that line. Unlinked spells (the shared actions: Attack, Dash, End Turn, rests...) stay
+# in General. AcquireMethod 0: the server never grants or strips anything because of these links.
+CLASS_MAGE, CLASS_WARRIOR = 128, 1
+CLASS_ROGUE, CLASS_SHAMAN, CLASS_WARLOCK, CLASS_DRUID, CLASS_PRIEST = 8, 64, 256, 1024, 16
+CLASS_PALADIN, CLASS_HUNTER = 2, 4
+SORCERER_SPELLS = [200101, 200102, 200103]
+TABS = {
+    # skill line: (tab name, class mask, spells)
+    237: ("Cantrips", CLASS_MAGE, [200101, 200102, 200103, 201201, 201202, 201203]),
+    8: ("1st-Level Spells", CLASS_MAGE, list(range(200111, 200121)) + [201005, 201211, 201212, 201213]),
+    6: ("Higher-Level Spells", CLASS_MAGE, [200121, 200122, 200123, 200124, 200131, 200132, 201221, 201222, 201223, 201006,
+                                            201231, 201232, 201234]),
+    26: ("Fighter", CLASS_WARRIOR, [200201, 200202]),
+    256: ("Maneuvers", CLASS_WARRIOR, [200203, 200204, 200205]),
+    375: ("Barbarian", CLASS_SHAMAN, [200401, 200402, 200403, 200008]),
+    253: ("Rogue", CLASS_ROGUE, [200501, 200502, 200503, 200008]),
+    574: ("Monk", CLASS_DRUID, [200601, 200602, 200603, 200604, 200605, 200606, 200607, 200608, 200008]),
+    613: ("Divine Magic", CLASS_PRIEST, [201301, 201302, 201311, 201312, 201313, 201314, 201003, 201004, 201321, 201322, 201323,
+                                         200124, 201331, 201332]),
+    56: ("Channel Divinity", CLASS_PRIEST, [201341, 201342, 201343]),
+    78: ("Tempest Domain", CLASS_PRIEST, [201005, 200123, 201105, 201234]),
+    355: ("Pact Magic", CLASS_WARLOCK, [200801, 200802, 200803, 200804, 200805, 200806, 200807, 200808, 201201, 201203, 201212,
+                                        201221, 201231, 201233]),
+    354: ("Patron", CLASS_WARLOCK, [200809, 200810]),
+    593: ("Borrowed Spells", CLASS_WARLOCK, [200101, 200102, 200103, 200112, 200117, 200118, 200121, 200122, 200123, 200124,
+                                            200131]),
+    594: ("Bardic Magic", CLASS_PALADIN, [201001, 201002, 201003, 201004, 201005, 200806, 200807, 200123, 200124, 201006, 201213,
+                                          201214, 201221, 201231, 201232]),
+    184: ("Magical Secrets", CLASS_PALADIN, [200131, 200122]),
+    50: ("Druidic Magic", CLASS_HUNTER, [201101, 201102, 201103, 201003, 201004, 201005, 200807, 201104, 200124, 201105, 201106,
+                                         201203, 200116, 201234]),
+    51: ("Wild Shape", CLASS_HUNTER, [201110, 201111, 201112, 201113, 201114]),
+}
+SLA_BASE = 30000        # new SkillLineAbility ids (stock tops out at 21980)
+
+
+def build_skills():
+    lines = Dbc("SkillLine")
+    abil = Dbc("SkillLineAbility")
+    template = next(rid for rid in abil.order if abil.get(rid, 1) == 6 and abil.get(rid, 2) == 116)   # Frostbolt
+    n = SLA_BASE
+    for line, (name, cmask, spells) in TABS.items():
+        lines.set(line, 3, lines.add_string(name))          # enUS display name
+        for spell in spells:
+            abil.clone(template, n)
+            for field, value in ((1, line), (2, spell), (3, 0), (4, cmask), (5, 0), (6, 0), (7, 1), (8, 0), (9, 0),
+                                 (10, 0), (11, 0), (12, 0), (13, 0)):
+                abil.set(n, field, value)
+            n += 1
+    return lines, abil
+
+
+def build_gluestrings(src: Path) -> Path:
+    text = src.read_text(encoding="utf-8")
+    desc = ("Wizards are scholars of the arcane who shape reality with prepared spells. They are fragile - a "
+            "1st-level wizard has barely 8 hit points - but a well-placed Grease or Burning Hands can turn a fight. "
+            "Intelligence powers their spell attacks and save DCs.")
+    repl = {
+        'CLASS_MAGE = "': f'CLASS_MAGE = "{desc}";\n--',
+        'CLASS_MAGE_FEMALE = "': f'CLASS_MAGE_FEMALE = "{desc}";\n--',
+        'CLASS_INFO_MAGE0 = "': 'CLASS_INFO_MAGE0 = "- Hit die: d6, saving throws INT and WIS";\n--',
+        'CLASS_INFO_MAGE1 = "': 'CLASS_INFO_MAGE1 = "- No armour proficiency (Mage Armor: AC 13 + DEX)";\n--',
+        'CLASS_INFO_MAGE2 = "': 'CLASS_INFO_MAGE2 = "- Cantrips: Fire Bolt, Ray of Frost, Shocking Grasp";\n--',
+        'CLASS_INFO_MAGE3 = "': 'CLASS_INFO_MAGE3 = "- Spell slots recover on a long rest (Hearthstone)";\n--',
+        'CLASS_INFO_MAGE4 = "': 'CLASS_INFO_MAGE4 = "- Arcane Recovery on a short rest";\n--',
+        'CLASS_INFO_MAGE5 = "': 'CLASS_INFO_MAGE5 = "- No mana: spells cost actions and spell slots";\n--',
+    }
+    out = []
+    for line in text.splitlines():
+        for k, v in repl.items():
+            if line.startswith(k):
+                line = v + line
+                break
+        out.append(line)
+    dst = WORK / "GlueStrings.lua"
+    dst.write_text("\n".join(out) + "\n", encoding="utf-8")
+    return dst
+
+
+def main():
+    WORK.mkdir(parents=True, exist_ok=True)
+    SERVER_DBC.mkdir(parents=True, exist_ok=True)
+    # server gets the full stock set, then our edits on top
+    for f in STOCK.glob("*.dbc"):
+        shutil.copy2(f, SERVER_DBC / f.name)
+    spells = build_spells()
+    classes = build_classes()
+    files = []
+    ranges = build_ranges()
+    skill_lines, skill_abilities = build_skills()
+    for d in (spells, classes, ranges, skill_lines, skill_abilities, build_items(), build_titles()):
+        local = WORK / f"{d.name}.dbc"
+        d.write(local)
+        shutil.copy2(local, SERVER_DBC / local.name)
+        files.append((local, f"DBFilesClient\\{d.name}.dbc"))
+    charbase = WORK / "CharBaseInfo.dbc"
+    build_charbase(charbase)
+    shutil.copy2(charbase, SERVER_DBC / charbase.name)
+    files.append((charbase, "DBFilesClient\\CharBaseInfo.dbc"))
+    # GlueXML is integrity-checked by the stock client ("login interface files are corrupt"), so it isn't shipped.
+    mpq.write_mpq(OUT_MPQ, files)
+    try:
+        shutil.copy2(OUT_MPQ, CLIENT_MPQ)
+    except PermissionError:
+        print("client is running: the new patch goes in on the next Play-BG3.cmd")
+    print(f"patch: {OUT_MPQ} ({OUT_MPQ.stat().st_size} bytes), server dbc: {SERVER_DBC}")
+
+
+if __name__ == "__main__":
+    main()

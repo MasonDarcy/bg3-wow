@@ -1,0 +1,51 @@
+"""Shared constants for writing dialogue (tools/coldridge.py, tools/dialogue_*.py).
+
+Text:    "{{wizard words|fighter words}}" anywhere in a line or option picks the part for the player's class (DndDialogue.cpp
+         ClassText) - never write a line that assumes the player is a wizard.
+Option:  (text, skill, dc, next on success, next on failure, requirement[, {"need": "a,!b", "adv": "c", "once": True}])
+  next         a node id, END = close the talk (they wait for you), FIGHT = roll initiative, PEACE = resolved (full XP),
+               AMBUSH = a fight in which the enemies are Surprised (lose their first turn)
+  skill / dc   "" = no check; otherwise d20 + modifier vs dc (nat 20 always succeeds, nat 1 always fails)
+  requirement  "" or a race / class ("Dwarf", "Gnome", "Wizard") or an ability ("INT>=14", "CHA>=13"), shown as a tag;
+               or "spell:<name>" - a spell the player knows, cast in the conversation ([CAST GREASE]): a leveled
+               spell needs and spends a slot of its level, cantrips are free (names: TalkSpells in DndDialogue.cpp)
+Balance: only about a quarter of encounters should have a way to PEACE with no roll and no requirement.
+  python tools/check_dialogue.py lists every encounter and whether it has one.
+  DCs follow 5e: 10 easy, 15 a real test, 17-18 hard. A check that wins outright is DC 13 or more; at most two per
+  encounter, ideally unlocked by a clue - and a clue gives advantage rather than a lower DC. Spread the 18 skills.
+  python tools/check_skills.py lists every check, its odds for a level-1 character, and which skills go unused.
+  One skill per screen: never two different options using the same skill on one line (check_skills flags it).
+  Specialist skills are trained-only - their options only appear to characters proficient in them: Sleight of
+  Hand, Arcana, History, Nature, Religion, Animal Handling, Medicine, Survival, Performance (sSkills in
+  DndDialogue.cpp, DnD_TRAINED_ONLY in DnD.lua). So every scene also keeps at least one win on an open skill
+  (Athletics, Acrobatics, Stealth, Perception, Investigation, Insight, Persuasion, Deception, Intimidation).
+  need         clues the player must have learned ("!clue": must NOT have) - the option appears once they do
+  adv          knowing this clue gives advantage on the check
+  once         the option disappears after it is picked (questions you can only ask once)
+Node:    (text, [options], {"speaker": member, "emote": EMOTE, "sets": "clue,clue", "patience": -1, "leaves": "2,3"})
+  speaker      encounter member who says the line (1 = leader, by spawn order); 0 = the narrator (scene text)
+  leaves       members who walk off when the line is reached ("0" = everyone); they take no part in a fight
+  sets         clues learned when the line is reached
+  patience     change to the talker's patience; at 0 the encounter's snap node plays (usually a fight)
+Encounter settings (SETTINGS in each dialogue file): {"patience": 3, "snap": node, "meter": "Restraint", "sour": node}
+  sour         Once the player has been offered a no-roll way out to PEACE (the problem is solved), the talk is
+               "secured": from then on a failed check that would lead to a fight, or running out of patience, goes to
+               this node instead - no fight. Write it to end with SOUR (half XP). Without one, the talk just ends with
+               a short line and half XP. Fights the player picks on purpose still happen.
+"""
+
+FIGHT, PEACE, END = -1, -2, 0
+AMBUSH = -3                 # a fight in which the enemies are Surprised and lose their first turn
+SOUR = -4                   # resolved, but on a sour note: the encounter clears for half its XP (see "sour" below)
+
+# emotes (SharedDefines.h)
+TALK, BOW, WAVE, CHEER, EXCLAIM, QUESTION, LAUGH, RUDE, ROAR, KNEEL = 1, 2, 3, 4, 5, 6, 11, 14, 15, 16
+APPLAUD, SHOUT, FLEX, SHY, POINT, YES, NO = 21, 22, 23, 24, 25, 273, 274
+
+ONCE = {"once": True}
+
+
+def need(clues, **kw):
+    d = {"need": clues}
+    d.update(kw)
+    return d

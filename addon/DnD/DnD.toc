@@ -1,0 +1,13 @@
+## Interface: 30300
+## Title: DnD
+## Notes: Turn order, action economy, dice log and character sheet for the BG3-WoW server
+## SavedVariablesPerCharacter: DnDSaved
+DnDMaps.lua
+DnDDice.lua
+DnDSounds.lua
+DnDSkin.lua
+DnD.lua
+DnDGames.lua
+DnDGames2.lua
+DnDGames3.lua
+DnDTavern.lua
