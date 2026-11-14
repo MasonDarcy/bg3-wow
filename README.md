@@ -341,3 +341,20 @@ after each test and nothing is saved. Add a test to `Catalogue()` for every new 
 (games by kind, DC spread, rewards); run it after editing `tools/treats_<zone>.py`.
 
 Addon: `/dnd` character sheet, `/dnd log` toggle dice log, `/dnd sound` toggle sounds, `/endturn`, `/dnd reset` window positions.
+
+## Backups and friends
+
+Two private GitHub repos (pushed over SSH): `MasonDarcy/bg3-wow` (this folder: tools, addon, scripts, assets, docs) and
+`MasonDarcy/mod-dnd` (the server module, its own repo inside `azerothcore/modules/mod-dnd`). Not in either: the WoW
+client, AzerothCore itself (upstream azerothcore-wotlk at d5e818f, untouched), build output, the database, the
+third-party sound packs (`sounds-src`) and `db-password.txt`. Rebuilding elsewhere: clone azerothcore-wotlk at that
+commit, clone mod-dnd into its `modules/`, clone bg3-wow around it, add a 3.3.5a client and the sound packs, then the
+usual tools (`extract_stock_dbc.py`, `make_patch.py`, `make_world_sql.py`, `make_configs.py`, `scripts/build.sh`).
+
+A friend on the home network: the server listens on every address (`BindIP` 0.0.0.0) and the realm hands out
+`LAN_ADDRESS` from `tools/server_net.py` (this PC's Wi-Fi address; a client on this PC still gets 127.0.0.1). Once:
+`scripts/open-firewall.ps1` (asks for admin; opens 3725 and 8086 to the local subnet only). Their account:
+`python tools/create_account.py NAME PASS 0` (0: not a GM). Their client: `python tools/make_friend_bundle.py` copies
+the whole client to `C:\dev\bg3-wow-friend\BG3-WoW` (without your logs, cache and settings, with the newest patch,
+addon and a realmlist pointing here, a `Play BG3.cmd` and `FRIEND-README.txt`); after a patch or addon change,
+`make_friend_bundle.py update` makes `BG3-WoW-update.zip` (about 25 MB) to unzip over it.
