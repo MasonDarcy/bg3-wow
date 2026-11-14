@@ -358,3 +358,10 @@ A friend on the home network: the server listens on every address (`BindIP` 0.0.
 the whole client to `C:\dev\bg3-wow-friend\BG3-WoW` (without your logs, cache and settings, with the newest patch,
 addon and a realmlist pointing here, a `Play BG3.cmd` and `FRIEND-README.txt`); after a patch or addon change,
 `make_friend_bundle.py update` makes `BG3-WoW-update.zip` (about 25 MB) to unzip over it.
+Updates go out by themselves: the friend's `Play BG3.cmd` opens a launcher (`tools/launcher/launcher.ps1`, adapted from
+the WotLK project's) that checks it can see this PC and the realm, downloads whatever changed (SHA-256 per file, from
+`manifest.json`), launches WoW and keeps checking from the tray while they play (addons: a /reload; the client patch:
+staged for the next start). `scripts/start.ps1` publishes on every start (`tools/publish_update.py`: the newest patch,
+addon and launcher into `C:\dev\bg3-wow-friend\updates`, the version going up only on a change; a line in `news.txt`
+there shows in their launcher) and keeps `tools/update_server.py` serving it on port 8087 (opened by
+`open-firewall.ps1`).

@@ -65,6 +65,17 @@ if (-not (Get-Ours worldserver)) {
 if (-not (Wait-Port 8086 300)) { throw 'Worldserver did not come up - see server\logs\Server.log' }
 Write-Host 'Servers up: auth 127.0.0.1:3725, world 127.0.0.1:8086'
 
+# friends' launchers: the newest patch / addon / launcher published (version goes up only on a change), and the little
+# update server on port 8087 running (tools/publish_update.py, tools/update_server.py)
+try { python "$root\tools\publish_update.py" } catch { Write-Host "friend update: publish failed - $_" }
+$updServer = Get-CimInstance Win32_Process -Filter "Name = 'pythonw.exe' OR Name = 'python.exe'" -ErrorAction SilentlyContinue |
+    Where-Object { $_.CommandLine -like '*bg3-wow*update_server.py*' }
+if (-not $updServer) {
+    $pyw = (Get-Command pythonw -ErrorAction SilentlyContinue).Source
+    if ($pyw) { Start-Process $pyw -ArgumentList "`"$root\tools\update_server.py`"" -WindowStyle Hidden }
+    else { Write-Host 'friend update: pythonw not found - the update server is not running' }
+}
+
 $clientRunning = Get-Process Wow -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$root\client\*" }
 if (-not $NoClient -and $clientRunning) {
     Write-Host 'The BG3 client is already running - log back in. Close it and run this again to pick up new addon files or sounds.'

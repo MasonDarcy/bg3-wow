@@ -14,6 +14,7 @@ import sys
 import zipfile
 from pathlib import Path
 
+import publish_update
 from server_net import AUTH_PORT, LAN_ADDRESS
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -26,7 +27,8 @@ README = """BG3-WoW - a turn-based, D&D-rules World of Warcraft (private server,
 INSTALL (once)
   1. Copy the whole BG3-WoW folder anywhere on your PC (e.g. C:\\Games\\BG3-WoW). It's a complete WoW 3.3.5a client -
      you don't need WoW installed already, and it won't touch any other WoW you have.
-  2. Double-click "Play BG3.cmd" (or run Wow.exe yourself).
+  2. Double-click "Play BG3.cmd". It opens the launcher: it checks it can see the host's PC and the server, downloads
+     any update, and the PLAY button starts WoW. (Running Wow.exe yourself works too, without the updates.)
 
 LOG IN
   - Use the account name and password you were given. (Account names aren't case sensitive.)
@@ -38,14 +40,15 @@ LOG IN
 
 IT WON'T CONNECT?
   - The server only runs while {host}'s PC is on and the server is started. Ask them.
-  - You must be on the same home network (Wi-Fi) as that PC.
+  - You must be on the same home network (Wi-Fi) as that PC. The launcher's top line says whether it can see it.
   - Their PC's address is {address}. If it changed, they'll send you a new realmlist.wtf: put it in
     BG3-WoW\\Data\\enUS\\ (replacing the old one).
   - In-game addon missing? Character select > AddOns (bottom left) > make sure "DnD" is ticked.
 
 UPDATES
-  When the game changes, you'll get BG3-WoW-update.zip: close WoW, unzip it into your BG3-WoW folder, say yes to
-  replacing files, start again.
+  Automatic: the launcher fetches whatever changed every time you open it, and keeps checking (from the tray, bottom
+  right) while you play - new addon files need a /reload in game, a new client patch your next start.
+  If the launcher ever can't, you may get BG3-WoW-update.zip instead: close WoW, unzip it into BG3-WoW, replace files.
 
 PLAYING
   - Fights are turn-based: when it's your turn, the bar at the bottom shows your Action, Bonus Action and movement.
@@ -65,7 +68,9 @@ def full():
     if r.returncode >= 8:
         raise SystemExit("robocopy failed:\n" + r.stdout + r.stderr)
     mod_files(CLIENT)
-    (CLIENT / "Play BG3.cmd").write_text('@echo off\r\nstart "" "%~dp0Wow.exe" -windowed\r\n', encoding="ascii")
+    # the launcher and what it would download, exactly as published, so a fresh bundle starts up to date
+    publish_update.publish()
+    shutil.copytree(publish_update.FILES, CLIENT, dirs_exist_ok=True)
     (OUT / "FRIEND-README.txt").write_text(README.format(host="the host", address=LAN_ADDRESS), encoding="utf-8")
     shutil.copy(OUT / "FRIEND-README.txt", CLIENT / "FRIEND-README.txt")
     print(f"client -> {CLIENT}")
