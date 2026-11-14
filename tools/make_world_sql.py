@@ -37,6 +37,14 @@ def monster_factions():
     return sorted(out)
 
 
+def starter_armour():
+    """every item in the stock starting outfits, less the real armour (Padded Robe 56, Scale Mail 285, Shield 2362):
+    their stock armour (robes 3, trousers and boots 2) would count as a magic AC bonus (ArmorClass in DndRules.cpp)"""
+    outfits = Dbc("CharStartOutfit")
+    items = {outfits.get(rid, 2 + i) for rid, _ in outfits.rows() for i in range(24)}
+    return ", ".join(str(i) for i in sorted(items) if 0 < i < 0x7FFFFFFF and i not in (56, 285, 2362))
+
+
 # D&D 5e XP thresholds as WoW "XP to next level"; 12 is the cap
 XP_TO_NEXT = {1: 300, 2: 600, 3: 1800, 4: 3800, 5: 7500, 6: 9000, 7: 11000, 8: 14000, 9: 16000, 10: 21000, 11: 15000}
 VENDOR_FLAGS = 0x80 | 0x100 | 0x200 | 0x400 | 0x800 | 0x1000
@@ -163,6 +171,9 @@ UPDATE `item_template` SET `RequiredLevel` = 0;
 UPDATE `item_template` SET `armor` = 11, `Quality` = 1, `description` = 'Padded robe: Armour Class 11 + Dexterity modifier.',
   `stat_type1` = 0, `stat_value1` = 0, `MaxDurability` = 0 WHERE `entry` = 56;
 UPDATE `item_template` SET `armor` = 0, `MaxDurability` = 0, `description` = '' WHERE `entry` IN (55, 1395, 6096);
+-- every other piece of the stock starting outfits (CharStartOutfit.dbc) that still had armour: robes 3, trousers and boots
+-- 2 - which ArmorClass would read as a +3 / +2 magic bonus. (56 the Padded Robe and 2362 the Shield are real armour.)
+UPDATE `item_template` SET `armor` = 0, `MaxDurability` = 0 WHERE `entry` IN ({starter_armour()});
 UPDATE `item_template` SET `name` = 'Quarterstaff', `dmg_min1` = 1, `dmg_max1` = 6, `delay` = 2000, `MaxDurability` = 0,
   `description` = 'Simple melee weapon. 1d6 Bludgeoning.' WHERE `entry` = 35;
 -- fighter: the class weapon in hand (dwarf greataxe, gnome greatsword), scale mail on, a longsword and shield in the pack

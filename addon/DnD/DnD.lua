@@ -1466,9 +1466,11 @@ if UpdatePaperdollStats then hooksecurefunc("UpdatePaperdollStats", ApplyCharact
 ---------------------------------------------------------------------------- the old floating sheet (/dnd sheet)
 local sheet = MakePanel("DnDSheet", 250, 440, "Character Sheet")
 sheet.freeDrag = true
+sheet:SetFrameStrata("DIALOG")             -- above the roll feed and the log it can overlap
 sheet:Hide()
 local sheetText = sheet:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 sheetText:SetPoint("TOPLEFT", 14, -30)
+sheetText:SetWidth(222)                    -- long lines (racial traits) wrap inside the panel
 sheetText:SetJustifyH("LEFT")
 local close = CreateFrame("Button", nil, sheet, "UIPanelCloseButton")
 close:SetPoint("TOPRIGHT", 0, 0)
@@ -1517,6 +1519,7 @@ local function RenderSheet()
         end
     end
     sheetText:SetText(table.concat(lines, "\n"))
+    sheet:SetHeight(math.max(120, sheetText:GetHeight() + 44))
 end
 
 ---------------------------------------------------------------------------- hide what D&D doesn't use
@@ -2136,14 +2139,46 @@ local function TalkButton(i)
     local hl = b:CreateTexture(nil, "HIGHLIGHT")
     hl:SetAllPoints()
     hl:SetTexture(1, 0.82, 0.3, 0.12)
+    -- an onlooker's view of the talker's mouse: a lit row and a pointing hand (T.Mark)
+    local peer = b:CreateTexture(nil, "BACKGROUND")
+    peer:SetAllPoints()
+    peer:Hide()
+    b.peer = peer
+    local hand = b:CreateTexture(nil, "OVERLAY")
+    hand:SetTexture("Interface\\CURSOR\\Point")
+    hand:SetWidth(16)
+    hand:SetHeight(16)
+    hand:SetPoint("RIGHT", b, "LEFT", 2, 0)
+    hand:Hide()
+    b.hand = hand
+    b:SetScript("OnEnter", function(self) if self.idx and not T.watch then Send("hover^" .. self.idx) end end)
+    b:SetScript("OnLeave", function(self) if self.idx and not T.watch then Send("hover^0") end end)
     b:SetScript("OnClick", function(self)
-        if self.idx then
+        if self.idx and not T.holdUntil then
             if not Sfx("talk_pick") then PlaySound("igMainMenuOptionCheckBoxOn") end
+            T.Mark(self.idx, true, true)             -- your pick strobes, and the answer waits a beat, as for onlookers
+            T.Hold()
             Send("say^" .. self.idx)
         end
     end)
     talkButtons[i] = b
     return b
+end
+
+-- watching someone's talk: light the option they're pointing at (idx 0: none); once picked it strobes (on the
+-- talker's panel too, without the hand) while the panel holds it a moment
+function T.Mark(idx, picked, noHand)
+    T.strobe = nil
+    for _, b in ipairs(talkButtons) do
+        local on = idx ~= 0 and b.idx == idx and b:IsShown()
+        if on then
+            b.peer:SetTexture(1, 0.82, 0.3, picked and 0.5 or 0.16)
+            b.peer:SetAlpha(1)
+            if picked then T.strobe = { b = b, t0 = GetTime() } end
+        end
+        if on then b.peer:Show() else b.peer:Hide() end
+        if on and not noHand then b.hand:Show() else b.hand:Hide() end
+    end
 end
 
 ---------------------------------------------------------------------------- the d20 (skill checks)
@@ -2347,13 +2382,10 @@ hurt:SetScript("OnUpdate", function(self)
     local hp, max = UnitHealth("player"), math.max(1, UnitHealthMax("player"))
     if hp > 0 and hp / max <= 0.35 then
         a = math.max(a, 0.18 + 0.06 * math.sin(GetTime() * 3))
-        -- a heartbeat while badly wounded in a fight, quicker near death
+        -- a heartbeat while badly wounded in a fight, a little quicker near death (and while down). Always the full
+        -- lub-dub (0.9 s), with room between beats: the short "fast" clip, every half second, was a choppy drone
         if S.inCombat then
-            if hp / max <= 0.15 then
-                if not Sfx("heartbeat_fast", 0.5) then Sfx("heartbeat", 0.75) end
-            else
-                Sfx("heartbeat", 1.2)
-            end
+            Sfx("heartbeat", hp / max <= 0.15 and 1.5 or 2.4)
         end
     end
     self:SetAlpha(a)
@@ -2589,7 +2621,15 @@ do
     end)
     -- a passive check found something (TR^skill^d20^bonus^dc; d20 0 = no roll needed): the same toast, in blue
     function DnD_Discover(skill, d20, bonus, dc, ok)
-        if ok == false then                          -- nothing caught your eye: no toast, just the soft fail
+        if ok == false then                          -- nothing caught your eye: the same toast, grey, the DC kept hidden
+            t0 = GetTime()
+            big:SetText("Nothing catches your eye")
+            big:SetTextColor(0.62, 0.6, 0.56)
+            small:SetText(string.format("%s: %d %s %d = %d", skill, d20, bonus >= 0 and "+" or "-", math.abs(bonus), d20 + bonus))
+            edgeTex:SetVertexColor(0.5, 0.48, 0.45)
+            box:Show()
+            edge:Show()
+            Sfx("dice_small", 0.2)
             if not Sfx("save_fail", 0.5) then PlaySound("igMainMenuOptionCheckBoxOff") end
             return
         end
@@ -3493,6 +3533,9 @@ CreateFrame("Frame", nil, talk):SetScript("OnUpdate", function()
         if f > 1.2 then talkPatience.flash = nil talkPatience:SetAlpha(1)
         else talkPatience:SetAlpha(0.35 + 0.65 * math.abs(math.cos(f * 8))) end
     end
+    if T.strobe then                             -- a picked option pulses, slow enough to read
+        T.strobe.b.peer:SetAlpha(0.25 + 0.75 * math.abs(math.cos((GetTime() - T.strobe.t0) * 5)))
+    end
     if not R.active then return end
     local now = GetTime()
     if R.fade then
@@ -3583,9 +3626,26 @@ CreateFrame("Frame"):SetScript("OnUpdate", function(self, elapsed)
 end)
 
 local function OnTalkMessage(msg)
+    -- an onlooker's panel holds the talker's pick a moment: what follows waits, then plays in order
+    if T.holdUntil and GetTime() < T.holdUntil then
+        tinsert(T.held, msg)
+        return
+    end
     local parts = { strsplit("^", msg) }
     local k = parts[1]
+    if k == "DH" then
+        if T.watch and talk:IsShown() then
+            local picked = parts[3] == "1"
+            T.Mark(tonumber(parts[2]) or 0, picked)
+            if picked then
+                if not Sfx("talk_pick") then PlaySound("igMainMenuOptionCheckBoxOn") end
+                T.Hold()
+            end
+        end
+        return
+    end
     if k == "DS" then
+        T.Mark(0)
         T.speaker = parts[2] or ""
         talkName:SetText((parts[2] or "") .. (T.watch and ("  |cff9a8a70(" .. T.watch .. " is talking)|r") or ""))
         if not talk:IsShown() then T.patience = nil talkPatience:Hide() end
@@ -3654,6 +3714,17 @@ local function OnTalkMessage(msg)
         T.lastSpeaker = nil
         S.talkEnded = GetTime()
     end
+end
+
+-- a pick holds the panel 1.2 s (strobing, T.Mark) before whatever the server sends next plays, in order
+function T.Hold()
+    T.holdUntil, T.held = GetTime() + 1.2, {}
+    After(1.2, function()
+        local q = T.held or {}
+        T.holdUntil, T.held = nil, nil
+        T.Mark(0)
+        for _, m in ipairs(q) do OnTalkMessage(m) end
+    end)
 end
 
 ---------------------------------------------------------------------------- map pins (world map + minimap)

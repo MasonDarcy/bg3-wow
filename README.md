@@ -55,11 +55,16 @@ Several players: a fight takes in everyone within the encounter's join range whe
 that range later (`TryJoin`); a player outside the fight who aims a spell or shot at someone in it (or a blast's ground
 into it) joins instead of casting (`JoinFightOf` / `JoinFightAt`, from `spell_dnd_generic::CheckCast`). Joiners roll
 initiative and wait for their turn; creatures pick targets among every player in the order; an ad-hoc fight splits its
-XP, a real encounter pays each player in it; a player who leaves doesn't end it for the rest. Conversations: players
+XP among the players in it, while a real encounter won - fought, talked down or taken unseen - counts for everyone
+online: its whole XP and the clear, wherever they are (`ShareEncounterWon`; the self-test's bots only ever share with
+each other); a player who leaves doesn't end it for the rest. Between turns players are rooted; a client that walks
+anyway is put back (`OnPlayerMoved`; a shove is let through). Conversations: players
 within 20 m of someone talking (or who right-click the busy talker) watch it on their own panel, read-only - lines,
-options and rolls (`sWatch`, `WatchScan` in `DndDialogue.cpp`, `DW` in the addon); Escape closes it until that talk ends,
-walking 30 m off closes it, a peaceful end pays everyone within 30 m, a fight pulls in everyone in join range and ends
-their talks. Talker groups that would stand friendly are neutral with a talk cursor between fights (`TalkerAtRest`), so
+options and rolls, the option the talker's mouse is over (`DH`), and their pick strobing a moment before the answer
+plays (on the talker's panel too) (`sWatch`, `WatchScan` in `DndDialogue.cpp`, `DW` in the addon); Escape closes it
+until that talk ends, walking 30 m off closes it, a fight pulls in everyone in join range and ends
+their talks. A villager's chat is private, and closing it on its last line (Escape, walking off) ends it as that
+line would: a failed check stays failed (`SettleTownTalk`). Talker groups that would stand friendly are neutral with a talk cursor between fights (`TalkerAtRest`), so
 any player can attack them: a right-click talks, an attack starts the fight (mid-conversation too). Party tuning:
 every encounter is written for one and tuned for a fixed party, `Dnd.PartySize` in worldserver.conf (`make_configs.py`;
 2 for now, 3 for the real game), whoever actually turns up - no creature is ever brought in for the party. A group's hit

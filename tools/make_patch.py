@@ -503,12 +503,18 @@ def build_spells():
              duration=DUR_INFINITE, tooltip=tip, gcd=0)
 
     # creature
-    make(200901, 4164, "Thrown Rock", "", "Ranged weapon attack.", hit, R_30, gcd=0)
-    # enemy missiles by damage type (CreatureMissile in DndSpells.cpp): each keeps its source spell's missile visual
+    # enemy missiles (CreatureMissile in DndSpells.cpp). Throws and shots take a visual that carries its own missile
+    # model: stock Throw Rock / Shoot draw the caster's equipped thrown weapon or ammo, and our creatures have none
+    # (nothing flew). Rock 58283, spear 54617, hand axe 16075, arrow 61355, bullet 61353; "ranged" (attr0 0x2) cleared
+    make(200901, 4164, "Thrown Rock", "", "Ranged weapon attack.", hit, R_30, gcd=0, visual=12554)
+    # the bolts keep their source spell's own missile visual
     make(200902, 403, "Spark Bolt", "", "Ranged spell attack: Lightning.", hit, R_30, gcd=0)
     make(200903, 116, "Frost Bolt", "", "Ranged spell attack: Cold.", hit, R_30, gcd=0)
     make(200904, 133, "Fire Bolt", "", "Ranged spell attack: Fire.", hit, R_30, gcd=0)
-    make(200905, 6660, "Shoot", "", "Ranged weapon attack.", hit, R_30, gcd=0)
+    make(200905, 6660, "Shoot", "", "Ranged weapon attack.", hit, R_30, gcd=0, visual=12932, attr_clear=0x2)
+    make(200906, 4164, "Thrown Spear", "", "Ranged weapon attack.", hit, R_30, gcd=0, visual=11993)
+    make(200907, 4164, "Thrown Axe", "", "Ranged weapon attack.", hit, R_30, gcd=0, visual=3962)
+    make(200908, 6660, "Shoot", "", "Ranged weapon attack.", hit, R_30, gcd=0, visual=12931, attr_clear=0x2)
 
     # fallen in a fight, with someone else about: no releasing the spirit (SPELL_AURA_PREVENT_RESURRECTION greys the
     # button and stops the six-minute timer) until a friend raises you at Brother Marrow. Kept through death
