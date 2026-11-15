@@ -40,6 +40,12 @@ local function Kit4(parent, k, layer)                     -- a sprite from kit4.
     Cell(t, 8, 8, k)
     return t
 end
+local function Kit5(parent, k, layer)                     -- a sprite from kit5.tga (8 x 8 cells)
+    local t = Tex(parent or stage, G .. "kit5.tga", layer or "ARTWORK")
+    Cell(t, 8, 8, k)
+    return t
+end
+local function Kit5To(t, k) Cell(t, 8, 8, k) t:SetVertexColor(1, 1, 1) end   -- (an existing kit5 sprite changed)
 local function Kit4Turn(t, k, a)
     local cu, cv, hw = (k % 8 + 0.5) / 8, (math.floor(k / 8) + 0.5) / 8, 0.7 / 16           -- (the circle inside the cell: no corner reaches a neighbour)
     local c, sn = math.cos(a), math.sin(a)
@@ -124,14 +130,13 @@ local function StartMirror()
     for c = 1, cols do
         for r = 1, rows do
             local x, y = Pos(c, r)
-            local floor = Tex(stage, G .. "kit3.tga", "BACKGROUND")
-            Cell(floor, 8, 8, 14)
+            local floor = Kit5(stage, 13, "BACKGROUND")
             At(floor, x, y, cs)
-            floor:SetVertexColor(0.55, 0.52, 0.48)
+            floor:SetVertexColor(0.8, 0.78, 0.74)
             local g = grid[c][r]
             if g then
-                g.t = Kit(stage, 0, "ARTWORK")
-                At(g.t, x, y, cs - 4)
+                g.t = Kit5(stage, 12, "ARTWORK")
+                At(g.t, x, y, cs - 2)
             end
         end
     end
@@ -144,12 +149,17 @@ local function StartMirror()
     At(crystal, cx - 8, cy, 40)
     crystal:SetVertexColor(0.6, 0.8, 1)
     local beams = {}
-    for i = 1, 40 do beams[i] = Box(0, 0, 1, 1, 1, 0.9, 0.4, 0.9, "OVERLAY") beams[i]:SetBlendMode("ADD") beams[i]:Hide() end
+    local halos, cores = {}, {}                             -- the beam: a soft halo, the light, a white-hot core
+    for i = 1, 40 do
+        halos[i] = Box(0, 0, 1, 1, 1, 0.75, 0.3, 0.22, "OVERLAY") halos[i]:SetBlendMode("ADD") halos[i]:Hide()
+        beams[i] = Box(0, 0, 1, 1, 1, 0.9, 0.4, 0.9, "OVERLAY") beams[i]:SetBlendMode("ADD") beams[i]:Hide()
+        cores[i] = Box(0, 0, 1, 1, 1, 1, 0.9, 0.9, "OVERLAY") cores[i]:SetBlendMode("ADD") cores[i]:Hide()
+    end
     local function Draw()
         for c = 1, cols do
             for r = 1, rows do
                 local g = grid[c][r]
-                if g then CellQ(g.t, 8, 8, 0, g.m == "/" and 0 or 1) end
+                if g then CellQ(g.t, 8, 8, 12, g.m == "/" and 0 or 1) end
             end
         end
         -- trace the beam
@@ -178,9 +188,11 @@ local function StartMirror()
                 local x0, x1 = math.min(a[1], z[1]), math.max(a[1], z[1])
                 local y0, y1 = math.min(a[2], z[2]), math.max(a[2], z[2])
                 TopLeftBox(b, x0 - 2, y0 - 2, x1 - x0 + 4, y1 - y0 + 4)
-                b:Show()
+                TopLeftBox(halos[i], x0 - 6, y0 - 6, x1 - x0 + 12, y1 - y0 + 12)
+                TopLeftBox(cores[i], x0 - 0.5, y0 - 0.5, x1 - x0 + 1, y1 - y0 + 1)
+                b:Show() halos[i]:Show() cores[i]:Show()
             else
-                b:Hide()
+                b:Hide() halos[i]:Hide() cores[i]:Hide()
             end
         end
         return reached
@@ -1104,9 +1116,8 @@ local function StartFloor()
     for c = 1, cols do
         for r = 1, rows do
             local x, y = Pos(c, r)
-            local t = Kit(stage, 14, "ARTWORK")
-            At(t, x, y, cs - 2)
-            t:SetVertexColor(0.45, 0.42, 0.38)
+            local t = Kit5(stage, 8, "ARTWORK")
+            At(t, x, y, cs)
             cells[Key(c, r)] = { t = t, x = x, y = y }
         end
     end
@@ -1116,7 +1127,7 @@ local function StartFloor()
         if open[k] or c < 1 or c > cols or r < 1 or r > rows then return end
         open[k] = true
         local cl = cells[k]
-        cl.t:SetVertexColor(0.85, 0.8, 0.72)
+        Kit5To(cl.t, 9)
         if cl.flag then cl.flag:Hide() end
         local n = Count(c, r)
         if n > 0 then
@@ -1146,13 +1157,14 @@ local function StartFloor()
         local cl = cells[k]
         if button == "RightButton" then
             if cl.flag then cl.flag:Hide() cl.flag = nil
-            else cl.flag = Tex(stage, G .. "bits.tga", "OVERLAY") Cell(cl.flag, 4, 4, 13) cl.flag:SetVertexColor(1, 0.3, 0.2) At(cl.flag, cl.x, cl.y, cs * 0.6) end
+            else cl.flag = Kit5(stage, 11, "OVERLAY") At(cl.flag, cl.x, cl.y, cs * 0.8) end
             return
         end
         if not Adjacent(c, r) then return end
         if trap[k] then
             sprung[k] = true
-            cl.t:SetVertexColor(0.7, 0.2, 0.15)
+            Kit5To(cl.t, 10)
+            if cl.flag then cl.flag:Hide() end
             tries = tries - 1
             Sfx("game_zap", "igQuestFailed")
             Shake(1, 0.3)
@@ -1198,9 +1210,14 @@ local function StartDye()
     local tries = Hard() and 2 or 3
     local got = { 0, 0, 0 }
     Label(110, 30, "the swatch", 14, 0.8, 0.7, 0.5)
-    local swatch = Box(110, 80, 100, 70, Mix(want))
+    local swatch = Kit5(stage, 17, "ARTWORK")
+    At(swatch, 110, 84, 118, 104)
+    swatch:SetVertexColor(Mix(want))
     Label(290, 30, "your bowl", 14, 0.8, 0.7, 0.5)
-    local bowl = Box(290, 80, 100, 70, Mix(got))
+    local bowl = Kit5(stage, 19, "ARTWORK")                -- the dye; the bowl round it
+    At(bowl, 290, 96, 132)
+    bowl:SetVertexColor(Mix(got))
+    At(Kit5(stage, 18, "OVERLAY"), 290, 96, 132)
     local jars = {}
     for i = 1, 3 do
         local x = 90 + (i - 1) * 90
@@ -1241,7 +1258,7 @@ local function StartDye()
                 got[i] = got[i] + 1
                 bowl:SetVertexColor(Mix(got))
                 Sfx("game_drip", nil)
-                Burst(3, 290, 80, 3, 40, { col = 2, size = 14, color = DYES[i], g = 200 })
+                Burst(3, 290, 70, 3, 40, { col = 2, size = 14, color = DYES[i], g = 200 })
                 Status()
                 if Match() then
                     Win("The colours match. The dyer's seal on the box lifts away.", 290, 120)
@@ -1337,12 +1354,14 @@ local function StartCrates()
     local blocks, best = CratesMake(Hard())
     local cs = 40
     local ox, oy = (W - 6 * cs) / 2, (H - 6 * cs) / 2 + 6
-    Box(W / 2, oy + 3 * cs, 6 * cs + 8, 6 * cs + 8, 0.2, 0.15, 0.1, 1, "BACKGROUND")
-    Box(ox + 6 * cs + 6, oy + 2.5 * cs, 10, cs, 0.9, 0.75, 0.3, 1, "BORDER")      -- the way out
+    Box(W / 2, oy + 3 * cs, 6 * cs + 10, 6 * cs + 10, 0.14, 0.1, 0.06, 1, "BACKGROUND")
+    for c = 1, 6 do for r = 1, 6 do At(Kit5(stage, 5, "BORDER"), ox + (c - 0.5) * cs, oy + (r - 0.5) * cs, cs) end end
+    At(Kit5(stage, 6, "BORDER"), ox + 6 * cs + 8, oy + 2.5 * cs, 26, cs + 6)       -- the way out
     for i, b in ipairs(blocks) do
-        b.t = Tex(Layer(3), G .. "kit3.tga", "ARTWORK")
-        Cell(b.t, 8, 8, i == 1 and 20 or 7)
-        if i > 1 then local v = 0.8 + math.random() * 0.2 b.t:SetVertexColor(v, v * 0.95, v * 0.9) end
+        b.sh = Box(0, 0, 1, 1, 0, 0, 0, 0.4, "BORDER", Layer(2))
+        b.t = Tex(Layer(3), G .. "kit5.tga", "ARTWORK")
+        Cell(b.t, 8, 8, i == 1 and 4 or (b.horiz and (b.len == 2 and 0 or 1) or (b.len == 2 and 2 or 3)))
+        if i > 1 then local v = 0.88 + math.random() * 0.12 b.t:SetVertexColor(v, v * 0.97, v * 0.93) end
     end
     local moves = best + (Hard() and 6 or 6)
     local function Draw(b, pos)
@@ -1351,6 +1370,7 @@ local function StartCrates()
         local w = (b.horiz and b.len or 1) * cs - 4
         local h = (b.horiz and 1 or b.len) * cs - 4
         TopLeftBox(b.t, ox + (c - 1) * cs + 2, oy + (r - 1) * cs + 2, w, h)
+        TopLeftBox(b.sh, ox + (c - 1) * cs + 5, oy + (r - 1) * cs + 6, w, h)
     end
     local function PosOf(b) return b.horiz and b.c or b.r end
     for _, b in ipairs(blocks) do Draw(b, PosOf(b)) end

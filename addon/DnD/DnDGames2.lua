@@ -30,6 +30,11 @@ local Cursor, ItemIcon = K.CursorOnStage, K.ItemIcon
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 local function Cur() return K.Cur() end
 local function Hard() return Cur().level == 1 end
+local function Kit5(k, layer, parent)                     -- a sprite from kit5.tga (8 x 8 cells)
+    local t = K.Tex(parent or K.stage, K.G .. "kit5.tga", layer or "ARTWORK")
+    K.Cell(t, 8, 8, k)
+    return t
+end
 local function Kit4(k, layer, parent)                     -- a sprite from kit4.tga (8 x 8 cells)
     local t = K.Tex(parent or K.stage, K.G .. "kit4.tga", layer or "ARTWORK")
     K.Cell(t, 8, 8, k)
@@ -822,25 +827,33 @@ local function StartPairs()
     for i = 1, cols * rows do
         local c, r = (i - 1) % cols, math.floor((i - 1) / cols)
         local x, y = ox + (c + 0.5) * cs, oy + (r + 0.5) * cs
-        local back = Tex(stage, G .. "kit.tga", "ARTWORK")
-        Cell(back, 8, 8, 0)
-        At(back, x, y, cs - 4)
-        local face = Tex(stage, G .. "kit.tga", "ARTWORK")
-        Cell(face, 8, 8, 1)
-        At(face, x, y, cs - 4)
+        local back = Kit5(14, "ARTWORK")
+        At(back, x, y, cs - 2)
+        local face = Kit5(15, "ARTWORK")
+        At(face, x, y, cs - 2)
         local icon = Tex(stage, GetItemIcon(kinds[i]) or "Interface\\Icons\\INV_Misc_QuestionMark", "OVERLAY")
-        At(icon, x, y, cs - 22)
-        tiles[i] = { x = x, y = y, back = back, face = face, icon = icon, kind = kinds[i], up = false, gone = false }
+        At(icon, x, y, cs - 30)
+        tiles[i] = { x = x, y = y, back = back, face = face, icon = icon, kind = kinds[i], up = false, gone = false, w = cs - 2 }
     end
     local misses = Hard() and 10 or 8
     local open, busy, left = {}, false, cols * rows / 2
-    local function Show(t, up)
-        t.up = up
+    local function Sides(t, up)
         t.back:SetAlpha(up and 0 or 1)
         t.face:SetAlpha(up and 1 or 0)
         t.icon:SetAlpha(up and 1 or 0)
     end
-    for _, t in ipairs(tiles) do Show(t, false) end
+    local function Show(t, up)
+        t.up = up
+        local was = not up
+        K.Tween(0.18, function(k)
+            local q = math.abs(1 - 2 * k)                  -- 1 -> 0 (on edge) -> 1
+            Sides(t, k < 0.5 and was or up)
+            At(t.back, t.x, t.y, math.max(1, t.w * q), t.w)
+            At(t.face, t.x, t.y, math.max(1, t.w * q), t.w)
+            At(t.icon, t.x, t.y, math.max(1, (t.w - 28) * q), t.w - 28)
+        end)
+    end
+    for _, t in ipairs(tiles) do t.up = false Sides(t, false) end
     local function Status() status:SetText("|cff9a8a70misses left: |cffffd100" .. misses .. "|r|r") end
     DnDGame_State = { tiles = tiles }
     Status()
@@ -1079,15 +1092,16 @@ local function StartPour()
     local lag = 0.22                                       -- seconds of stream still in the air after you let go
     local vials = {}
     for i, x in ipairs(xs) do
-        local liquid = Box(x, bottom, 34, 1, colours[i][1], colours[i][2], colours[i][3], 0.9, "BORDER")
-        local glass = Tex(stage, G .. "kit.tga", "ARTWORK")
-        Cell(glass, 8, 8, 4)
-        At(glass, x, (top + bottom) / 2 - 6, 170)
+        local liquid = Box(x, bottom, 40, 1, colours[i][1], colours[i][2], colours[i][3], 0.85, "BORDER")
+        local surface = Box(x, bottom, 40, 3, math.min(1, colours[i][1] + 0.35), math.min(1, colours[i][2] + 0.35),
+            math.min(1, colours[i][3] + 0.35), 0.9, "BORDER")
+        local glass = Kit5(16, "ARTWORK")
+        At(glass, x, 145, 192)
         local mark = math.random(30, 85) / 100
         local my = bottom - (bottom - top) * mark
         Box(x, my, 46, 3, 1, 0.85, 0.3, 1, "OVERLAY")
         Box(x, my, 40, (bottom - top) * tol * 2, 1, 0.85, 0.3, 0.18, "OVERLAY")
-        vials[i] = { x = x, level = 0, mark = mark, liquid = liquid, pour = 0, set = false, col = colours[i] }
+        vials[i] = { x = x, level = 0, mark = mark, liquid = liquid, surface = surface, pour = 0, set = false, col = colours[i] }
     end
     local tries = Hard() and 2 or 3
     local active, lastSound, left = nil, 0, 3
@@ -1115,7 +1129,8 @@ local function StartPour()
                     if v ~= active then v.pour = math.max(0, v.pour - dt) end
                     if now - lastSound > 0.45 then lastSound = now Sfx("game_pour", nil) end
                 end
-                TopLeftBox(v.liquid, v.x - 17, bottom - (bottom - top) * v.level, 34, (bottom - top) * v.level)
+                TopLeftBox(v.liquid, v.x - 20, bottom - (bottom - top) * v.level, 40, (bottom - top) * v.level)
+                TopLeftBox(v.surface, v.x - 20, bottom - (bottom - top) * v.level - 1, 40, v.level > 0 and 3 or 0.01)
                 if v.level > v.mark + tol then
                     v.level, v.pour = 0, 0
                     if active == v then active = nil end
