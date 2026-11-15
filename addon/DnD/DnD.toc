@@ -6,9 +6,11 @@ DnDMaps.lua
 DnDDice.lua
 DnDSounds.lua
 DnDSkin.lua
+DnDSpellText.lua
 DnD.lua
 DnDGames.lua
 DnDGames2.lua
 DnDGames3.lua
 DnDTavern.lua
 DnDListen.lua
+DnDJig.lua

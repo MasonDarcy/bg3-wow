@@ -79,6 +79,13 @@ end of someone else's turn, back at the start of its own); damage isn't scaled (
 test asks (`SetTunedPartySize`); the campaign plays the setting. A lair's call is a boss's own move, not party help. XP isn't
 scaled: a real encounter pays every player in it, so a zone is still one level per character. Tests:
 `selftest.py multi.`.
+The spell jig (GM: `.dnd jig`; `DndJig.cpp`, `DnDJig.lua`): every spell, class action and consumable tested by hand on
+the Shimmering Flats. Going in saves your build, level and place and makes you level 6; picking an entry makes you a class
+(and subclass) whose kit has it - the sheet's class, not the WoW one - puts it on action button 1 and starts a fight with
+three sparring partners: an undead and a humanoid with thousands of hit points and a 1d2 jab, and a 10 HP kobold for
+whatever counts hit points. Each of your turns refills slots and resources, health and the item under test. Pass / Fail
+and a note go to `server/logs/dnd_spelljig.tsv` (the panel reads it back). Leaving, or logging out, puts everything back
+(logged out, you're still on the flats: hearth home). The items come from `dnd_jig_item` (`shops.py`). Test: `jig.`.
 NPC placement: `python tools/fix_spawns.py` checks every encounter spawn against the collision data (walkable navmesh
 with clearance, sight lines, slope); `fix` moves bad ones to the nearest good spot and writes them back into
 `tools/coldridge.py`. It runs over SOAP on localhost:7979 (this server only). `.dnd tour` teleports you encounter to

@@ -241,4 +241,12 @@ def sql():
     out.append("INSERT INTO `npc_vendor` (`entry`, `slot`, `item`, `maxcount`, `incrtime`, `ExtendedCost`) VALUES\n"
                + ",\n".join(rows) + ";")
     out.append(f"UPDATE `creature_template` SET `npcflag` = `npcflag` | 128 WHERE `entry` IN ({entries});")
+    # the spell jig's items (DndJig.cpp, `.dnd jig`): every consumable a player can use in a fight, a stack of each
+    jig = [(e, v[0], v[1]) for e, v in ITEMS.items() if v[1] in ("potion", "scroll", "arrow", "grenade")]
+    jig += [(e, v[0], "elixir") for e, v in _elixirs().items()]
+    out.append("DROP TABLE IF EXISTS `dnd_jig_item`;\nCREATE TABLE `dnd_jig_item` (\n  `entry` INT UNSIGNED NOT NULL,\n"
+               "  `name` VARCHAR(64) NOT NULL,\n  `kind` VARCHAR(16) NOT NULL,\n  PRIMARY KEY (`entry`)\n"
+               ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;")
+    out.append("INSERT INTO `dnd_jig_item` (`entry`, `name`, `kind`) VALUES\n"
+               + ",\n".join(f"({e}, '{q(n)}', '{k}')" for e, n, k in jig) + ";")
     return "\n".join(out) + "\n"
