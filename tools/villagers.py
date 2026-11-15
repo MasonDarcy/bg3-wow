@@ -10,6 +10,8 @@ POOLS: a generic name spawned many times ("Gnomeregan Evacuee") -> several whole
 import villagers_coldridge
 import villagers_kharanos
 import villagers_dunmorogh
+import villagers_ironforge
 
-PEOPLE = villagers_coldridge.PEOPLE + villagers_kharanos.PEOPLE + villagers_dunmorogh.PEOPLE
-POOLS = {**villagers_dunmorogh.POOLS}
+PEOPLE = (villagers_coldridge.PEOPLE + villagers_kharanos.PEOPLE + villagers_dunmorogh.PEOPLE +
+          villagers_ironforge.PEOPLE)
+POOLS = {**villagers_dunmorogh.POOLS, **villagers_ironforge.POOLS}
