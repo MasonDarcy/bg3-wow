@@ -273,7 +273,7 @@ PEOPLE = [
       "\"Stew's on. Ale's poured. Sit.\""),
     P("Lookout Captain Lolo Longstriker", "guard",
       ["\"Thorium Brotherhood. Lookout, captain, and, today, the only one here. Speak.\"",
-       "\"You've walked a long way from anywhere. So have I. What brings you to Misty Pine?\""],
+       "\"You've walked a long way from anywhere. So have I. What brings you out here?\""],
       [("What's the Brotherhood doing here?", "\"Watching. Learning. The Dark Iron are stirring in the south, and "
                                               "the Brotherhood likes to know what's coming before it arrives.\"")],
       [("(Tell her what you've seen on the road, sharply and usefully.)", "Investigation", 13),
