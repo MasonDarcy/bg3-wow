@@ -63,7 +63,9 @@ within 20 m of someone talking (or who right-click the busy talker) watch it on 
 options and rolls, the option the talker's mouse is over (`DH`), and their pick strobing a moment before the answer
 plays (on the talker's panel too) (`sWatch`, `WatchScan` in `DndDialogue.cpp`, `DW` in the addon); Escape closes it
 until that talk ends, walking 30 m off closes it, a fight pulls in everyone in join range and ends
-their talks. A villager's chat is private, and closing it on its last line (Escape, walking off) ends it as that
+their talks. A villager's chat isn't watched by whoever is near: players within 20 m are offered a "Listen in" button
+(`OfferListen` / `ListenIn` in `DndDialogue.cpp`, `DL` / `DLX`; the button is `addon/DnD/DnDListen.lua`) that watches it the
+same way - no right-click on the villager, which would start a talk of your own. Closing a villager's chat on its last line (Escape, walking off) ends it as that
 line would: a failed check stays failed (`SettleTownTalk`). Talker groups that would stand friendly are neutral with a talk cursor between fights (`TalkerAtRest`), so
 any player can attack them: a right-click talks, an attack starts the fight (mid-conversation too). Party tuning:
 every encounter is written for one and tuned for a fixed party, `Dnd.PartySize` in worldserver.conf (`make_configs.py`;

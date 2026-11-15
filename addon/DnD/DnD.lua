@@ -3630,6 +3630,12 @@ CreateFrame("Frame"):SetScript("OnUpdate", function(self, elapsed)
 end)
 
 local function OnTalkMessage(msg)
+    -- "Listen in" offers for a nearby player's villager chat (DnDListen.lua): not part of any panel, never held
+    if msg:sub(1, 3) == "DL^" or msg:sub(1, 4) == "DLX^" then
+        if DnD_Listen then DnD_Listen(msg) end
+        return
+    end
+    if (msg == "DC" or msg:sub(1, 3) == "DW^") and DnD_ListenClear then DnD_ListenClear() end
     -- an onlooker's panel holds the talker's pick a moment: what follows waits, then plays in order
     if T.holdUntil and GetTime() < T.holdUntil then
         tinsert(T.held, msg)
