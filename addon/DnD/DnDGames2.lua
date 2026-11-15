@@ -116,13 +116,14 @@ local function Chime(i)
     if not Muted() then PlaySoundFile("Interface\\AddOns\\DnD\\sounds\\tune\\rune_" .. i .. ".ogg") end
 end
 local function Reveal(x, y, size)
+    Cur().revealAt = { x, y }
     local ic = Tex(K.fx, ItemIcon(Cur().item), "OVERLAY")
     local t0 = GetTime()
     local tick = Cur().tick
     Cur().tick = function(dt, now)
         if tick then tick(dt, now) end
         local k = math.min(1, (now - t0) / 0.5)
-        At(ic, x, y - 30 * k, (size or 50) + 14 * k)
+        At(ic, x, y - 30 * K.EaseOut(k), (size or 50) + 14 * K.EaseBack(k))
     end
     Burst(8, x, y, 3, 120, { col = 1, add = true, size = 30, g = 0, up = 0, life = 1.0 })
     Sfx("game_reveal", "LOOTWINDOWCOINSOUND")

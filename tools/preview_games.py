@@ -449,7 +449,8 @@ def render(objs, box, scale=1.0):
             rch, gch, bch, ach = src.split()
             src = Image.merge("RGBA", (rch, gch, bch, ach.point(lambda v, k=alpha: int(v * k))))
         layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
-        layer.paste(src, (int(round(x)), int(round(y))), src)
+        # (ADD: pasted as is, so its alpha is applied once - by the multiply below - as WoW does)
+        layer.paste(src, (int(round(x)), int(round(y))), None if o.blend == "ADD" else src)
         if o.blend == "ADD":
             rgb = ImageChops.multiply(layer.convert("RGB"), Image.merge("RGB", [layer.split()[3]] * 3))
             img = Image.merge("RGBA", (*ImageChops.add(img.convert("RGB"), rgb).split(), img.split()[3]))
@@ -480,10 +481,14 @@ def kinds():
     return sorted(set(built_in + registered))
 
 
-def shot(kind, level=0, at=1.5, scale=1.0):
+def shot(kind, level=0, at=1.5, scale=1.0, end=None, after=1.0):
+    """end: "win" / "lose" ends the game at `at` (as a Win / Lose would) and shoots `after` seconds later"""
     L = runtime()
     L.execute(f'DnD_TreatGame(7, "{kind}", {level}, 4242, 118)')
     L.execute(f"Tick({at})")
+    if end:
+        L.execute('DnDGameKit.Win("Shot.", 200, 150)' if end == "win" else 'DnDGameKit.Lose("Shot.")')
+        L.execute(f"Tick({after})")
     objs = snapshot(L)
     panel_seq = dict(L.eval("DnDGame").items())["seq"]
     panel = next(o for o in objs if o.seq == panel_seq)
@@ -499,6 +504,8 @@ def main():
     ap.add_argument("--at", type=float, default=1.5)
     ap.add_argument("--hard", action="store_true", help="the hard version (level 1) only")
     ap.add_argument("--sheet", action="store_true")
+    ap.add_argument("--win", type=float, metavar="S", help="end with a win, shoot S seconds later")
+    ap.add_argument("--lose", type=float, metavar="S", help="end with a loss, shoot S seconds later")
     ap.add_argument("--out", default=str(OUT))
     a = ap.parse_args()
     out = Path(a.out)
@@ -507,7 +514,8 @@ def main():
     made = []
     for k in ks:
         try:
-            im = shot(k, 1 if a.hard else 0, a.at)
+            end = "win" if a.win is not None else "lose" if a.lose is not None else None
+            im = shot(k, 1 if a.hard else 0, a.at, end=end, after=a.win if a.win is not None else a.lose or 0)
         except Exception as e:  # a game that won't open offline: say so, keep going
             print(f"{k}: {str(e).splitlines()[0][:120]}")
             continue

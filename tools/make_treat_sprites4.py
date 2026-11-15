@@ -17,6 +17,8 @@ make_treat_sprites.py (whose meshes and shading it borrows).
   tray      44 the tray: a wooden frame round green baize (stretched over the stage)   45 a brass-rimmed hole
   others    46 flowers   47 a guard from above, facing right, lantern out   48 you, hooded, from above, facing right
             49 a barrel from above   50 the moon   51 a fir tree line (a strip)   52 a parchment scrap
+  effects   54 a soft shadow   56 a snowflake   57 an ember   58 a dust mote   59 a firefly   60 a sunburst (inside
+            the circle: it turns)   61 a soft white glow   62 a ring (a click's ripple)   63 a leaf
 
 Run: python tools/make_treat_sprites4.py   (then copy addon/DnD to the client; a new file needs a client restart)
 """
@@ -673,6 +675,75 @@ def chart():
     return im
 
 
+# ---------------------------------------------------------------- effects (DnDGames.lua: ambience, the win, clicks)
+def soft_shadow():
+    return shadow(S * 0.8, S * 0.36, 200, (0.5, 0.5), 24)
+
+
+def snowflake():
+    im = canvas()
+    d = ImageDraw.Draw(im)
+    cx, cy = S / 2, S / 2
+    for k in range(6):
+        a = k / 6 * 2 * math.pi
+        x, y = cx + math.cos(a) * S * 0.36, cy + math.sin(a) * S * 0.36
+        d.line([(cx, cy), (x, y)], fill=(255, 255, 255, 255), width=18)
+        for t in (0.5, 0.75):                                                                     # the little branches
+            bx, by = cx + math.cos(a) * S * 0.36 * t, cy + math.sin(a) * S * 0.36 * t
+            for side in (-0.7, 0.7):
+                d.line([(bx, by), (bx + math.cos(a + side) * 50, by + math.sin(a + side) * 50)], fill=(255, 255, 255, 255), width=12)
+    return blur(im, 3)
+
+
+def glow_dot(rgb, core=0.1, halo=0.42, halo_a=150):
+    im = canvas()
+    d = ImageDraw.Draw(im)
+    cx, cy = S / 2, S / 2
+    d.ellipse([cx - S * halo, cy - S * halo, cx + S * halo, cy + S * halo], fill=rgb + (halo_a,))
+    im = blur(im, S * 0.12)
+    c = canvas()
+    ImageDraw.Draw(c).ellipse([cx - S * core, cy - S * core, cx + S * core, cy + S * core], fill=(255, 255, 240, 255))
+    im.alpha_composite(blur(c, S * 0.03))
+    return im
+
+
+def sunburst():
+    """twelve soft rays inside the cell's circle (it is turned while it shows)"""
+    im = canvas()
+    d = ImageDraw.Draw(im)
+    cx, cy = S / 2, S / 2
+    for k in range(12):
+        a = k / 12 * 2 * math.pi
+        w = 0.07 if k % 2 else 0.11
+        r = S * (0.47 if k % 2 == 0 else 0.38)
+        d.polygon([(cx, cy), (cx + math.cos(a - w) * r, cy + math.sin(a - w) * r), (cx + math.cos(a + w) * r, cy + math.sin(a + w) * r)],
+                  fill=(255, 255, 255, 255))
+    im = blur(im, 10)
+    fade = Image.new("L", (S, S), 0)                                                              # bright at the heart
+    for k in range(40, 0, -1):
+        rr = S * 0.5 * k / 40
+        ImageDraw.Draw(fade).ellipse([cx - rr, cy - rr, cx + rr, cy + rr], fill=int(255 * (1 - k / 40) ** 0.7))
+    im.putalpha(ImageChops.multiply(im.split()[3], fade))
+    return im
+
+
+def ring():
+    im = canvas()
+    d = ImageDraw.Draw(im)
+    r = S * 0.4
+    d.ellipse([S / 2 - r, S / 2 - r, S / 2 + r, S / 2 + r], outline=(255, 255, 255, 255), width=22)
+    return blur(im, 6)
+
+
+def leaf():
+    im = canvas()
+    d = ImageDraw.Draw(im)
+    d.polygon([(S * 0.18, S * 0.5), (S * 0.5, S * 0.3), (S * 0.84, S * 0.5), (S * 0.5, S * 0.7)], fill=(196, 120, 40, 255))
+    d.ellipse([S * 0.18, S * 0.32, S * 0.84, S * 0.68], fill=(196, 120, 40, 255))
+    d.line([(S * 0.1, S * 0.5), (S * 0.84, S * 0.5)], fill=(130, 70, 24, 255), width=8)
+    return outline(lit(im), (90, 50, 20), 3)
+
+
 # ---------------------------------------------------------------- the sheet
 def main():
     cells = {
@@ -686,6 +757,8 @@ def main():
         40: branch, 41: pebble, 42: verge, 43: slab,
         44: tray, 45: tray_hole,
         46: flowers, 47: guard, 48: sneak, 49: barrel, 50: moon, 51: treeline, 52: chart,
+        54: soft_shadow, 56: snowflake, 57: lambda: glow_dot((255, 140, 40)), 58: lambda: glow_dot((255, 240, 210), 0.05, 0.3, 90),
+        59: lambda: glow_dot((200, 255, 90)), 60: sunburst, 61: lambda: glow_dot((255, 255, 255), 0.0, 0.45, 255), 62: ring, 63: leaf,
     }
     sheet = Image.new("RGBA", (C * 8, C * 8), (0, 0, 0, 0))
     for k, fn in cells.items():

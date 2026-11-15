@@ -63,7 +63,10 @@ stage:EnableMouse(true)
 local backdrop = CreateFrame("Frame", nil, panel)
 backdrop:SetAllPoints(stage)
 backdrop:SetFrameLevel(panel:GetFrameLevel() + 1)
-stage:SetFrameLevel(panel:GetFrameLevel() + 2)
+local ambient = CreateFrame("Frame", nil, panel)          -- the scene's own life (AMBIENT below): over it, under the game
+ambient:SetAllPoints(stage)
+ambient:SetFrameLevel(panel:GetFrameLevel() + 2)
+stage:SetFrameLevel(panel:GetFrameLevel() + 3)
 local fx = CreateFrame("Frame", nil, stage)              -- particles above everything
 fx:SetAllPoints(stage)
 fx:SetFrameLevel(stage:GetFrameLevel() + 5)
@@ -123,13 +126,37 @@ local function Burst(n, x, y, row, speed, opts)
     end
 end
 local function After(delay, fn) tinsert(timers, { GetTime() + delay, fn }) end
+-- fn(k) every frame for dur seconds, k going 0 -> 1 (it is always called with 1 at the end)
+local tweens = {}
+local function Tween(dur, fn) tinsert(tweens, { GetTime(), dur, fn }) end
+local function EaseOut(k) return 1 - (1 - k) ^ 3 end
+local function EaseBack(k) local c = 1.7 return 1 + (c + 1) * (k - 1) ^ 3 + c * (k - 1) ^ 2 end   -- (overshoots, settles)
+-- a cell of a cols x cols sheet turned by a (radians, clockwise); only the circle inside the cell shows
+local function Turn(t, cols, k, a)
+    local cu, cv, hw = (k % cols + 0.5) / cols, (math.floor(k / cols) + 0.5) / cols, 0.7 / cols / 2
+    local c, sn = math.cos(a), math.sin(a)
+    local function P(px, py) return cu + (px * c + py * sn) * hw, cv + (-px * sn + py * c) * hw end
+    local ulx, uly = P(-1, -1)
+    local llx, lly = P(-1, 1)
+    local urx, ury = P(1, -1)
+    local lrx, lry = P(1, 1)
+    t:SetTexCoord(ulx, uly, llx, lly, urx, ury, lrx, lry)
+end
+local function Kit4(parent, k, layer, add)
+    local t = Tex(parent, G .. "kit4.tga", layer or "ARTWORK")
+    Cell(t, 8, 8, k)
+    if add then t:SetBlendMode("ADD") end
+    return t
+end
+local WHITE8 = "Interface\\Buttons\\WHITE8X8"
 
 local shakeUntil, shakeAmp = 0, 0
 local function Shake(amp, dur) shakeAmp, shakeUntil = amp, GetTime() + dur end
 
 local function Clear()
     for _, t in ipairs(used) do t:Hide() tinsert(pools[t.owner], t) end
-    used, parts, timers = {}, {}, {}
+    used, parts, timers, tweens = {}, {}, {}, {}
+    DnDGame_Ambient = {}
     stage:SetScript("OnMouseDown", nil)
     stage:SetScript("OnMouseUp", nil)
     stage:SetScript("OnUpdate", nil)
@@ -139,11 +166,56 @@ local function Clear()
     status:SetText("")
 end
 
+-- won: a warm flash, light turning round the find (where Reveal shows it, or the middle), gold drifting down
+local function Flourish()
+    local at = cur and cur.revealAt
+    local x, y = at and at[1] or W / 2, at and at[2] - 20 or H / 2
+    local flash = Tex(fx, WHITE8, "BACKGROUND")
+    flash:SetAllPoints(stage)
+    flash:SetBlendMode("ADD")
+    flash:SetVertexColor(1, 0.8, 0.45)
+    Tween(0.5, function(k) flash:SetAlpha(0.3 * (1 - k)) end)
+    local glow, r1, r2 = Kit4(fx, 61, "BORDER", true), Kit4(fx, 60, "ARTWORK", true), Kit4(fx, 60, "ARTWORK", true)
+    glow:SetVertexColor(1, 0.8, 0.4)
+    r1:SetVertexColor(1, 0.9, 0.55)
+    r2:SetVertexColor(1, 0.75, 0.35)
+    Tween(1.6, function(k)
+        local a = math.sin(math.min(1, k * 1.6) * math.pi / 2) * (1 - k * k)
+        At(glow, x, y, 110 + 50 * k)
+        glow:SetAlpha(0.7 * a)
+        Turn(r1, 8, 60, k * 1.1)
+        At(r1, x, y, 300 * EaseOut(math.min(1, k * 2)))
+        r1:SetAlpha(0.75 * a)
+        Turn(r2, 8, 60, 0.26 - k * 0.7)
+        At(r2, x, y, 220 * EaseOut(math.min(1, k * 2.5)))
+        r2:SetAlpha(0.55 * a)
+    end)
+    for _ = 1, 24 do
+        After(math.random() * 0.7, function()
+            Burst(1, math.random(16, W - 16), -8, 3, 24, { col = 1, add = true, size = 16, g = 120, up = -50, life = 1.5,
+                color = { 1, 0.85, 0.4 } })
+        end)
+    end
+end
+-- lost: the light goes out of it, and grit trickles down
+local function Gloom()
+    local dim = Tex(fx, WHITE8, "BACKGROUND")
+    dim:SetAllPoints(stage)
+    dim:SetVertexColor(0.07, 0.02, 0.02)
+    Tween(0.8, function(k) dim:SetAlpha(0.5 * EaseOut(k)) end)
+    for _ = 1, 16 do
+        After(math.random() * 0.8, function()
+            Burst(1, math.random(10, W - 10), -6, 0, 12, { size = 9, g = 340, up = -30, life = 1.2, color = { 0.55, 0.5, 0.45 } })
+        end)
+    end
+end
+
 local function Finish(won, delay)
     if not cur or cur.done then return end
     cur.done = true
     Send(string.format("treatgame^%d^%d^%d", cur.id, cur.nonce, won and 1 or 0))
-    After(delay or 1.6, function() panel:Hide() end)
+    if won then After(0.55, Flourish) else Gloom() end
+    After(delay or (won and 2.2 or 1.6), function() panel:Hide() end)
 end
 
 panel:SetScript("OnHide", function()
@@ -161,6 +233,47 @@ panel:SetScript("OnUpdate", function(self, dt)
             if not panel:IsShown() then return end
         end
     end
+    for i = #tweens, 1, -1 do
+        local tw = tweens[i]
+        local k = math.min(1, (now - tw[1]) / tw[2])
+        if k >= 1 then tremove(tweens, i) end
+        tw[3](k)
+        if not panel:IsShown() then return end
+    end
+    local amb = DnDGame_Ambient
+    if amb and amb.list then
+        local A = amb.def
+        for _, p in ipairs(amb.list) do
+            if A.vy then                                   -- falling or rising, swaying as it goes
+                p.y = p.y + p.vy * dt
+                p.x = p.x + math.sin(now * 0.9 + p.ph) * (A.sway or 0) * dt
+                if p.vy > 0 and p.y > H + 12 then p.y, p.x = -12, math.random(0, W) end
+                if p.vy < 0 and p.y < -12 then p.y, p.x = H + 12, math.random(0, W) end
+            else                                           -- drifting about where it is
+                p.x = p.x + math.sin(now * 0.31 + p.ph) * A.drift * dt
+                p.y = p.y + math.cos(now * 0.23 + p.ph * 1.7) * A.drift * dt
+            end
+            if p.x < -12 then p.x = W + 12 elseif p.x > W + 12 then p.x = -12 end
+            local w = p.size
+            if A.flutter then w = w * math.max(0.15, math.abs(math.cos(now * 2.2 + p.ph))) end
+            At(p.t, p.x, p.y, w, p.size)
+            if A.flicker then p.t:SetAlpha(p.a * (0.5 + 0.5 * math.sin(now * (1.3 + p.ph % 1.5) + p.ph))) end
+        end
+    end
+    local down = IsMouseButtonDown and IsMouseButtonDown("LeftButton")
+    if down and not panel.wasDown and cur and not cur.done and MouseIsOver and MouseIsOver(stage) then
+        local cx, cy = GetCursorPosition()
+        local sc = stage:GetEffectiveScale()
+        local rx, ry = cx / sc - (stage:GetLeft() or 0), (stage:GetTop() or 0) - cy / sc
+        local r = Kit4(fx, 62, "OVERLAY", true)
+        r:SetVertexColor(1, 0.92, 0.75)
+        Tween(0.35, function(k)
+            if k >= 1 then r:Hide() return end
+            At(r, rx, ry, 10 + 34 * EaseOut(k))
+            r:SetAlpha(0.6 * (1 - k))
+        end)
+    end
+    panel.wasDown = down
     for i = #parts, 1, -1 do
         local p = parts[i]
         p.life = p.life + dt
@@ -830,7 +943,8 @@ local GAMES = {
 DnDGameKit = {
     W = W, H = H, G = G, stage = stage, fx = fx, panel = panel, status = status, hint = hint, title = title,
     Tex = Tex, At = At, Cell = Cell, ItemIcon = ItemIcon, Burst = Burst, After = After, Shake = Shake, Sfx = Sfx,
-    Finish = Finish, CursorOnStage = CursorOnStage,
+    Finish = Finish, CursorOnStage = CursorOnStage, Tween = Tween, EaseOut = EaseOut, EaseBack = EaseBack, Turn = Turn,
+    Kit4 = Kit4,
     Cur = function() return cur end,
     OnClear = function(fn) tinsert(clearHooks, fn) end,
 }
@@ -852,6 +966,21 @@ local BACKDROPS = {
     sling = "cliff", smoke = "bark", sneak = "cellar", song = "flagstones", stack = "cliff", stars = "nightsky",
     sticks = "earth", tracks = "snow", tune = "carved", wards = "carved", wire = "ironplate",
 }
+-- each scene's own life, drawn between it and the game: kit4 cell, how many, sizes, and how they move (vy: fall / rise
+-- at a speed in that range, swaying; else drift about), a band of the stage they keep to (top, bottom: 0-1)
+local MOTES = { cell = 58, n = 9, size = { 6, 12 }, drift = 5, add = true, alpha = 0.35, flicker = true }
+local AMBIENT = {
+    snow = { cell = 56, n = 24, size = { 4, 10 }, vy = { 12, 28 }, sway = 16, alpha = 0.8 },
+    forge = { cell = 57, n = 16, size = { 6, 14 }, vy = { -55, -25 }, sway = 14, add = true, alpha = 0.9, flicker = true },
+    underwater = { cell = 35, n = 10, size = { 4, 10 }, vy = { -40, -16 }, sway = 10, alpha = 0.6 },
+    nightsky = { cell = 59, n = 8, size = { 12, 20 }, drift = 10, add = true, alpha = 0.8, flicker = true, band = { 0.6, 0.95 } },
+    cellar = { cell = 58, n = 14, size = { 6, 12 }, drift = 6, add = true, alpha = 0.45, flicker = true },
+    lake = { cell = 7, n = 6, size = { 30, 46 }, drift = 4, add = true, alpha = 0.5, flicker = true },
+    bark = { cell = 63, n = 4, size = { 10, 15 }, vy = { 16, 28 }, sway = 30, alpha = 0.9, flutter = true },
+    earth = { cell = 63, n = 3, size = { 9, 14 }, vy = { 14, 24 }, sway = 30, alpha = 0.8, flutter = true },
+    cliff = { cell = 63, n = 2, size = { 9, 13 }, vy = { 18, 30 }, sway = 40, alpha = 0.8, flutter = true },
+    flagstones = MOTES, carved = MOTES, workbench = MOTES, planks = MOTES, leather = MOTES, hide = MOTES, ironplate = MOTES,
+}
 local function DrawBackdrop(kind)
     local k = SCENE[BACKDROPS[kind] or ""]
     if not k then return end
@@ -859,6 +988,18 @@ local function DrawBackdrop(kind)
     Cell(t, 2, 2, k % 4)
     t:ClearAllPoints()
     t:SetAllPoints(backdrop)
+    local A = AMBIENT[BACKDROPS[kind]]
+    if not A then return end
+    local list = {}
+    local top, bottom = (A.band or { 0, 1 })[1] * H, (A.band or { 0, 1 })[2] * H
+    for i = 1, A.n do
+        local p = { t = Kit4(ambient, A.cell, "ARTWORK", A.add), x = math.random(0, W), y = math.random(top, bottom),
+            size = math.random(A.size[1], A.size[2]), ph = math.random() * 6.283, a = A.alpha or 1 }
+        if A.vy then p.vy = math.random(math.min(A.vy[1], A.vy[2]), math.max(A.vy[1], A.vy[2])) end
+        p.t:SetAlpha(p.a)
+        list[i] = p
+    end
+    DnDGame_Ambient = { def = A, list = list }
 end
 DnDGame_Backdrops = function() return BACKDROPS end      -- (for tools/preview_games.py and the smoke tests)
 

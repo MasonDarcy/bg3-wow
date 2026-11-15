@@ -568,6 +568,16 @@ local function StartStack()
                 return
             end
             tinsert(placed, { x = f.x, t = f.t })
+            do
+                local st, sx, n = f.t, f.x, #placed
+                Burst(6, sx, Y(n) + sh / 2, 0, 70, { size = 8, color = { 0.6, 0.56, 0.5 }, life = 0.5, up = 30 })
+                K.Tween(0.25, function(k)
+                    if placed[n] ~= nil and placed[n].t == st then
+                        local q = math.sin(k * math.pi) * 0.12
+                        At(st, sx, Y(n) + q * 8, sw * 128 / 104 * (1 + q), sw * 128 / 104 * (1 - q))
+                    end
+                end)
+            end
             falling = nil
             Sfx("game_stone", nil)
             if #placed > 4 then view = (#placed - 4) * sh end
@@ -601,6 +611,8 @@ local function StartMaze()
     end
     local key = Kit(stage, 16)
     At(key, gx, gy, 40)
+    local ballShade = Kit4(Layer(3), 54, "ARTWORK")
+    ballShade:SetAlpha(0.7)
     local ball = Kit(Layer(4), 1)
     local bx, by, vx, vy = sx, sy, 0, 0
     local tries = Hard() and 2 or 3
@@ -611,7 +623,7 @@ local function StartMaze()
     Tries(tries)
     Cur().tick = function(dt)
         if Cur().done then return end
-        if wait > 0 then wait = wait - dt At(ball, bx, by, 26) return end
+        if wait > 0 then wait = wait - dt At(ball, bx, by, 26) At(ballShade, bx + 4, by + 7, 30, 14) return end
         local mx, my = Cursor()
         local tx, ty = (mx - W / 2) / 150, (my - H / 2) / 150
         local l = math.sqrt(tx * tx + ty * ty)
@@ -621,6 +633,7 @@ local function StartMaze()
         if bx < x0 + 10 then bx, vx = x0 + 10, -vx * 0.4 elseif bx > x1 - 10 then bx, vx = x1 - 10, -vx * 0.4 end
         if by < y0 + 10 then by, vy = y0 + 10, -vy * 0.4 elseif by > y1 - 10 then by, vy = y1 - 10, -vy * 0.4 end
         At(ball, bx, by, 26)
+        At(ballShade, bx + 4, by + 7, 30, 14)
         for _, h in ipairs(holes) do
             if Dist(bx, by, h.x, h.y) < 14 then
                 tries = tries - 1
@@ -705,13 +718,14 @@ local function StartRats()
                     r.glint:SetVertexColor(1, 0.85, 0.3)
                 end
                 tinsert(rats, r)
+                Burst(5, r.x, r.y + 18, 0, 60, { size = 8, color = { 0.42, 0.3, 0.18 }, life = 0.45 })
             end
         end
         for i = #rats, 1, -1 do
             local r = rats[i]
             local age = now - r.born
             local k = math.min(1, age / 0.15, (life - age) / 0.15)
-            local ry = r.y + (1 - k) * 20
+            local ry = r.y + (1 - K.EaseBack(math.min(1, age / 0.24))) * 24 + (1 - math.min(1, (life - age) / 0.15)) * 20
             At(r.t, r.x, ry, 84)
             r.t:SetAlpha(math.max(0, k))
             if r.glint then
@@ -1032,17 +1046,60 @@ local function StartFloor()
     local sr = math.ceil(rows / 2)
     local trap, open, cells = {}, {}, {}
     local function Key(c, r) return c * 100 + r end
-    local guard = 0
-    while nt > 0 and guard < 500 do
-        guard = guard + 1
-        local c, r = math.random(1, cols), math.random(1, rows)
-        if c > 2 and not trap[Key(c, r)] then trap[Key(c, r)] = true nt = nt - 1 end
-    end
     local function Count(c, r)
         local n = 0
         for dc = -1, 1 do for dr = -1, 1 do if (dc ~= 0 or dr ~= 0) and trap[Key(c + dc, r + dr)] then n = n + 1 end end end
         return n
     end
+    local function FreeRun()                              -- does Reveal1(1, sr)'s flood reach the last column?
+        local seen, q, h = { [Key(1, sr)] = true }, { { 1, sr } }, 1
+        while h <= #q do
+            local c, r = q[h][1], q[h][2]
+            h = h + 1
+            if c == cols then return true end
+            if Count(c, r) == 0 then
+                for dc = -1, 1 do for dr = -1, 1 do
+                    local a, b = c + dc, r + dr
+                    if a >= 1 and a <= cols and b >= 1 and b <= rows and not seen[Key(a, b)] and not trap[Key(a, b)] then
+                        seen[Key(a, b)] = true
+                        q[#q + 1] = { a, b }
+                    end
+                end end
+            end
+        end
+        return false
+    end
+    -- traps scattered anywhere past the first two columns - dealt again until a way through exists (one stone at a
+    -- time, diagonals too, from the first column to the last: random traps can wall the far side off), and until the
+    -- opening reveal doesn't already flood to the far side (nothing would be left to step on, and no step, no win)
+    local function Passable()
+        local seen, q, h = {}, {}, 1
+        for r = 1, rows do q[#q + 1] = { 1, r } seen[Key(1, r)] = true end
+        while h <= #q do
+            local c, r = q[h][1], q[h][2]
+            h = h + 1
+            if c == cols then return true end
+            for dc = -1, 1 do for dr = -1, 1 do
+                local a, b = c + dc, r + dr
+                if a >= 1 and a <= cols and b >= 1 and b <= rows and not seen[Key(a, b)] and not trap[Key(a, b)] then
+                    seen[Key(a, b)] = true
+                    q[#q + 1] = { a, b }
+                end
+            end end
+        end
+        return false
+    end
+    local deals = 0
+    repeat
+        deals = deals + 1
+        trap = {}
+        local left, guard = nt, 0
+        while left > 0 and guard < 500 do
+            guard = guard + 1
+            local c, r = math.random(1, cols), math.random(1, rows)
+            if c > 2 and not trap[Key(c, r)] then trap[Key(c, r)] = true left = left - 1 end
+        end
+    until (Passable() and not FreeRun()) or deals >= 50
     local function Pos(c, r) return ox + (c - 0.5) * cs, oy + (r - 0.5) * cs end
     for c = 1, cols do
         for r = 1, rows do
@@ -1470,6 +1527,9 @@ local function StartSling()
     At(target, tx, ty, 32)
     local wind = Hard() and math.random(-40, 40) or 0
     if wind ~= 0 then Label(W / 2, 30, (wind > 0 and "wind  >>" or "<<  wind"), 14, 0.7, 0.8, 1) end
+    local stoneShade = Kit4(stage, 54, "BORDER")
+    At(stoneShade, ox, ground - 2, 22, 6)
+    stoneShade:SetAlpha(0.6)
     local me = Kit4(stage, 41)
     At(me, ox, oy, 22)
     local aim = {}
@@ -1548,6 +1608,9 @@ local function StartSling()
         At(d, f.x, f.y, 3, 3)
         d:Show()
         At(me, f.x, f.y, 18)
+        local up = math.max(0, ground - f.y)
+        At(stoneShade, f.x, ground - 2, math.max(6, 22 - up * 0.06), 6)
+        stoneShade:SetAlpha(math.max(0.1, 0.6 - up * 0.002))
         if not flying then At(me, ox, oy, 22) end
     end
     hint:SetText("|cffc8b890Aim with the cursor. Hold the button to wind up, let go to throw.|r")

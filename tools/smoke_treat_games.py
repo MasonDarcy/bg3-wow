@@ -150,7 +150,9 @@ def runes_win(L):
 
 def runes_lose(L):
     L.execute("Tick(4.5)")
-    for _ in range(3):
+    for _ in range(8):                  # (until it ends: a long hard sequence can still be replaying when we press)
+        if L.eval("Done()"):
+            break
         L.execute('''
           -- press the rune that is surely wrong twice in a row: the same stone twice isn't in the sequence
           Click(44, 144) Tick(0.2) Click(44, 144) Tick(5)
