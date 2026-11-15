@@ -30,6 +30,11 @@ local Cursor, ItemIcon = K.CursorOnStage, K.ItemIcon
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 local function Cur() return K.Cur() end
 local function Hard() return Cur().level == 1 end
+local function Kit4(k, layer, parent)                     -- a sprite from kit4.tga (8 x 8 cells)
+    local t = K.Tex(parent or K.stage, K.G .. "kit4.tga", layer or "ARTWORK")
+    K.Cell(t, 8, 8, k)
+    return t
+end
 
 K.fx:SetFrameLevel(stage:GetFrameLevel() + 30)       -- particles over the layered pieces below
 
@@ -1133,10 +1138,26 @@ end
 
 -- ================================================================== fish: reel it in
 local function StartFish()
-    local water = Box(W / 2, H / 2, W, H, 0.08, 0.2, 0.32, 1, "BACKGROUND")
-    if water.SetGradientAlpha then water:SetGradientAlpha("VERTICAL", 0.04, 0.12, 0.2, 1, 0.12, 0.28, 0.4, 1) end
-    local float = Tex(stage, G .. "kit.tga", "OVERLAY")
-    Cell(float, 8, 8, 6)
+    -- the pond: pads and a lily, reeds at the margins, the rod in your hands at the bottom
+    for _, p in ipairs({ { 52, 70, 64 }, { 300, 52, 54 }, { 92, 205, 58 }, { 334, 236, 70 } }) do
+        local pad = Kit4(3, "BORDER")
+        At(pad, p[1], p[2], p[3])
+        pad:SetVertexColor(0.9, 0.95, 0.9)
+    end
+    At(Kit4(4, "ARTWORK"), 334, 230, 44)
+    At(Kit4(5, "ARTWORK"), 24, H - 54, 110)
+    At(Kit4(5, "ARTWORK"), W - 84, H - 50, 100)
+    local tipX, tipY = W / 2 + 20, H - 95                  -- the rod's tip, where the line comes from
+    At(Kit4(6, "OVERLAY"), tipX - 46, tipY + 46, 110)
+    local glints = {}
+    for i = 1, 4 do
+        local g = Kit4(7, "BORDER")
+        g:SetBlendMode("ADD")
+        glints[i] = { t = g, x = math.random(40, W - 60), y = math.random(30, H - 120), ph = math.random() * 6 }
+    end
+    local shade = Kit4(2, "BORDER")                        -- the fish, a shadow under the water
+    local ripple = Kit4(1, "ARTWORK")
+    local float = Kit4(0, "OVERLAY")
     local line = {}
     for i = 1, 24 do line[i] = Box(0, 0, 2, 2, 0.85, 0.85, 0.8, 0.8, "ARTWORK") end
     local gx, gtop, gh = W - 26, 40, 220                   -- the tension gauge
@@ -1179,10 +1200,22 @@ local function StartFish()
         slack = tension < lo * 0.5 and slack + dt or 0
         fishX = W / 2 + math.sin(now * 1.3) * 80 * dist
         local fy = 50 + (1 - dist) * 170
-        At(float, fishX, fy + math.sin(now * 6) * 2, 48)
-        for i, b in ipairs(line) do                         -- the line: from the rod tip (bottom middle) to the float
+        local bob = burst > 0 and math.sin(now * 30) * 4 + 4 or math.sin(now * 6) * 2   -- (a run drags the float under)
+        At(float, fishX, fy + bob, 44)
+        local ring = (now * (burst > 0 and 2.5 or 0.8)) % 1
+        At(ripple, fishX, fy + 12, 40 + ring * 50)
+        ripple:SetAlpha((1 - ring) * 0.8)
+        local swim = math.cos(now * 1.3)                    -- the shadow swims under the float, facing the way it goes
+        if swim > 0 then shade:SetTexCoord(3 / 8, 2 / 8, 0, 1 / 8) else shade:SetTexCoord(2 / 8, 3 / 8, 0, 1 / 8) end
+        At(shade, fishX + (swim > 0 and -18 or 18), fy + 22, 70 + (1 - dist) * 20)
+        shade:SetAlpha(0.35 + (1 - dist) * 0.45)
+        for _, g in ipairs(glints) do
+            At(g.t, g.x + math.sin(now * 0.4 + g.ph) * 10, g.y, 40)
+            g.t:SetAlpha(0.25 + 0.25 * math.sin(now * 1.7 + g.ph))
+        end
+        for i, b in ipairs(line) do                         -- the line: from the rod tip to the float
             local k = i / #line
-            At(b, W / 2 + (fishX - W / 2) * k, H - 4 + (fy - (H - 4)) * k + math.sin(k * 3.14) * (1 - tension) * 20, 2, 2)
+            At(b, tipX + (fishX - tipX) * k, tipY + (fy - tipY) * k + math.sin(k * 3.14) * (1 - tension) * 20, 2, 2)
         end
         TopLeftBox(fill, gx - 5, gtop + gh * (1 - math.min(1, tension)), 10, gh * math.min(1, tension))
         if tension >= 1 or slack > 2.2 then
@@ -1288,20 +1321,17 @@ local function StartCipher()
 end
 
 -- ================================================================== tracks: follow the right prints
-local PRINT_FAMILY = { [8] = 1, [9] = 1, [13] = 1, [12] = 2, [15] = 2, [10] = 3, [14] = 3, [11] = 4 }
+local PRINT_FAMILY = { [21] = 1, [22] = 1, [23] = 1, [24] = 2, [25] = 2, [20] = 3, [27] = 3, [26] = 4 }  -- paws, hooves, feet, the bird
 local function StartTracks()
-    local ground = Box(W / 2, H / 2, W, H, 0.52, 0.42, 0.3, 1, "BACKGROUND")
-    if ground.SetGradientAlpha then ground:SetGradientAlpha("VERTICAL", 0.42, 0.33, 0.22, 1, 0.6, 0.5, 0.36, 1) end
-    local kinds = { 8, 9, 10, 11, 12, 13, 14, 15 }
+    local kinds = { 20, 21, 22, 23, 24, 25, 26, 27 }
     local quarry
-    repeat quarry = kinds[math.random(#kinds)] until not Hard() or quarry ~= 11
+    repeat quarry = kinds[math.random(#kinds)] until not Hard() or quarry ~= 26
     local steps = Hard() and 7 or 5
     local choices = Hard() and 4 or 3
     local tries = Hard() and 2 or 3
-    local shown = Tex(stage, G .. "kit.tga", "ARTWORK")      -- the print being followed, top left
-    Cell(shown, 8, 8, quarry)
-    At(shown, 40, 40, 56)
-    Label(40, 78, "follow", 13, 0.25, 0.18, 0.1)
+    Box(40, 44, 70, 78, 0.95, 0.97, 1, 0.35, "BORDER")      -- the print being followed, top left
+    At(Kit4(quarry, "ARTWORK"), 40, 38, 84)
+    Label(40, 86, "follow", 13, 0.2, 0.24, 0.34)
     local step, offered = 1, {}
     local trail = {}
     local function Status() status:SetText("|cff9a8a70step " .. step .. " of " .. steps .. "   tries: " .. Pips(tries) .. "|r") end
@@ -1319,11 +1349,20 @@ local function StartTracks()
         local y = 70 + (steps - step) / steps * 20
         for i, k in ipairs(set) do
             local x = 80 + (i - 0.5) * (W - 110) / choices
-            local t = Tex(stage, G .. "kit.tga", "ARTWORK")
-            Cell(t, 8, 8, k)
-            local size = 50 + math.random(-6, 6)
+            local t = Kit4(k, "ARTWORK")
+            local size = 86 + math.random(-6, 6)
             At(t, x, y + math.random(-12, 12), size)
-            local v = 0.85 + math.random() * 0.3
+            do                                                       -- (a print is never quite square to you)
+                local a, cu, cv, hw = math.random(-25, 25) / 100, (k % 8 + 0.5) / 8, (math.floor(k / 8) + 0.5) / 8, 1 / 16
+                local c, sn = math.cos(a), math.sin(a)
+                local function P(px, py) return cu + (px * c + py * sn) * hw, cv + (-px * sn + py * c) * hw end
+                local ulx, uly = P(-1, -1)
+                local llx, lly = P(-1, 1)
+                local urx, ury = P(1, -1)
+                local lrx, lry = P(1, 1)
+                t:SetTexCoord(ulx, uly, llx, lly, urx, ury, lrx, lry)
+            end
+            local v = 0.85 + math.random() * 0.15
             t:SetVertexColor(v, v, v)
             offered[i] = { t = t, kind = k, x = x, y = y }
         end
@@ -1339,10 +1378,9 @@ local function StartTracks()
             if math.abs(mx - o.x) < 30 and math.abs(my - o.y) < 40 then
                 if o.kind == quarry then
                     Sfx("game_step", "igMainMenuOptionCheckBoxOn")
-                    local t = Tex(stage, G .. "kit.tga", "BORDER")       -- the trail so far, walking down the screen
-                    Cell(t, 8, 8, quarry)
-                    At(t, W / 2 + (step % 2 == 0 and 18 or -18), H - 30 - step * 26, 30)
-                    t:SetAlpha(0.6)
+                    local t = Kit4(quarry, "BORDER")                     -- the trail so far, walking down the screen
+                    At(t, W / 2 + (step % 2 == 0 and 18 or -18), H - 30 - step * 26, 46)
+                    t:SetAlpha(0.75)
                     tinsert(trail, t)
                     step = step + 1
                     if step > steps then

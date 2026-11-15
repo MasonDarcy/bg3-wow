@@ -35,6 +35,11 @@ local function Kit(parent, k, layer)
     Cell(t, 8, 8, k)
     return t
 end
+local function Kit4(parent, k, layer)                     -- a sprite from kit4.tga (8 x 8 cells)
+    local t = Tex(parent or stage, G .. "kit4.tga", layer or "ARTWORK")
+    Cell(t, 8, 8, k)
+    return t
+end
 local function Dist(ax, ay, bx, by) return math.sqrt((ax - bx) ^ 2 + (ay - by) ^ 2) end
 local function Shuffle(t) for i = #t, 2, -1 do local j = math.random(i) t[i], t[j] = t[j], t[i] end return t end
 local function Tries(n) status:SetText("|cff9a8a70tries: " .. Pips(n) .. "|r") end
@@ -627,7 +632,8 @@ end
 -- ================================================================== rats: the one with the ring
 local function StartRats()
     local spots = { { 80, 110 }, { 200, 110 }, { 320, 110 }, { 80, 220 }, { 200, 220 }, { 320, 220 } }
-    for _, s in ipairs(spots) do At(Kit(stage, 2, "BORDER"), s[1], s[2] + 14, 70) end
+    for _, s in ipairs(spots) do At(Kit4(stage, 16, "BORDER"), s[1], s[2] + 16, 96) end
+    for _ = 1, 5 do At(Kit4(stage, 19, "BORDER"), math.random(30, W - 30), math.random(40, H - 40), 70) end   -- (old straw)
     local lives = Hard() and 2 or 3
     local life = Hard() and 0.8 or 1.15
     local every = Hard() and 0.5 or 0.72
@@ -649,7 +655,7 @@ local function StartRats()
         for i, r in ipairs(rats) do
             if Dist(mx, my, r.x, r.y) < 34 then
                 r.t:Hide()
-                if r.glint then r.glint:Hide() end
+                if r.glint then r.glint:Hide() r.band:Hide() end
                 tremove(rats, i)
                 if r.ring then
                     Sfx("game_squeak", nil)
@@ -677,10 +683,11 @@ local function StartRats()
                 sinceRing = sinceRing + 1
                 local ring = sinceRing >= 5 or math.random() < 0.25
                 if ring then sinceRing = 0 end
-                local t = Kit(Layer(4), 3)
-                local r = { spot = i, x = spots[i][1], y = spots[i][2], t = t, born = now, ring = ring }
-                if math.random(2) == 1 then t:SetTexCoord(1 / 8 * 4, 3 / 8, 0, 1 / 8) end    -- (facing left)
-                if ring then
+                local t = Kit4(Layer(4), 17)
+                local r = { spot = i, x = spots[i][1], y = spots[i][2], t = t, born = now, ring = ring, face = 1 }
+                if math.random(2) == 1 then t:SetTexCoord(2 / 8, 1 / 8, 2 / 8, 3 / 8) r.face = -1 end    -- (facing left)
+                if ring then                                -- the ring, in its teeth, catching the light
+                    r.band = Kit4(Layer(5), 18)
                     r.glint = Tex(K.fx, G .. "bits.tga", "OVERLAY")
                     Cell(r.glint, 4, 4, 13)
                     r.glint:SetBlendMode("ADD")
@@ -693,12 +700,18 @@ local function StartRats()
             local r = rats[i]
             local age = now - r.born
             local k = math.min(1, age / 0.15, (life - age) / 0.15)
-            At(r.t, r.x, r.y + (1 - k) * 20, 74)
+            local ry = r.y + (1 - k) * 20
+            At(r.t, r.x, ry, 84)
             r.t:SetAlpha(math.max(0, k))
-            if r.glint then At(r.glint, r.x + 14, r.y - 4, 22 + 6 * math.sin(now * 12)) end
+            if r.glint then
+                local bx = r.x + r.face * 36
+                At(r.band, bx, ry + 6, 24)
+                r.band:SetAlpha(math.max(0, k))
+                At(r.glint, bx + 4, ry, 22 + 6 * math.sin(now * 12))
+            end
             if age >= life then
                 r.t:Hide()
-                if r.glint then r.glint:Hide() end
+                if r.glint then r.glint:Hide() r.band:Hide() end
                 tremove(rats, i)
                 if r.ring then Lost("It slipped away with the ring - for good, this time.") if Cur().done then return end end
             end
@@ -824,8 +837,16 @@ end
 
 -- ================================================================== climb: the right hold
 local function StartClimb()
-    local face = Box(W / 2, H / 2, W, H, 0.4, 0.37, 0.33, 1, "BACKGROUND")
-    if face.SetGradientAlpha then face:SetGradientAlpha("VERTICAL", 0.3, 0.27, 0.24, 1, 0.5, 0.46, 0.42, 1) end
+    for y = 32, H - 20, 56 do At(Kit4(stage, 13, "BORDER"), 22, y, 60) end           -- a fixed rope down the left
+    At(Kit4(stage, 12, "BORDER"), 32, 10, 40)
+    for _, p in ipairs({ { 120, 210 }, { 300, 160 }, { 210, 270 } }) do                -- old pitons left in the rock
+        local t = Kit4(stage, 12, "BORDER")
+        At(t, p[1], p[2], 34)
+        t:SetAlpha(0.8)
+    end
+    local puff = Kit4(K.fx, 14, "OVERLAY")                  -- chalk shaken off as you grab
+    puff:Hide()
+    local puffAt, puffX, puffY = -9, 0, 0
     local need = Hard() and 10 or 7
     local choices = Hard() and 4 or 3
     local flash = Hard() and 0.5 or 0.75
@@ -833,19 +854,17 @@ local function StartClimb()
     local tries = Hard() and 2 or 3
     local gaugeBack = Box(W - 24, H / 2, 14, 200, 0.05, 0.05, 0.05, 1, "ARTWORK")
     local gauge = Box(W - 24, H / 2, 10, 196, 0.9, 0.7, 0.3, 1, "OVERLAY")
-    local me = Tex(Layer(4), G .. "bits.tga", "OVERLAY")
-    Cell(me, 4, 4, 13)
-    me:SetBlendMode("ADD")
+    local me = Kit4(Layer(4), 11, "OVERLAY")                -- your hand, chalked, on the last hold
     local holds, target, shownAt = {}, 1, 0
     local step, grip, mx0, my0 = 0, 1, W / 2, 250
     local function Offer()
         for _, h in ipairs(holds) do h.t:Hide() if h.glow then h.glow:Hide() end end
         holds = {}
         for i = 1, choices do
-            local t = Kit(stage, 8)
+            local t = Kit4(stage, 8 + math.random(0, 2))
             local x = 60 + (i - 0.5) * (W - 120) / choices + math.random(-14, 14)
             local y = 90 + math.random(-20, 20)
-            At(t, x, y, 44)
+            At(t, x, y, 76)
             holds[i] = { t = t, x = x, y = y }
         end
         target = math.random(1, choices)
@@ -871,6 +890,7 @@ local function StartClimb()
                     step = step + 1
                     grip = math.min(1, grip + 0.35)
                     mx0, my0 = h.x, h.y
+                    puffAt, puffX, puffY = GetTime(), h.x, h.y
                     Sfx("game_step", nil)
                     Status()
                     if step >= need then
@@ -893,7 +913,15 @@ local function StartClimb()
         if holds[target] and holds[target].glow and now - shownAt > flash then holds[target].glow:Hide() end
         grip = grip - drain * dt
         my0 = my0 + (250 - my0) * math.min(1, dt * 3)               -- (you climb: the hold slides down beneath you)
-        At(me, mx0, my0, 30)
+        At(me, mx0, my0 + 8, 64)
+        local pa = now - puffAt
+        if pa < 0.6 then
+            puff:Show()
+            At(puff, puffX, puffY - pa * 30, 40 + pa * 80)
+            puff:SetAlpha(1 - pa / 0.6)
+        else
+            puff:Hide()
+        end
         TopLeftBox(gauge, W - 29, H / 2 - 98 + 196 * (1 - math.max(0, grip)), 10, 196 * math.max(0, grip))
         if grip <= 0 then
             tries = tries - 1

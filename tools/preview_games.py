@@ -413,6 +413,8 @@ def render(objs, box, scale=1.0):
             src = Image.new("RGBA", (max(1, int(w)), max(1, int(h))), tuple(int(v * 255) for v in c[:3]) + (int(c[3] * 255),))
         else:
             im = load_image(o.file) if o.file else None
+            if im is None and o.file and "white8x8" in str(o.file).lower():
+                im = Image.new("RGBA", (8, 8), (255, 255, 255, 255))   # WoW's plain white, tinted by the vertex colour
             if im is None:
                 if o.file and "Icons" in str(o.file):
                     src = Image.new("RGBA", (max(1, int(w)), max(1, int(h))), (190, 160, 70, 255))
