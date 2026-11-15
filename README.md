@@ -65,7 +65,10 @@ plays (on the talker's panel too) (`sWatch`, `WatchScan` in `DndDialogue.cpp`, `
 until that talk ends, walking 30 m off closes it, a fight pulls in everyone in join range and ends
 their talks. A villager's chat isn't watched by whoever is near: players within 20 m are offered a "Listen in" button
 (`OfferListen` / `ListenIn` in `DndDialogue.cpp`, `DL` / `DLX`; the button is `addon/DnD/DnDListen.lua`) that watches it the
-same way - no right-click on the villager, which would start a talk of your own. Closing a villager's chat on its last line (Escape, walking off) ends it as that
+same way - no right-click on the villager, which would start a talk of your own. A game at a tavern table is offered the same way
+("Watch the game": `UpdateTavern` / `TavernWatch` in `DndTavern.cpp`, `DLG` / `DLGX`, then `GV` and the table's own `GO` / `GS`, read-only in
+`DnDTavern.lua`); a find's minigame stays the player's own, but players within 30 m are told who's at it and how it went
+(`TellNearby` in `DndTreats.cpp`). Closing a villager's chat on its last line (Escape, walking off) ends it as that
 line would: a failed check stays failed (`SettleTownTalk`). Talker groups that would stand friendly are neutral with a talk cursor between fights (`TalkerAtRest`), so
 any player can attack them: a right-click talks, an attack starts the fight (mid-conversation too). Party tuning:
 every encounter is written for one and tuned for a fixed party, `Dnd.PartySize` in worldserver.conf (`make_configs.py`;

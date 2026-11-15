@@ -4,7 +4,7 @@
 -- on the villager, which would start a talk of your own.
 local function Send(msg) SendAddonMessage("DNDC", msg, "WHISPER", UnitName("player")) end
 
-local offers = {}                -- talker -> villager, newest last in order
+local offers = {}                -- "talk:<talker>" / "game:<player>" -> { kind, who, with }, newest last in order
 local order = {}
 
 local B = DnD_GoldButton and DnD_GoldButton(UIParent, "Listen in", 300, 38, function() end)
@@ -21,40 +21,47 @@ local function Newest()
 end
 
 local function Render()
-    local who = Newest()
-    if not who then B:Hide() return end
-    local label = "Listen in: " .. who .. " and " .. offers[who]
+    local key = Newest()
+    if not key then B:Hide() return end
+    local o = offers[key]
+    local label = o.kind == "game" and ("Watch the game: " .. o.who .. " at " .. o.with .. "'s table")
+        or ("Listen in: " .. o.who .. " and " .. o.with)
     if B.SetText then B:SetText(label) end
-    if B.label and B.label.SetText then B.label:SetText(label) end
-    B.talker = who
+    B.offer = o
+    B.talker = o.who
     B:Show()
 end
 
 B:SetScript("OnClick", function(self)
-    if self.talker then
-        Send("listen^" .. self.talker)
+    local o = self.offer
+    if o then
+        Send((o.kind == "game" and "tavwatch^" or "listen^") .. o.who)
         PlaySound("igMainMenuOptionCheckBoxOn")
     end
 end)
 B:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-    GameTooltip:AddLine("Listen in")
-    GameTooltip:AddLine("Watch " .. (self.talker or "them") .. "'s conversation on your own panel. You can't choose for them;"
-        .. " Escape stops listening.", 1, 1, 1, true)
+    local game = self.offer and self.offer.kind == "game"
+    GameTooltip:AddLine(game and "Watch the game" or "Listen in")
+    GameTooltip:AddLine(game and ("Watch " .. (self.talker or "them") .. " play at the table, on your own panel. You can't play"
+        .. " for them; close the panel to stop watching.") or ("Watch " .. (self.talker or "them") .. "'s conversation on your"
+        .. " own panel. You can't choose for them; Escape stops listening."), 1, 1, 1, true)
     GameTooltip:Show()
 end)
 B:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
--- DL / DLX from the server (DnD.lua routes them here)
+-- DL / DLX (a villager chat) and DLG / DLGX (a game at a table) from the server (DnD.lua routes them here)
 function DnD_Listen(msg)
-    local k, talker, villager = strsplit("^", msg)
-    if not talker or talker == "" then return end
-    if k == "DL" then
-        offers[talker] = villager or "someone"
-        for i = #order, 1, -1 do if order[i] == talker then table.remove(order, i) end end
-        table.insert(order, talker)
+    local k, who, with = strsplit("^", msg)
+    if not who or who == "" then return end
+    local kind = (k == "DLG" or k == "DLGX") and "game" or "talk"
+    local key = kind .. ":" .. who
+    if k == "DL" or k == "DLG" then
+        offers[key] = { kind = kind, who = who, with = with or "someone" }
+        for i = #order, 1, -1 do if order[i] == key then table.remove(order, i) end end
+        table.insert(order, key)
     else
-        offers[talker] = nil
+        offers[key] = nil
     end
     Render()
 end

@@ -67,7 +67,7 @@ big:SetPoint("CENTER", 0, 8)
 local close = CreateFrame("Button", nil, P, "UIPanelCloseButton")
 close:SetPoint("TOPRIGHT", -inset + 10, -inset + 10)
 close:SetFrameLevel(P:GetFrameLevel() + 30)
-close:SetScript("OnClick", function() Send("tav^leave") P:Hide() end)
+close:SetScript("OnClick", function() Send(S.watch and "tav^unwatch" or "tav^leave") S.watch = nil P:Hide() end)
 
 local S = { bet = 100, sel = {} }                                   -- the table's state as the server last sent it
 local stage = CreateFrame("Frame", nil, P)                -- everything game-specific lives here
@@ -104,6 +104,7 @@ for i, c in ipairs(BETS) do
     betBtn[i] = Track(Button(Gp(c), 78, function() S.bet = c Sfx("tav_bet") S.render() end))
 end
 local leave = Track(Button("Leave", 96, function() Send("tav^leave") P:Hide() end))
+local stopB = Track(Button("Stop watching", 150, function() Send("tav^unwatch") S.watch = nil P:Hide() end))
 local homeB = Track(Button("Make this inn your home", 230, function() Send("tav^home") end))   -- an innkeeper's table
 local again = Track(Button("Again", 110, function() Sfx("tav_bet") Send("tav^play^" .. S.game .. "^" .. S.bet) end))
 local backB = Track(Button("Other games", 130, function() S.view = "menu" S.render() end))
@@ -235,7 +236,7 @@ end
 
 -- clicking your dice (to pick which to reroll) happens on the panel itself
 P:SetScript("OnMouseUp", function()
-    if S.view ~= "dice" or S.phase ~= "yours" or S.rerolled then return end
+    if S.watch or S.view ~= "dice" or S.phase ~= "yours" or S.rerolled then return end
     local x, y = GetCursorPosition()
     local s = P:GetEffectiveScale()
     x, y = x / s - (P:GetLeft() + PW / 2), (P:GetTop() - y / s)
@@ -413,7 +414,18 @@ local function RenderMenu()
     note:SetText("|cffc8b890Pick a game. Point at it to hear the rules.|r")
 end
 
+local RenderTable                    -- (the table as the player sees it; S.render adds the watcher's read-only view)
+
 function S.render()
+    RenderTable()
+    if not S.watch then return end
+    -- watching someone else play: nothing to press but "Stop watching"
+    for _, b in ipairs(all) do b:Hide() end
+    Row({ stopB }, inset + 6)
+    sub:SetText("|cffc8b890Watching " .. S.watch .. " play|r")
+end
+
+RenderTable = function()
     ClearStage()
     if S.view == "menu" then return RenderMenu() end
     title:SetText(GAME_INFO[S.game][1])
@@ -430,7 +442,8 @@ end
 
 function DnD_Tavern(msg)
     local f = { strsplit("^", msg) }
-    if f[1] == "GX" then P:Hide() return end
+    if f[1] == "GX" then S.watch = nil P:Hide() return end
+    if f[1] == "GV" then S.watch = f[2] or "someone" return end   -- watching their table: the GO / GS that follow are theirs
     if f[1] == "GO" then
         S.name, S.games, S.purse, S.money, S.inn = f[2], f[3] or "", tonumber(f[4]) or 0, tonumber(f[5]) or 0, f[6] == "1"
         S.view = "menu"

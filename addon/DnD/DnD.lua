@@ -3631,7 +3631,7 @@ end)
 
 local function OnTalkMessage(msg)
     -- "Listen in" offers for a nearby player's villager chat (DnDListen.lua): not part of any panel, never held
-    if msg:sub(1, 3) == "DL^" or msg:sub(1, 4) == "DLX^" then
+    if msg:sub(1, 3) == "DL^" or msg:sub(1, 4) == "DLX^" or msg:sub(1, 4) == "DLG^" or msg:sub(1, 5) == "DLGX^" then
         if DnD_Listen then DnD_Listen(msg) end
         return
     end
@@ -3948,7 +3948,7 @@ local function OnMessage(msg)
         PlayDice(skill or "", tonumber(d20) or 0, tonumber(bonus) or 0, tonumber(dc) or 0, ok == "1")
         DnD_LastTreatDice = GetTime()                -- a minigame that follows waits for the die to land
         return
-    elseif msg:sub(1, 3) == "GO^" or msg:sub(1, 3) == "GS^" or msg == "GX" then
+    elseif msg:sub(1, 3) == "GO^" or msg:sub(1, 3) == "GS^" or msg:sub(1, 3) == "GV^" or msg == "GX" then
         if DnD_Tavern then DnD_Tavern(msg) end          -- the tavern table (DnDTavern.lua)
         return
     elseif msg:sub(1, 3) == "TG^" then
