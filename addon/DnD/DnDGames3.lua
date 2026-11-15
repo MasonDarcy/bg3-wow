@@ -40,6 +40,16 @@ local function Kit4(parent, k, layer)                     -- a sprite from kit4.
     Cell(t, 8, 8, k)
     return t
 end
+local function Kit4Turn(t, k, a)
+    local cu, cv, hw = (k % 8 + 0.5) / 8, (math.floor(k / 8) + 0.5) / 8, 0.7 / 16           -- (the circle inside the cell: no corner reaches a neighbour)
+    local c, sn = math.cos(a), math.sin(a)
+    local function P(px, py) return cu + (px * c + py * sn) * hw, cv + (-px * sn + py * c) * hw end
+    local ulx, uly = P(-1, -1)
+    local llx, lly = P(-1, 1)
+    local urx, ury = P(1, -1)
+    local lrx, lry = P(1, 1)
+    t:SetTexCoord(ulx, uly, llx, lly, urx, ury, lrx, lry)
+end
 local function Dist(ax, ay, bx, by) return math.sqrt((ax - bx) ^ 2 + (ay - by) ^ 2) end
 local function Shuffle(t) for i = #t, 2, -1 do local j = math.random(i) t[i], t[j] = t[j], t[i] end return t end
 local function Tries(n) status:SetText("|cff9a8a70tries: " .. Pips(n) .. "|r") end
@@ -244,12 +254,13 @@ local function StartKnots()
         for i, n in ipairs(nodes) do n.p = slots[i] end
         if Crossings() >= 3 then break end
     end
-    local DOTS = 18
+    local DOTS = 24
     for _, e in ipairs(edges) do
         e.dots = {}
-        for k = 1, DOTS do e.dots[k] = Box(0, 0, 4, 4, 0.8, 0.7, 0.5, 1, "ARTWORK") end
+        for k = 1, DOTS do e.dots[k] = Kit4(stage, 33, "ARTWORK") end
     end
-    for _, n in ipairs(nodes) do n.t = Kit(Layer(3), 15, "OVERLAY") end
+    for _, n in ipairs(nodes) do n.t = Kit4(Layer(3), 32, "OVERLAY") end
+    local drag
     local function Draw()
         local bad = {}
         for i = 1, #edges do
@@ -263,13 +274,12 @@ local function StartKnots()
             local a, b = nodes[e[1]].p, nodes[e[2]].p
             for k, t in ipairs(e.dots) do
                 local f = (k - 0.5) / DOTS
-                At(t, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f, 4, 4)
-                if bad[i] then t:SetVertexColor(0.9, 0.3, 0.2) else t:SetVertexColor(0.9, 0.8, 0.5) end
+                At(t, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f, 11)
+                if bad[i] then t:SetVertexColor(1, 0.4, 0.3) else t:SetVertexColor(1, 1, 1) end
             end
         end
-        for _, n in ipairs(nodes) do At(n.t, n.p[1], n.p[2], 30) end
+        for _, n in ipairs(nodes) do At(n.t, n.p[1], n.p[2], n == drag and 40 or 34) end
     end
-    local drag
     DnDGame_State = { nodes = nodes, edges = edges, Crossings = Crossings }
     Draw()
     stage:SetScript("OnMouseDown", function()
@@ -281,6 +291,7 @@ local function StartKnots()
         if not drag then return end
         drag = nil
         Sfx("game_stone", nil)
+        Draw()
         if Crossings() == 0 then
             status:SetText("|cff80ff80The last knot falls loose.|r")
             Sfx("game_secret", "igQuestListComplete")
@@ -493,7 +504,7 @@ local function StartStack()
     local omega = Hard() and 3.1 or 2.1
     local sw, sh = 76, 26
     local ground = 284
-    Box(W / 2, ground + 8, 140, 16, 0.35, 0.28, 0.2, 1, "BORDER")
+    At(Kit4(stage, 43, "BORDER"), W / 2, ground + 6, 170)
     local placed = {}
     local swing = Kit(Layer(5), 5)
     local rope = Box(W / 2, 20, 2, 40, 0.6, 0.5, 0.4, 1, "BORDER")
@@ -571,7 +582,7 @@ end
 -- ================================================================== maze: tilt the tray
 local function StartMaze()
     local x0, y0, x1, y1 = 16, 24, W - 16, H - 10
-    local tray = Box((x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0, 0.42, 0.3, 0.18, 1, "BACKGROUND")
+    At(Kit4(stage, 44, "BACKGROUND"), (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0 + 28, y1 - y0 + 20)
     local sx, sy = 46, (y0 + y1) / 2
     local gx, gy = W - 46, math.random(60, H - 50)
     local holes = {}
@@ -583,8 +594,8 @@ local function StartMaze()
         local ok = Dist(hx, hy, sx, sy) > 60 and Dist(hx, hy, gx, gy) > 50
         for _, h in ipairs(holes) do if Dist(hx, hy, h.x, h.y) < 70 then ok = false end end   -- (room to pass between)
         if ok then
-            local t = Kit(stage, 2, "BORDER")
-            At(t, hx, hy, 46)
+            local t = Kit4(stage, 45, "BORDER")
+            At(t, hx, hy, 44)
             tinsert(holes, { x = hx, y = hy })
         end
     end
@@ -762,21 +773,21 @@ end
 
 -- ================================================================== dive: down and back on one breath
 local function StartDive()
-    local water = Box(W / 2, H / 2 + 20, W, H - 40, 0.1, 0.25, 0.4, 1, "BACKGROUND")
-    if water.SetGradientAlpha then water:SetGradientAlpha("VERTICAL", 0.02, 0.08, 0.16, 1, 0.12, 0.3, 0.45, 1) end
-    Box(W / 2, H - 8, W, 16, 0.6, 0.52, 0.35, 1, "BORDER")
+    for _, w in ipairs({ { 30, 96 }, { 120, 70 }, { 250, 84 }, { 372, 100 } }) do At(Kit4(stage, 37, "BORDER"), w[1], H - 60, w[2]) end
+    At(Kit4(stage, 38, "BORDER"), 70, H - 40, 80)
+    At(Kit4(stage, 38, "BORDER"), 320, H - 36, 70)
+    for k = 0, 3 do At(Kit4(stage, 39, "BORDER"), 50 + k * 100, H - 24, 101, 80) end     -- the sandy bottom
     local surface = 42
     local fx, fy = math.random(70, W - 70), H - 26
     local find = Tex(stage, ItemIcon(Cur().item), "ARTWORK")
     At(find, fx, fy, 30)
-    local me = Tex(Layer(4), G .. "bits.tga", "OVERLAY")
-    Cell(me, 4, 4, 13)
-    me:SetBlendMode("ADD")
+    local me = Kit4(Layer(4), 34, "OVERLAY")
+    local facing = 1
+    local bubbles, nextBubble = {}, 0
+    for k = 1, 8 do bubbles[k] = { t = Kit4(Layer(4), 35, "ARTWORK") } bubbles[k].t:Hide() end
     local jellies = {}
     for i = 1, (Hard() and 5 or 3) do
-        local t = Tex(stage, G .. "bits.tga", "ARTWORK")
-        Cell(t, 4, 4, 14)
-        t:SetVertexColor(0.9, 0.4, 0.9)
+        local t = Kit4(stage, 36, "ARTWORK")
         tinsert(jellies, { t = t, x = math.random(30, W - 30), y = 90 + (i - 1) * (150 / (Hard() and 5 or 3)) + math.random(0, 20),
             v = (math.random(2) == 1 and 1 or -1) * math.random(30, 60), cool = 0 })
     end
@@ -797,12 +808,33 @@ local function StartDive()
         x = x + math.max(-80 * dt, math.min(80 * dt, mx - x))
         y = math.max(surface, math.min(H - 24, y + (down and 95 or -75) * dt))
         if y > surface + 4 then breath = breath - drain * dt else breath = math.min(1, breath + 0.6 * dt) end
-        At(me, x, y, 26)
+        if mx - x > 3 then facing = 1 elseif mx - x < -3 then facing = -1 end
+        if facing > 0 then me:SetTexCoord(2 / 8, 3 / 8, 4 / 8, 5 / 8) else me:SetTexCoord(3 / 8, 2 / 8, 4 / 8, 5 / 8) end
+        local tilt = down and 5 or -4                       -- (head down going down)
+        At(me, x, y + tilt, 62)
+        if y > surface + 6 and now >= nextBubble then        -- breath, escaping
+            nextBubble = now + 0.25 + math.random() * 0.35
+            for _, b in ipairs(bubbles) do
+                if not b.t:IsShown() then
+                    b.x, b.y, b.s = x + facing * 12, y - 8, math.random(6, 11)
+                    b.t:Show()
+                    break
+                end
+            end
+        end
+        for _, b in ipairs(bubbles) do
+            if b.t:IsShown() then
+                b.y = b.y - 45 * dt
+                b.x = b.x + math.sin(now * 5 + b.s) * 12 * dt
+                At(b.t, b.x, b.y, b.s)
+                if b.y < surface - 6 then b.t:Hide() end
+            end
+        end
         for _, j in ipairs(jellies) do
             j.x = j.x + j.v * dt
             if j.x < 20 or j.x > W - 20 then j.v = -j.v end
             local jy = j.y + math.sin(now * 2 + j.x * 0.02) * 8
-            At(j.t, j.x, jy, 34)
+            At(j.t, j.x, jy, 52 + math.sin(now * 3 + j.x * 0.05) * 3)
             j.cool = math.max(0, j.cool - dt)
             if j.cool == 0 and Dist(x, y, j.x, jy) < 20 then
                 j.cool = 1
@@ -941,6 +973,8 @@ local function StartSmoke()
     local hx, hy = W / 2, H / 2 + 10
     local hive = Kit(stage, 18)
     At(hive, hx, hy, 100)
+    At(Kit4(stage, 46, "BORDER"), 46, H - 42, 96)
+    At(Kit4(stage, 46, "BORDER"), W - 50, H - 38, 84)
     local bees = {}
     local nb = Hard() and 8 or 6
     for i = 1, nb do
@@ -1336,7 +1370,7 @@ end
 
 -- ================================================================== sneak: out of the lantern's light
 local function StartSneak()
-    Box(W / 2, H / 2, W, H, 0.12, 0.1, 0.09, 1, "BACKGROUND")
+    for _, b in ipairs({ { 22, 22 }, { 46, 18 }, { W - 22, H - 22 }, { 20, H - 24 } }) do At(Kit4(stage, 49, "BORDER"), b[1], b[2], 38) end
     local sx, sy = 30, H / 2
     local gx, gy = W - 30, math.random(50, H - 50)
     local chest = Kit(stage, 20)
@@ -1349,8 +1383,8 @@ local function StartSneak()
     local clock = 0
     local function Facing(g, at) return g.base + g.amp * math.sin(g.w * (clock + (at or 0)) + g.ph) end
     for _, g in ipairs(guards) do
-        g.t = Kit(Layer(3), 19)
-        At(g.t, g.x, g.y, 40)
+        g.t = Kit4(Layer(3), 47)
+        At(g.t, g.x, g.y, 58)
         g.rays = {}
         for ray = 1, 5 do
             for k = 1, 8 do
@@ -1363,9 +1397,8 @@ local function StartSneak()
             end
         end
     end
-    local me = Tex(Layer(4), G .. "bits.tga", "OVERLAY")
-    Cell(me, 4, 4, 13)
-    me:SetVertexColor(0.6, 0.9, 0.6)
+    local me = Kit4(Layer(4), 48, "OVERLAY")
+    local heading = 0
     local x, y, down, grace = sx, sy, false, 0.8
     local tries = Hard() and 2 or 3
     local speed = 70
@@ -1392,6 +1425,7 @@ local function StartSneak()
         clock = clock + dt
         for _, g in ipairs(guards) do
             local facing = Facing(g)
+            Kit4Turn(g.t, 47, facing)
             for _, r in ipairs(g.rays) do
                 local a = facing + (r.ray - 3) / 2 * half
                 local d = r.k / 8 * range
@@ -1404,9 +1438,11 @@ local function StartSneak()
             if d > 1 then
                 local s = math.min(d, speed * dt)
                 x, y = x + (mx - x) / d * s, y + (my - y) / d * s
+                heading = math.atan2(my - y, mx - x)
             end
         end
-        At(me, x, y, 22)
+        Kit4Turn(me, 48, heading)
+        At(me, x, y, 34)
         grace = math.max(0, grace - dt)
         if grace == 0 and Lit(x, y) then
             tries = tries - 1
@@ -1425,16 +1461,17 @@ end
 -- ================================================================== sling: knock it down
 local function StartSling()
     local ground = 276
-    Box(W / 2, ground + 10, W, 20, 0.35, 0.3, 0.2, 1, "BORDER")
+    for k = 0, 3 do At(Kit4(stage, 42, "BORDER"), 50 + k * 100, ground + 3, 101, 60) end
     local ox, oy = 40, ground - 16
     local tx, ty = math.random(250, 360), math.random(60, 160)
-    Box(tx, ty / 2, 2, ty, 0.7, 0.6, 0.4, 1, "BORDER")
+    At(Kit4(stage, 40, "BORDER"), tx + 8, 50, 150)
+    Box(tx, (ty + 30) / 2, 2, ty - 30, 0.7, 0.6, 0.4, 1, "BORDER")
     local target = Tex(stage, ItemIcon(Cur().item), "ARTWORK")
     At(target, tx, ty, 32)
     local wind = Hard() and math.random(-40, 40) or 0
     if wind ~= 0 then Label(W / 2, 30, (wind > 0 and "wind  >>" or "<<  wind"), 14, 0.7, 0.8, 1) end
-    local me = Kit(stage, 10)
-    At(me, ox, oy, 24)
+    local me = Kit4(stage, 41)
+    At(me, ox, oy, 22)
     local aim = {}
     for k = 1, 6 do aim[k] = Box(0, 0, 4, 4, 1, 1, 1, 0.6, "OVERLAY") end
     local trail = {}
@@ -1511,14 +1548,15 @@ local function StartSling()
         At(d, f.x, f.y, 3, 3)
         d:Show()
         At(me, f.x, f.y, 18)
-        if not flying then At(me, ox, oy, 24) end
+        if not flying then At(me, ox, oy, 22) end
     end
     hint:SetText("|cffc8b890Aim with the cursor. Hold the button to wind up, let go to throw.|r")
 end
 
 -- ================================================================== stars: find the constellation
 local function StartStars()
-    Box(W / 2, H / 2, W, H, 0.02, 0.03, 0.09, 1, "BACKGROUND")
+    for i = 0, 3 do At(Kit4(stage, 51, "ARTWORK"), 50 + i * 100, H - 22, 101, 50) end
+    At(Kit4(stage, 50, "BORDER"), 42, H - 86, 70)
     local k = Hard() and 5 or 4
     local tries = Hard() and 2 or 3
     -- the figure: k points in a 90 x 70 box
@@ -1530,28 +1568,28 @@ local function StartStars()
         for i = 1, k do for j = i + 1, k do if Dist(fig[i][1], fig[i][2], fig[j][1], fig[j][2]) < 22 then ok = false end end end
     until ok
     -- the chart, top left, the same size as in the sky, with its lines
-    Box(55, 46, 106, 86, 0.1, 0.09, 0.07, 1, "BORDER")
+    At(Kit4(stage, 52, "BORDER"), 55, 46, 122, 112)
     local chart = {}
     for i, p in ipairs(fig) do
         local t = Tex(stage, G .. "bits.tga", "OVERLAY")
         Cell(t, 4, 4, 13)
-        t:SetBlendMode("ADD")
-        t:SetVertexColor(1, 0.85, 0.5)
-        At(t, 10 + p[1], 10 + p[2] * 0.95, 14)
+        t:SetVertexColor(0.3, 0.16, 0.06)                   -- (inked on the parchment)
+        At(t, 10 + p[1], 10 + p[2] * 0.95, 16)
         chart[i] = t
         if i > 1 then
             local a = fig[i - 1]
             for s = 1, 6 do
                 local f = s / 7
-                Box(10 + a[1] + (p[1] - a[1]) * f, 10 + (a[2] + (p[2] - a[2]) * f) * 0.95, 2, 2, 0.8, 0.6, 0.3, 0.8, "ARTWORK")
+                Box(10 + a[1] + (p[1] - a[1]) * f, 10 + (a[2] + (p[2] - a[2]) * f) * 0.95, 2, 2, 0.4, 0.26, 0.12, 0.8, "ARTWORK")
             end
         end
     end
     -- the sky: the figure somewhere (same size), and field stars
-    local fx, fy = math.random(130, W - 110), math.random(30, H - 90)
+    local fx, fy = math.random(130, W - 110), math.random(30, H - 130)   -- (clear of the trees)
     local stars = {}
     local function Free(x, y)
         if x < 112 and y < 90 then return false end
+        if x < 84 and y > H - 125 then return false end     -- (the moon)
         for _, s in ipairs(stars) do if Dist(x, y, s.x, s.y) < 16 then return false end end
         return true
     end
@@ -1559,7 +1597,7 @@ local function StartStars()
     local guard = 0
     while #stars < (Hard() and 38 or 28) and guard < 1000 do
         guard = guard + 1
-        local x, y = math.random(10, W - 10), math.random(10, H - 10)
+        local x, y = math.random(10, W - 10), math.random(10, H - 48)
         if Free(x, y) then tinsert(stars, { x = x, y = y }) end
     end
     for _, s in ipairs(stars) do
@@ -1586,7 +1624,7 @@ local function StartStars()
             best.got = true
             best.t:SetVertexColor(1, 0.85, 0.4)
             At(best.t, best.x, best.y, 22)
-            chart[best.part]:SetVertexColor(0.5, 1, 0.5)
+            chart[best.part]:SetVertexColor(0.1, 0.55, 0.1)
             found = found + 1
             Sfx("game_pin", nil)
             if found == k then Win("There it is, plain as day once you see it.", fx + 45, fy + 35) end

@@ -422,11 +422,14 @@ def render(objs, box, scale=1.0):
                     continue
             else:
                 cc = list(o.coords or [0, 1, 0, 1])
-                if len(cc) == 8:                       # rotated coords: their bounding box
-                    us, vs = cc[0::2], cc[1::2]
-                    cc = [min(us), max(us), min(vs), max(vs)]
-                ul, ur, vt, vb = (cc + [0, 1, 0, 1])[:4]
                 iw, ih = im.size
+                if len(cc) == 8:                       # rotated coords: the corners UL, LL, UR, LR of a quad in the sheet
+                    ulx, uly, llx, lly, urx, ury, lrx, lry = cc
+                    quad = [ulx * iw, uly * ih, llx * iw, lly * ih, lrx * iw, lry * ih, urx * iw, ury * ih]
+                    src = im.transform((max(1, int(round(w))), max(1, int(round(h)))), Image.QUAD, quad, Image.BILINEAR)
+                    cc = None
+            if im is not None and cc is not None:
+                ul, ur, vt, vb = (cc + [0, 1, 0, 1])[:4]
                 crop = im.crop((int(min(ul, ur) * iw), int(min(vt, vb) * ih),
                                 max(int(min(ul, ur) * iw) + 1, int(max(ul, ur) * iw)),
                                 max(int(min(vt, vb) * ih) + 1, int(max(vt, vb) * ih))))
