@@ -307,6 +307,12 @@ def build_spells():
     make(200011, 5277, "Flee", "Free", "Leave the fight. Only on your turn, with no enemy within 20 m of you. Alone, the "
          "fight ends and they go home; in a party, the others fight on without you.", selfd, R_SELF, icon=s.get(781, 133))
     # an NPC bow shot for its arrow missile; no ranged-slot flag, so no ammo is needed
+    # Throw: the main-hand weapon, if it's one made to be thrown (DndSpells.cpp ThrowableWeapon); it flies as a knife
+    # (Dagger Throw's visual - a missile model of its own, unlike the stock Throw that draws a thrown-slot weapon)
+    make(200012, 8995, "Throw", "Action", "Throw the weapon in your main hand - a dagger, handaxe, spear, light hammer or "
+         "javelin:\nd20 + the weapon's ability + proficiency against the target's Armour Class. Range 18 m.\nDisadvantage "
+         "with an enemy next to you. It comes back to hand.", hit, R_20, icon=s.get(2764, 133), visual=14261,
+         attr_clear=0x2 | 0x80000)
     make(200008, 8995, "Ranged Attack", "Action", "Shoot or throw the weapon in your ranged slot (bow, crossbow, gun or "
          "thrown weapon):\nd20 + Dexterity + proficiency against the target's Armour Class.\nDisadvantage with an enemy "
          "next to you.", hit, R_30, icon=126, attr_clear=0x2 | 0x80000)

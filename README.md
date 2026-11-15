@@ -295,6 +295,11 @@ slot, and it goes off with the scroll's own numbers (DC 13 / +5 to hit for 1st a
 `ReadScroll`, `CastingMod` in `DndRules.cpp`). 1st-level scrolls at the early towns' supply sellers, 2nd-level in the later
 towns; the 3rd-level ones (Fireball, Hypnotic Pattern, Spirit Guardians) aren't sold. Tests: `selftest.py scroll.`.
 A claimed treat's tell disappears for everyone (a GameObjectAI `CanBeSeen` in `DndTreats.cpp`).
+Throw (200012, an Action, 18 m, on everyone's bar): the main-hand weapon if it's made to be thrown - any dagger or thrown
+weapon, else by name (Handaxe, Javelin, Spear, Light Hammer; not a Battleaxe) - with its own dice and swing ability,
+proficiency, magic and Tavern Brawler; it comes back to hand (`ThrowableWeapon`, `PlayerThrowAttack`). Creature throws
+fly as a rock, spear or hand axe by damage type, and shots as an arrow or bullet (`CreatureMissile`; stock throws draw
+an equipped thrown weapon, which creatures lack). A creature a player misses plays its dodge.
 Downed and death (`KnockDown`, `RollDeathSave`, `GetUp` in `DndCombat.cpp`; the damage side in `ApplyDamage`): 0 HP in a
 fight knocks a player down (alive at 1 HP, lying there, can't act; only damage past 0 as big as their whole HP kills
 outright). Death saves on their turns (10+; three successes stable, three failures dead; natural 20 up at 1 HP, natural
