@@ -13,7 +13,10 @@ import villagers_dunmorogh
 import villagers_ironforge
 import villagers_lochmodan
 import villagers_lochmodan_watch
+import villagers_wetlands
+import villagers_arathi
 
 PEOPLE = (villagers_coldridge.PEOPLE + villagers_kharanos.PEOPLE + villagers_dunmorogh.PEOPLE +
-          villagers_ironforge.PEOPLE + villagers_lochmodan.PEOPLE + villagers_lochmodan_watch.PEOPLE)
-POOLS = {**villagers_dunmorogh.POOLS, **villagers_ironforge.POOLS}
+          villagers_ironforge.PEOPLE + villagers_lochmodan.PEOPLE + villagers_lochmodan_watch.PEOPLE +
+          villagers_wetlands.PEOPLE + villagers_arathi.PEOPLE)
+POOLS = {**villagers_dunmorogh.POOLS, **villagers_ironforge.POOLS, **villagers_wetlands.POOLS, **villagers_arathi.POOLS}
