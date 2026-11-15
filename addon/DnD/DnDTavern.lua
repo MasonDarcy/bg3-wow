@@ -104,6 +104,7 @@ for i, c in ipairs(BETS) do
     betBtn[i] = Track(Button(Gp(c), 78, function() S.bet = c Sfx("tav_bet") S.render() end))
 end
 local leave = Track(Button("Leave", 96, function() Send("tav^leave") P:Hide() end))
+local homeB = Track(Button("Make this inn your home", 230, function() Send("tav^home") end))   -- an innkeeper's table
 local again = Track(Button("Again", 110, function() Sfx("tav_bet") Send("tav^play^" .. S.game .. "^" .. S.bet) end))
 local backB = Track(Button("Other games", 130, function() S.view = "menu" S.render() end))
 local reroll = Track(Button("Reroll", 110, function()
@@ -394,7 +395,7 @@ local function RenderMenu()
     if (S.games or "") == "" then
         big:SetText("")
         note:SetText("|cffff8080\"I'll not sit at a table with you again.\"|r")
-        Row({ leave }, inset + 6)
+        Row(S.inn and { homeB, leave } or { leave }, inset + 6)
         return
     end
     sub:SetText(string.format("Their purse: %s   |   Yours: %s", Gp(S.purse), Gp(S.money)))
@@ -405,7 +406,7 @@ local function RenderMenu()
         b:GetNormalTexture():SetVertexColor(BETS[i] == S.bet and 1 or 0.6, BETS[i] == S.bet and 1 or 0.6, BETS[i] == S.bet and 1 or 0.6)
     end
     Row(betBtn, inset + 64)
-    Row({ leave }, inset + 6)
+    Row(S.inn and { homeB, leave } or { leave }, inset + 6)
     local wager = FS(14, 0.9, 0.85, 0.7)
     wager:SetPoint("BOTTOM", P, "BOTTOM", 0, inset + 106)
     wager:SetText("Your wager")
@@ -431,7 +432,7 @@ function DnD_Tavern(msg)
     local f = { strsplit("^", msg) }
     if f[1] == "GX" then P:Hide() return end
     if f[1] == "GO" then
-        S.name, S.games, S.purse, S.money = f[2], f[3] or "", tonumber(f[4]) or 0, tonumber(f[5]) or 0
+        S.name, S.games, S.purse, S.money, S.inn = f[2], f[3] or "", tonumber(f[4]) or 0, tonumber(f[5]) or 0, f[6] == "1"
         S.view = "menu"
         P:ClearAllPoints()
         P:SetPoint("CENTER", UIParent, "CENTER", 0, 30)
