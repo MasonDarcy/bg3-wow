@@ -185,6 +185,17 @@ PEOPLE = [
       "Yanni nods, impressed. \"You know the road.\" A few coins pressed into your palm. \"For your trouble.\"",
       "\"Hm. Not quite.\" She rearranges the shelf.",
       "\"Socks are selling. Everyone's feet are cold.\""),
+    P("Gothor Brumn", "smith",
+      ["\"Armourer, Algaz Station. Last forge before the Wetlands road. Make it count.\"",
+       "\"You're heading north? Then you'll want better than that. Let me look.\""],
+      [("Who comes through here?", "\"Traders going north, mountaineers coming back with their mail torn open. The "
+                                   "Dragonmaw hit hard past the tunnel. I mend what they bring me.\"")],
+      [("(Spot where the torn mail was weakened before the blow ever landed.)", "Investigation", 13),
+       ("(Hold a mountaineer's shield steady on the anvil while he hammers out the dent.)", "Athletics", 12)],
+      "Gothor nods, sparks in his beard. \"Good work.\" A few coins from his purse. \"Keep your armour mended out "
+      "there. The road north doesn't forgive.\"",
+      "\"Hm. Not quite.\" He takes the work back without another word.",
+      "\"Last forge before the road. I mend what comes back.\""),
     # ---------------------------------------------------------------- the Stonewrought Dam
     P("Chief Engineer Hinderweir VII", "noble",
       ["\"The dam is FINE. Whatever you've heard, the dam is fine.\"",
