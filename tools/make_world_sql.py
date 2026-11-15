@@ -241,6 +241,7 @@ def coldridge_sql():
     assert set(LEGENDARY) <= {e[0] for e in ENCOUNTERS}, "legendary actions for an unknown encounter"
     # an encounter's dialogue nodes are <id>01..: ids 90-109 would land in the townsfolk's 9000-10999 (townsfolk.py)
     assert not any(90 <= e[0] <= 109 for e in ENCOUNTERS), "encounter ids 90-109 are the townsfolk's node block"
+    assert all(e[0] < 1000 for e in ENCOUNTERS), "encounter ids from 1000 would reach the villagers' 100000+ nodes"
     assert all(CUSTOM_GUID < s[0] <= CUSTOM_GUID + CUSTOM_SPAN for e in ENCOUNTERS for s in e[8]), \
         "an encounter spawn is outside the custom creature block"
     ids = [e[0] for e in ENCOUNTERS]

@@ -1,0 +1,15 @@
+"""SPOILERS - every villager's own talk, collected (townsfolk.py builds them: _build_people).
+
+PEOPLE: one-of-a-kind villagers, each a dict made with P() - name (exact, as spawned), like (the townsfolk role whose
+gift, gift card and tavern games they share), one or two openings, one or two asides (question, answer), two checks
+(text, skill, dc: different skills, at least one open to anyone - dialogue_defs.py), a win line that says what they
+give (a healer's or a watchman's draught, an innkeeper's bread and coin, otherwise coin), a lose line, and what they
+say once it's settled.
+POOLS: a generic name spawned many times ("Gnomeregan Evacuee") -> several whole conversations, one per spawn.
+"""
+import villagers_coldridge
+import villagers_kharanos
+import villagers_dunmorogh
+
+PEOPLE = villagers_coldridge.PEOPLE + villagers_kharanos.PEOPLE + villagers_dunmorogh.PEOPLE
+POOLS = {**villagers_dunmorogh.POOLS}

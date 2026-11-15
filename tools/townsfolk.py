@@ -640,7 +640,80 @@ def _build():
 import guards  # noqa: E402  (named guards first: their names must match before the generic guard role)
 ROLES = (guards.ROLES + MENETHIL_ROLES + REFUGE_ROLES + THORIUM_ROLES + IRONFORGE_ROLES + STORMWIND_ROLES +
          ELWYNN_ROLES + ROLES)
+
+# Every one-of-a-kind villager's own talk, and the pools for a generic name spawned many times (villagers_*.py,
+# SPOILERS). Keyed "=name" (an exact name match, DndDialogue.cpp TownRoleOf), ahead of every other role. Node ids:
+# a person 100000 + 10 * n (two openings, two asides, win, lose), a pool 150000 + 50 * n (up to ten sets of five) -
+# clear of the encounters' <id>01.. (ids under 1000, asserted in make_world_sql.py) and the roles' 9000-10999.
+PEOPLE_BASE, POOL_BASE = 100000, 150000
+
+
+def _role_like(like):
+    for r in ROLES:
+        if r[0] == like:
+            return r
+    raise KeyError(f"no townsfolk role {like!r} to be like")
+
+
+def _build_people():
+    import villagers
+    dialogue, rows = {}, []
+    names = set()
+    for n, v in enumerate(villagers.PEOPLE):
+        assert v["name"].lower() not in names, f"two talks for {v['name']}"
+        names.add(v["name"].lower())
+        like = _role_like(v["like"])
+        money, item = v.get("gift", like[2])
+        card, after = v.get("card", like[3]), v["after"]
+        o = PEOPLE_BASE + 10 * n
+        (t1, s1, d1), (t2, s2, d2) = v["checks"]
+        assert s1 != s2, v["name"]
+        assert 1 <= len(v["greets"]) <= 2 and 1 <= len(v["asides"]) <= 2, v["name"]
+        opts = [(t1, s1, d1, o + 4, o + 5, ""), (t2, s2, d2, o + 4, o + 5, "")]
+        opts += [(ask, "", 0, o + 2 + a, o + 2 + a, "", ONCE) for a, (ask, _ans) in enumerate(v["asides"])]
+        opts += [("Farewell.", "", 0, END, END, "")]
+        starts = []
+        for g, text in enumerate(v["greets"]):
+            dialogue[o + g] = (text, opts, {"emote": TALK})
+            starts.append(o + g)
+        for a, (_ask, ans) in enumerate(v["asides"]):
+            dialogue[o + 2 + a] = (ans, opts, {"emote": TALK})
+        dialogue[o + 4] = (v["win"], [("Thank you.", "", 0, PEACE, PEACE, "")], {"emote": BOW})
+        dialogue[o + 5] = (v["lose"], [("Fair enough.", "", 0, SOUR, SOUR, "")], {"emote": NO})
+        rows.append((f"{v['like']}#{n}", "=" + v["name"].lower(), ",".join(map(str, starts)), money, item, card, after))
+    for n, (name, p) in enumerate(villagers.POOLS.items()):
+        assert name.lower() not in names, f"{name} is both a person and a pool"
+        names.add(name.lower())
+        like = _role_like(p["like"])
+        money, item = p.get("gift", like[2])
+        card, after = p.get("card", like[3]), p["after"]
+        b = POOL_BASE + 50 * n
+        assert 2 <= len(p["sets"]) <= 10, name
+        starts = []
+        for j, (gr, (ask, answer), chk, w, lo) in enumerate(p["sets"]):
+            o = b + 5 * j
+            (t1, s1, d1), (t2, s2, d2) = chk
+            assert s1 != s2 and len(gr) == 2, (name, j)
+            opts = [(t1, s1, d1, o + 3, o + 4, ""), (t2, s2, d2, o + 3, o + 4, ""),
+                    (ask, "", 0, o + 2, o + 2, "", ONCE), ("Farewell.", "", 0, END, END, "")]
+            for g, text in enumerate(gr):
+                dialogue[o + g] = (text, opts, {"emote": TALK})
+                starts.append(o + g)
+            dialogue[o + 2] = (answer, opts, {"emote": TALK})
+            dialogue[o + 3] = (w, [("Thank you.", "", 0, PEACE, PEACE, "")], {"emote": BOW})
+            dialogue[o + 4] = (lo, [("Fair enough.", "", 0, SOUR, SOUR, "")], {"emote": NO})
+        starts = starts[0::2] + starts[1::2]          # neighbouring spawns get different sets (see _build)
+        rows.append((f"{p['like']}#p{n}", "=" + name.lower(), ",".join(map(str, starts)), money, item, card, after))
+    return dialogue, rows
+
+
 DIALOGUE, ROLE_ROWS = _build()
+_people_dialogue, _people_rows = _build_people()
+assert not set(_people_dialogue) & set(DIALOGUE), "villager node ids clash with the roles'"
+DIALOGUE.update(_people_dialogue)
+# the people and pools first (an exact name beats any keyword), then the roles as before
+ROLE_ROWS = ([(o, r, k, n, m, it, g, a, 0) for o, (r, k, n, m, it, g, a) in enumerate(_people_rows)] +
+             [(len(_people_rows) + o, r, k, n, m, it, g, a, z) for o, r, k, n, m, it, g, a, z in ROLE_ROWS])
 # 9000-10999: encounters 90-109 are never used, so their <id>01.. dialogue block is the townsfolk's (asserted in
 # make_world_sql.py)
 assert len(ROLES) * 20 < 2000, "townsfolk node ids run into the next block"
@@ -705,7 +778,8 @@ GAMES = {"inn": "dice,cards", "brewer": "drink"}
 
 
 def roles_sql():
-    rows = ",\n".join(f"({o}, '{r}', '{q(k)}', '{n}', {m}, {it}, '{q(g)}', '{q(a)}', '{GAMES.get(r.split('_', 1)[-1], '')}', {z})"
+    rows = ",\n".join(f"({o}, '{r}', '{q(k)}', '{n}', {m}, {it}, '{q(g)}', '{q(a)}', "
+                      f"'{GAMES.get(r.split('#')[0].split('_', 1)[-1], '')}', {z})"
                       for o, r, k, n, m, it, g, a, z in ROLE_ROWS)
     return f"""-- townsfolk roles (tools/townsfolk.py): who says what, and the gift for winning them round
 DROP TABLE IF EXISTS `dnd_townsfolk_role`;
@@ -713,7 +787,7 @@ CREATE TABLE `dnd_townsfolk_role` (
   `ord` INT UNSIGNED NOT NULL,
   `role` VARCHAR(32) NOT NULL,
   `keywords` VARCHAR(255) NOT NULL DEFAULT '',
-  `nodes` VARCHAR(64) NOT NULL DEFAULT '',
+  `nodes` VARCHAR(255) NOT NULL DEFAULT '',
   `money` INT UNSIGNED NOT NULL DEFAULT 0,
   `item` INT UNSIGNED NOT NULL DEFAULT 0,
   `gift` VARCHAR(255) NOT NULL DEFAULT '',

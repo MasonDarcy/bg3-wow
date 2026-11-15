@@ -274,7 +274,12 @@ fights. Roles, their lines and gifts, the WoW-only NPCs pruned from the area and
 `tools/townsfolk.py`; engine in `DndDialogue.cpp` (townsfolk section). `.dnd restart` resets them too. The generic Dun
 Morogh roles each have four whole conversations (their own entry plus three in `tools/townsfolk_more.py`), packed
 five nodes each into the role's twenty; the opening is picked by spawn from an interleaved list, so villagers of one
-trade standing together get different checks, not just a different first line.
+trade standing together get different checks, not just a different first line. Ahead of all the roles, each villager
+can have a talk of their own: `tools/villagers.py` collects `villagers_<area>.py` (SPOILERS; `P()` in
+`villager_defs.py`) - one-of-a-kind villagers keyed `=name` (an exact name match in `TownRoleOf`), nodes from 100000,
+and pools for a generic name spawned many times (several whole conversations, one per spawn), nodes from 150000. Each
+borrows its gift and tavern games from the role it's `like`. Done so far: all of Dun Morogh. The rest of the towns
+still use the roles until they get theirs.
 
 Guards: the copy-paste Mountaineers / Gate Guards are cut down to one named guard per post, each with their own talk
 and gift (`tools/guards.py`, spoilers; they're townsfolk roles keyed by name, listed before the generic guard role).
