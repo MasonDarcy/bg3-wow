@@ -9,6 +9,7 @@ Roles match by keyword against "name|title" (lower case), first match wins; "f<i
 Also here: which WoW-only NPCs are pruned from the area, and the D&D titles some villagers get.
 """
 from dialogue_defs import BOW, END, LAUGH, ONCE, PEACE, QUESTION, SOUR, TALK, YES, NO, SHY, POINT, EXCLAIM
+import townsfolk_more
 
 BASE = 9000          # dialogue node ids: BASE + 20 * role index + n (up to 10999: 99 roles)
 
@@ -594,6 +595,30 @@ def _build():
         win_n, lose_n = b + 10, b + 11
         if isinstance(asides, tuple):
             asides = [asides]
+        if zone == 0 and role in townsfolk_more.SETS:
+            # several whole conversations (townsfolk_more.py), packed five nodes each into the role's twenty: two
+            # openings, the aside's answer, the win, the lose. The server picks an opening by spawn, so each villager
+            # gets one set - its own checks, aside and outcome lines
+            sets = [(greets, asides[0], checks, win, lose)] + townsfolk_more.SETS[role]
+            assert len(sets) * 5 <= 20, role
+            starts = []
+            for j, (gr, (ask, answer), chk, w, lo) in enumerate(sets):
+                o = b + 5 * j
+                (t1, s1, d1), (t2, s2, d2) = chk
+                assert s1 != s2 and len(gr) == 2, (role, j)
+                tries = [(t1, s1, d1, o + 3, o + 4, ""), (t2, s2, d2, o + 3, o + 4, "")]
+                opts = tries + [(ask, "", 0, o + 2, o + 2, "", ONCE), ("Farewell.", "", 0, END, END, "")]
+                for g, text in enumerate(gr):
+                    dialogue[o + g] = (text, opts, {"emote": TALK})
+                    starts.append(o + g)
+                dialogue[o + 2] = (answer, opts, {"emote": TALK})
+                dialogue[o + 3] = (w, [("Thank you.", "", 0, PEACE, PEACE, "")], {"emote": BOW})
+                dialogue[o + 4] = (lo, [("Fair enough.", "", 0, SOUR, SOUR, "")], {"emote": NO})
+            # interleaved (every set's first opening, then every second one): the pick is spawn % count, and
+            # neighbouring villagers often have neighbouring spawn ids - four in a row get four different sets
+            starts = starts[0::2] + starts[1::2]
+            rows.append((i, role, keys, ",".join(map(str, starts)), money, item, gift, after, zone))
+            continue
         assert len(greets) <= 10 and len(asides) <= 8
         (t1, s1, d1), (t2, s2, d2) = checks
         assert s1 != s2

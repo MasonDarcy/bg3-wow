@@ -3316,7 +3316,7 @@ do
         ["Chromatic Orb: Cold"] = { kind = "attack", dice = { 3, 8 }, dtype = "Cold", range = "18 m" },
         ["Chromatic Orb: Lightning"] = { kind = "attack", dice = { 3, 8 }, dtype = "Lightning", range = "18 m" },
         ["Ice Knife"] = { kind = "attack", dice = { 1, 10 }, dtype = "Piercing", range = "18 m",
-            extra = { save = "DEX", dice = { 2, 6 }, dtype = "Cold", what = "Explosion (1.5 m, hit or miss)" } },
+            extra = { save = "DEX", dice = { 2, 6 }, dtype = "Cold", what = "Explosion (3 m, hit or miss)" } },
         ["Grease"] = { kind = "save", save = "DEX", range = "18 m, 3.6 m radius",
             notes = { "Fail: knocked Prone - loses its next turn getting up.", "Attacks vs Prone: advantage in melee.",
                 "The ground stays greased (difficult terrain) for 1 minute." } },

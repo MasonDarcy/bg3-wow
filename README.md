@@ -271,7 +271,10 @@ Menethil Harbor, Refuge Pointe, Thorium Point, Ironforge, Stormwind and Goldshir
 `tools/townsfolk.py`; up to 99 roles - node ids 9000-10999, which is why encounter ids 90-109 are never used) on
 right-click: one check offered two ways, a small gift for winning it (once per character and villager), no XP, no
 fights. Roles, their lines and gifts, the WoW-only NPCs pruned from the area and the D&D titles are in
-`tools/townsfolk.py`; engine in `DndDialogue.cpp` (townsfolk section). `.dnd restart` resets them too.
+`tools/townsfolk.py`; engine in `DndDialogue.cpp` (townsfolk section). `.dnd restart` resets them too. The generic Dun
+Morogh roles each have four whole conversations (their own entry plus three in `tools/townsfolk_more.py`), packed
+five nodes each into the role's twenty; the opening is picked by spawn from an interleaved list, so villagers of one
+trade standing together get different checks, not just a different first line.
 
 Guards: the copy-paste Mountaineers / Gate Guards are cut down to one named guard per post, each with their own talk
 and gift (`tools/guards.py`, spoilers; they're townsfolk roles keyed by name, listed before the generic guard role).

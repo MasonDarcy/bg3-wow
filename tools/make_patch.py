@@ -103,6 +103,11 @@ def build_spells():
                 f(110 + k, eff.get("misc", 0), "i")
                 f(122 + k * 3, eff.get("mask", 0))
                 f(101 + k, 1.0)
+        # a spell aimed at a spot (an area at a point, a persistent cloud, a teleport's landing) needs Targets' "dest
+        # location" flag (field 16, 0x40): without it the client never shows the ground circle, and the spell lands on
+        # the caster - Shatter, Sleep, Cloud of Daggers, Web, Misty Step... did, unless their source spell had the flag
+        if any(e.get("target") in (T_DEST_AREA_ENEMY, T_DEST_DEST, T_DYNOBJ_ENEMY) for e in effects if e):
+            f(16, s.get(new_id, 16) | 0x40)
         if visual is not None:
             f(131, visual)
         f(132, 0)
@@ -345,7 +350,7 @@ def build_spells():
     make(200115, 403, "Chromatic Orb: Lightning", "Level 1 Evocation", "Action  -  1st-level spell slot\nSpell attack, "
          "3d8 Lightning damage.\nRange 18 m.", hit, R_20)
     make(200116, 30455, "Ice Knife", "Level 1 Conjuration", "Action  -  1st-level spell slot\nA shard of ice: spell "
-         "attack, 1d10 Piercing damage. Hit or miss, it explodes: everything within 1.5 m makes a Dexterity save or "
+         "attack, 1d10 Piercing damage. Hit or miss, it explodes: everything within 3 m makes a Dexterity save or "
          "takes 2d6 Cold damage.\nRange 18 m.", hit, R_20)
     make(200117, 6117, "Mage Armor", "Level 1 Abjuration", "Action  -  1st-level spell slot\nYour base Armour Class "
          "becomes 13 + Dexterity modifier until your next long rest.", [E(APPLY_AURA, T_CASTER, aura=AURA_DUMMY)],
