@@ -31,3 +31,4 @@ sounds-src/
 __pycache__/
 *.pyc
 .vscode/
+data/previews/

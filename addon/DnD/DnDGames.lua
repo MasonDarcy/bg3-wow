@@ -36,14 +36,18 @@ panel:SetScript("OnDragStop", panel.StopMovingOrSizing)
 panel:Hide()
 tinsert(UISpecialFrames, "DnDGame")
 
-local title = panel:CreateFontString(nil, "OVERLAY")
+-- the panel's words sit on a layer of their own, above the stage and its backdrop (the status line touches the stage)
+local words = CreateFrame("Frame", nil, panel)
+words:SetAllPoints(panel)
+words:SetFrameLevel(panel:GetFrameLevel() + 20)
+local title = words:CreateFontString(nil, "OVERLAY")
 title:SetFont("Fonts\\MORPHEUS.TTF", 22, "OUTLINE")
 title:SetTextColor(1, 0.85, 0.35)
 title:SetPoint("TOP", 0, -26)
-local hint = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+local hint = words:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 hint:SetPoint("BOTTOM", 0, 30)
 hint:SetWidth(W)
-local status = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+local status = words:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 status:SetPoint("TOP", title, "BOTTOM", 0, -4)
 local closeBtn = CreateFrame("Button", nil, panel, "UIPanelCloseButton")
 closeBtn:SetPoint("TOPRIGHT", -16, -16)
@@ -54,6 +58,12 @@ stage:SetWidth(W)
 stage:SetHeight(H)
 stage:SetPoint("TOP", 0, -64)
 stage:EnableMouse(true)
+-- the scene behind the stage (BACKDROPS below): a frame of its own, under the stage, so a game's own pieces - whatever
+-- layer they're drawn on - always sit on top of it
+local backdrop = CreateFrame("Frame", nil, panel)
+backdrop:SetAllPoints(stage)
+backdrop:SetFrameLevel(panel:GetFrameLevel() + 1)
+stage:SetFrameLevel(panel:GetFrameLevel() + 2)
 local fx = CreateFrame("Frame", nil, stage)              -- particles above everything
 fx:SetAllPoints(stage)
 fx:SetFrameLevel(stage:GetFrameLevel() + 5)
@@ -828,6 +838,30 @@ function DnD_RegisterGame(kind, start, name, how)
     GAMES[kind] = { start, name, how }
 end
 
+-- each game's scene (tools/make_game_backdrops.py: backdrops1-4.tga, four scenes a sheet, 2 x 2): weathered planks, an
+-- iron plate, flagstones, earth / snow, a lake, under the water, a night sky / a cliff, a cellar, leather, a forge / bark,
+-- a hide, carved stone, a workbench
+local SCENE = { planks = 0, ironplate = 1, flagstones = 2, earth = 3, snow = 4, lake = 5, underwater = 6, nightsky = 7,
+    cliff = 8, cellar = 9, leather = 10, forge = 11, bark = 12, hide = 13, carved = 14, workbench = 15 }
+local BACKDROPS = {
+    cipher = "workbench", climb = "cliff", crates = "planks", dial = "ironplate", dig = "snow", dive = "underwater",
+    drum = "hide", dye = "leather", fish = "lake", floor = "flagstones", forge = "forge", geode = "workbench",
+    ice = "snow", knots = "leather", lock = "planks", maze = "cellar", mirror = "carved", mosaic = "carved",
+    pairs = "leather", pan = "earth", pipes = "flagstones", pour = "workbench", pry = "planks", rats = "cellar",
+    runes = "flagstones", scales = "leather", shards = "carved", shells = "earth", sift = "earth", slide = "leather",
+    sling = "cliff", smoke = "bark", sneak = "cellar", song = "flagstones", stack = "cliff", stars = "nightsky",
+    sticks = "earth", tracks = "snow", tune = "carved", wards = "carved", wire = "ironplate",
+}
+local function DrawBackdrop(kind)
+    local k = SCENE[BACKDROPS[kind] or ""]
+    if not k then return end
+    local t = Tex(backdrop, G .. "backdrops" .. (math.floor(k / 4) + 1), "BACKGROUND")
+    Cell(t, 2, 2, k % 4)
+    t:ClearAllPoints()
+    t:SetAllPoints(backdrop)
+end
+DnDGame_Backdrops = function() return BACKDROPS end      -- (for tools/preview_games.py and the smoke tests)
+
 function DnD_TreatGame(id, kind, level, nonce, item)
     local g = GAMES[kind]
     if not g then return end
@@ -848,6 +882,7 @@ function DnD_TreatGame(id, kind, level, nonce, item)
     hint:SetText("|cffc8b890" .. g[3] .. "|r")
     panel:Show()
     Sfx("game_open", "igCharacterInfoOpen")
+    DrawBackdrop(kind)
     g[1]()
 end
 
