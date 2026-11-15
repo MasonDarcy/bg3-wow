@@ -698,6 +698,25 @@ def build_gluestrings(src: Path) -> Path:
     return dst
 
 
+def consumable_text(spells):
+    """The elixirs and healing potions are stock items on stock spells, whose own text ("Increases resistance to Shadow by
+    10...") is WoW's, not ours: their "Use:" line (and an elixir's buff tooltip) gets the D&D effect instead. The items'
+    own description lines are left empty in tools/shops.py, so it's said once."""
+    import endgame
+    import shops
+    texts = {spell: desc for _item, (spell, _name, desc, _gp, _fx) in endgame.ELIXIRS.items()}
+    for _item, (spell, name, _desc, _gp, _fx) in endgame.ELIXIRS.items():
+        if spell in spells.records:
+            spells.set(spell, 136, spells.add_string(name))     # the buff is the elixir's (not "Gift of Arthas")
+    potion_spell = {118: 439, 858: 440, 1710: 2024}            # the stock potions' item spells (item_template spellid_1)
+    for item, spell in potion_spell.items():
+        texts[spell] = shops.ITEMS[item][4]
+    for spell, desc in texts.items():
+        if spell in spells.records:
+            spells.set(spell, 170, spells.add_string(desc))
+            spells.set(spell, 187, spells.add_string(desc.replace("Drink: ", "").replace("Drink to ", "")))
+
+
 def write_spell_text(spells):
     """Every D&D spell's description, for the addon too (addon/DnD/DnDSpellText.lua): the client leaves a spell's text
     out of its tooltip in some cases (a spell outside its WoW class's spellbook lines - the spell jig makes a mage a bard),
@@ -723,6 +742,7 @@ def main():
     for f in STOCK.glob("*.dbc"):
         shutil.copy2(f, SERVER_DBC / f.name)
     spells = build_spells()
+    consumable_text(spells)
     write_spell_text(spells)
     classes = build_classes()
     files = []

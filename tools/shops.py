@@ -190,13 +190,14 @@ def sql():
     out = ["-- shops (tools/shops.py): 5e gear rewritten from stock items, and who sells it"]
     for entry, (name, kind, spell, gp, desc) in _elixirs().items():     # endgame elixirs (tools/endgame.py)
         assert entry not in ITEMS
-        out.append(f"UPDATE `item_template` SET `name` = '{q(name)}', `description` = '{q(desc)}', `BuyPrice` = {gp * GP}, "
+        # (the effect is the item spell's own "Use:" text - make_patch.py consumable_text - so no description line)
+        out.append(f"UPDATE `item_template` SET `name` = '{q(name)}', `description` = '', `BuyPrice` = {gp * GP}, "
                    f"`SellPrice` = {gp * GP // 2}, `Quality` = 2, `RequiredLevel` = 0, `spellid_1` = {spell}, "
                    f"`spelltrigger_1` = 0, `spellcharges_1` = -1, `spellcooldown_1` = 0, `spellcategory_1` = 0, "
                    f"`spellcategorycooldown_1` = 0, `stackable` = 20, `AllowableClass` = -1, `AllowableRace` = -1 "
                    f"WHERE `entry` = {entry};")
     for entry, (name, kind, nums, gp, desc) in ITEMS.items():
-        sets = [f"`name` = '{q(name)}'", f"`description` = '{q(desc)}'", f"`BuyPrice` = {gp * GP}",
+        sets = [f"`name` = '{q(name)}'", f"`description` = '{q(desc) if kind != 'potion' else ''}'", f"`BuyPrice` = {gp * GP}",
                 f"`SellPrice` = {gp * GP // 2}", "`Quality` = 1", "`MaxDurability` = 0", "`RequiredLevel` = 0"]
         if kind in ("arrow", "grenade"):     # used once (the D&D action), consumed
             spell, quality = nums

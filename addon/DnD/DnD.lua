@@ -877,7 +877,17 @@ local function RenderOrder()
             -- death saves: successes in green, failures in red
             s.prone:SetText("|cffff4040DOWN|r\n|cff40ff40" .. c.down:sub(2, 2) .. "|r/|cffff4040" .. c.down:sub(3, 3) .. "|r")
         else
-            s.prone:SetText((c.prone and "|cffff8000PRONE|r" or "") .. (c.prone and c.conc and "\n" or "") .. (c.conc and "|cffb48cffCONC|r" or ""))
+            -- PRONE, CONC, and the first of its conditions (Held, Asleep...) - two lines at most
+            local tags = {}
+            if c.prone then tags[#tags + 1] = "|cffff8000PRONE|r" end
+            if c.conc then tags[#tags + 1] = "|cffb48cffCONC|r" end
+            local colour = { Held = "ffd100", Asleep = "9ad0ff", Stunned = "ffd100", Restrained = "c8a060", Entranced = "d080ff",
+                Turned = "fff0c0", Frightened = "ff80ff", Poisoned = "60e060", Burning = "ff8040", Blessed = "fff080",
+                Shielded = "80c0ff", Hexed = "b060ff", Raging = "ff4040" }
+            for cond in (c.conds or ""):gmatch("[^,]+") do
+                if #tags < 2 then tags[#tags + 1] = "|cff" .. (colour[cond] or "e0e0e0") .. cond:upper() .. "|r" end
+            end
+            s.prone:SetText(table.concat(tags, "\n"))
         end
         s.bar:SetMinMaxValues(0, math.max(1, c.max))
         s.bar:SetValue(c.hp)
@@ -902,7 +912,9 @@ end
 local hud = MakePanel("DnDHud", 420, 74)
 hud:Hide()
 local turnText = hud:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+hud.conc = hud:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 turnText:SetPoint("TOPLEFT", 12, -9)
+hud.conc:SetPoint("LEFT", turnText, "RIGHT", 14, -1)       -- "Concentrating: Bless" (RenderHud)
 
 local function Pip(label, x)
     local t = Tex(hud, "ARTWORK", MEDIA .. "disc", 18, 18)
@@ -995,6 +1007,7 @@ local function RenderHud()
     moveBar:SetValue(left)
     moveText:SetText(string.format("Movement  %.1f / %.1f m", left, S.moveMax))
     if S.myTurn then endBtn:Enable() else endBtn:Disable() end
+    if hud.conc then hud.conc:SetText(S.concName and S.concName ~= "" and ("|cffb48cffConcentrating:|r " .. S.concName) or "") end
     local key = GetBindingKey("DND_ENDTURN")
     endKey:SetText(key and ("[" .. key .. "]") or "")
 end
@@ -3999,6 +4012,20 @@ local function OnMessage(msg)
         DnD_TreatCardEnd(k or "found", ttl or "", rew or "")
         return
     end
+    if msg:sub(1, 3) == "CN^" then
+        S.concName = msg:sub(4)                      -- what you're concentrating on ("" = nothing)
+        RenderHud()
+        return
+    elseif msg:sub(1, 3) == "CB^" then
+        -- your concentration broke: a toast, a line in the log, a sound
+        local _, spell, why = strsplit("^", msg)
+        UIErrorsFrame:AddMessage("Concentration broken: " .. (spell or "") .. (why or ""), 0.75, 0.55, 1, 1, 4)
+        AddLog("|cffb48cffYour concentration breaks: " .. (spell or "") .. " ends" .. (why or "") .. ".|r")
+        PlaySound("igQuestFailed")
+        S.concName = nil
+        RenderHud()
+        return
+    end
     if msg == "OC" then
         S.building = {}
     elseif msg:sub(1, 2) == "OE" then
@@ -4012,11 +4039,11 @@ local function OnMessage(msg)
         RenderOrder()
         RenderHud()
     elseif kind == "O" then
-        local _, i, name, hp, max, isPlayer, alive, init, isCur, isMe, prone, guid, ckind, conc, down = strsplit("^", msg)
+        local _, i, name, hp, max, isPlayer, alive, init, isCur, isMe, prone, guid, ckind, conc, down, conds = strsplit("^", msg)
         S.building = S.building or {}
         S.building[tonumber(i) + 1] = { idx = tonumber(i) + 1, name = name, hp = tonumber(hp), max = tonumber(max), player = isPlayer == "1",
             alive = alive == "1", init = init, cur = isCur == "1", me = isMe == "1", prone = prone == "1",
-            guid = guid, kind = tonumber(ckind), conc = conc == "1", down = down }
+            guid = guid, kind = tonumber(ckind), conc = conc == "1", down = down, conds = conds or "" }
     elseif kind == "P" then
         local parts = { strsplit("^", msg) }
         S.pos = {}
