@@ -913,7 +913,6 @@ end
 local function StartSticks()
     local n = Hard() and 10 or 7
     local cx, cy, len = W / 2, H / 2 + 8, 150
-    Box(cx, cy, 380, 250, 0.16, 0.13, 0.1, 1, "BACKGROUND")
     local icon = Tex(stage, ItemIcon(Cur().item), "BORDER")
     At(icon, cx, cy, 40)
     local beams = {}
@@ -1434,8 +1433,8 @@ local function StartShells()
     local icon = Tex(stage, ItemIcon(Cur().item), "BORDER")
     At(icon, X(prizeCup), y + 20, 36)
     for i = 1, n do
-        local t = Tex(Layer(i), G .. "kit.tga", "ARTWORK")
-        Cell(t, 8, 8, 2)
+        local t = Kit5(2, "ARTWORK", Layer(i))
+        Cell(t, 8, 8, 24)
         cups[i] = { t = t, slot = i, x = X(i), y = y - 60, yo = 0 }
     end
     local phase, plan, applied, t0 = "show", {}, 0, GetTime()

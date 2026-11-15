@@ -328,19 +328,21 @@ local function StartScales()
     local idol = math.random(1, top)
     local weighings = 5
     local px, py, arm = W / 2, 70, 110
-    local post = Box(px, py + 60, 8, 130, 0.45, 0.32, 0.18, 1, "BORDER")
+    local post = Kit5(stage, 23, "BORDER")
+    At(post, px, py + 62, 140)
     local beam = {}
-    for k = 1, 30 do beam[k] = Box(0, 0, 6, 6, 0.8, 0.62, 0.3, 1, "ARTWORK") end
-    local left, right = Kit(stage, 11), Kit(stage, 11)
+    for k = 1, 30 do beam[k] = Box(0, 0, 9, 7, 0.78, 0.6, 0.28, 1, "ARTWORK") end
+    local left, right = Kit5(stage, 21), Kit5(stage, 21)
     local icon = Tex(stage, ItemIcon(Cur().item), "OVERLAY")
     local weights, onPan = {}, {}
     for i, v in ipairs(set) do
         local x = W / 2 + (i - (#set + 1) / 2) * 62
-        local t = Kit(stage, 12)
+        local t = Kit5(stage, 22)
         weights[i] = { v = v, t = t, x = x, y = 262, on = false, label = Label(x, 270, tostring(v), 15, 0.2, 0.1, 0) }
         At(t, x, 262, 52)
     end
-    local weighBtn = Box(px, 170, 90, 26, 0.25, 0.18, 0.1, 1, "ARTWORK")
+    local weighBtn = Kit5(stage, 30, "ARTWORK")
+    At(weighBtn, px, 170, 104, 46)
     Label(px, 170, "Weigh", 16)
     local tilt, want = 0, 0
     local function Total() local s = 0 for _, w in ipairs(weights) do if w.on then s = s + w.v end end return s end
@@ -349,7 +351,7 @@ local function StartScales()
         local rx, ry = px + math.cos(tilt) * arm, py + math.sin(tilt) * arm
         for k, b in ipairs(beam) do
             local f = (k - 1) / (#beam - 1)
-            At(b, lx + (rx - lx) * f, ly + (ry - ly) * f, 6, 6)
+            At(b, lx + (rx - lx) * f, ly + (ry - ly) * f, 9, 7)
         end
         At(left, lx, ly + 40, 96)
         At(right, rx, ry + 40, 96)
@@ -426,8 +428,8 @@ end
 local function StartDrum()
     local drums = { { x = W / 2 - 95, y = 170 }, { x = W / 2 + 95, y = 170 } }
     for _, d in ipairs(drums) do
-        d.t = Kit(stage, 6)
-        At(d.t, d.x, d.y, 130)
+        d.t = Kit5(stage, 20)
+        At(d.t, d.x, d.y, 136)
     end
     local n = Hard() and 14 or 10
     local window = Hard() and 0.11 or 0.16
@@ -518,7 +520,7 @@ local function StartStack()
     local ground = 284
     At(Kit4(stage, 43, "BORDER"), W / 2, ground + 6, 170)
     local placed = {}
-    local swing = Kit(Layer(5), 5)
+    local swing = Kit5(Layer(5), 25 + math.random(0, 2))
     local rope = Box(W / 2, 20, 2, 40, 0.6, 0.5, 0.4, 1, "BORDER")
     local falling, t, view = nil, 0, 0
     local function Y(i) return ground - (i - 0.5) * sh + view end
@@ -526,7 +528,7 @@ local function StartStack()
         for i, p in ipairs(placed) do At(p.t, p.x, Y(i), sw * 128 / 104) end
     end
     local function NewStone(x)
-        local s = Kit(Layer(5), 5)
+        local s = Kit5(Layer(5), 25 + math.random(0, 2))
         local v = 0.7 + math.random() * 0.3
         s:SetVertexColor(v, v * 0.97, v * 0.92)
         return s
@@ -997,8 +999,8 @@ end
 -- ================================================================== smoke: calm the hive
 local function StartSmoke()
     local hx, hy = W / 2, H / 2 + 10
-    local hive = Kit(stage, 18)
-    At(hive, hx, hy, 100)
+    local hive = Kit5(stage, 28)
+    At(hive, hx, hy, 110)
     At(Kit4(stage, 46, "BORDER"), 46, H - 42, 96)
     At(Kit4(stage, 46, "BORDER"), W - 50, H - 38, 84)
     local bees = {}
@@ -1222,11 +1224,11 @@ local function StartDye()
     for i = 1, 3 do
         local x = 90 + (i - 1) * 90
         Box(x, 222, 40, 50, DYES[i][1], DYES[i][2], DYES[i][3], 1, "BORDER")
-        local t = Kit(stage, 13)
+        local t = Kit5(stage, 29)
         At(t, x, 214, 80)
         jars[i] = { x = x, y = 214 }
     end
-    Box(350, 214, 70, 26, 0.25, 0.18, 0.1, 1, "ARTWORK")
+    At(Kit5(stage, 30, "ARTWORK"), 350, 214, 86, 44)
     Label(350, 214, "Pour out", 14)
     local function Match()
         local tw, tg = want[1] + want[2] + want[3], got[1] + got[2] + got[3]

@@ -303,6 +303,128 @@ def dye():
     return im
 
 
+# ---------------------------------------------------------------- the drums, the scales, the cups, the cairn, the hive
+def drum():
+    im = canvas()
+    d = ImageDraw.Draw(im)
+    cx, cy, r = S / 2, S / 2, S * 0.44
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(110, 60, 34, 255))                       # the shell's rim
+    for k in range(16):                                                                         # lacing pegs and cord
+        a = k / 16 * 2 * math.pi
+        x, y = cx + math.cos(a) * r * 0.93, cy + math.sin(a) * r * 0.93
+        x2, y2 = cx + math.cos(a + math.pi / 16) * r * 0.78, cy + math.sin(a + math.pi / 16) * r * 0.78
+        d.line([(x, y), (x2, y2)], fill=(220, 196, 150, 255), width=8)
+        d.ellipse([x - 12, y - 12, x + 12, y + 12], fill=(70, 40, 22, 255))
+    rh = r * 0.8                                                                                # the stretched hide
+    d.ellipse([cx - rh, cy - rh, cx + rh, cy + rh], fill=(226, 204, 164, 255))
+    rnd = random.Random(20)
+    for _ in range(120):
+        x, y = cx + rnd.uniform(-rh, rh) * 0.8, cy + rnd.uniform(-rh, rh) * 0.8
+        d.ellipse([x - 5, y - 5, x + 5, y + 5], fill=(210, 186, 146, 255))
+    d.ellipse([cx - rh * 0.3, cy - rh * 0.3, cx + rh * 0.3, cy + rh * 0.3], outline=(150, 70, 40, 255), width=10)  # a painted ring
+    for k in range(3):
+        a = k / 3 * 2 * math.pi + 0.5
+        d.ellipse([cx + math.cos(a) * rh * 0.6 - 14, cy + math.sin(a) * rh * 0.6 - 14,
+                   cx + math.cos(a) * rh * 0.6 + 14, cy + math.sin(a) * rh * 0.6 + 14], fill=(150, 70, 40, 255))
+    return over(shadow(r * 2.1, r * 2.1, 130, (0.53, 0.56), 18), lit(im, (255, 250, 230, 50)))
+
+
+def pan():
+    im = canvas()
+    d = ImageDraw.Draw(im)
+    for x in (0.2, 0.5, 0.8):                                                                   # chains up to the beam
+        for k in range(8):
+            y = S * (0.04 + k * 0.05)
+            xx = S * (0.5 + (x - 0.5) * k / 8)
+            d.ellipse([xx - 9, y - 12, xx + 9, y + 12], outline=(170, 140, 70, 255), width=5)
+    d.chord([S * 0.08, S * 0.36, S * 0.92, S * 0.84], 0, 180, fill=(196, 150, 64, 255))         # the bowl
+    d.ellipse([S * 0.08, S * 0.46, S * 0.92, S * 0.62], fill=(228, 190, 100, 255), outline=(140, 100, 40, 255), width=6)
+    return outline(lit(im, (255, 250, 220, 80)), (90, 64, 24), 4)
+
+
+def weight():
+    im = canvas()
+    d = ImageDraw.Draw(im)
+    d.polygon([(S * 0.26, S * 0.86), (S * 0.74, S * 0.86), (S * 0.64, S * 0.34), (S * 0.36, S * 0.34)], fill=(130, 120, 110, 255))
+    d.ellipse([S * 0.4, S * 0.18, S * 0.6, S * 0.38], outline=(150, 140, 130, 255), width=12)  # the handle
+    d.line([(S * 0.34, S * 0.6), (S * 0.66, S * 0.6)], fill=(100, 92, 84, 255), width=6)
+    return over(shadow(S * 0.6, S * 0.12, 120, (0.52, 0.88), 8), outline(lit(im), (50, 44, 40), 4))
+
+
+def post():
+    im = canvas()
+    d = ImageDraw.Draw(im)
+    d.rectangle([S * 0.42, S * 0.06, S * 0.58, S * 0.94], fill=(110, 76, 44, 255))              # a carved post
+    for y in (0.2, 0.5, 0.8):
+        d.rectangle([S * 0.4, S * y - 10, S * 0.6, S * y + 10], fill=(150, 112, 60, 255))
+    d.ellipse([S * 0.38, S * 0.0, S * 0.62, S * 0.16], fill=(196, 150, 64, 255))               # a brass knob (the pivot)
+    return outline(lit(im), (50, 34, 18), 4)
+
+
+def cup():
+    im = canvas()
+    d = ImageDraw.Draw(im)
+    d.polygon([(S * 0.24, S * 0.86), (S * 0.76, S * 0.86), (S * 0.66, S * 0.16), (S * 0.34, S * 0.16)], fill=(140, 94, 52, 255))
+    d.ellipse([S * 0.32, S * 0.1, S * 0.68, S * 0.22], fill=(120, 80, 44, 255))                # the base, upturned
+    for y, w in ((0.36, 0.38), (0.72, 0.5)):                                                    # iron bands
+        d.rectangle([S * (0.5 - w / 2) - 4, S * y - 10, S * (0.5 + w / 2) + 4, S * y + 10], fill=(70, 66, 64, 255))
+    rnd = random.Random(25)
+    for _ in range(10):                                                                         # staves
+        x = rnd.uniform(0.32, 0.68)
+        d.line([(S * x, S * 0.2), (S * (0.5 + (x - 0.5) * 1.45), S * 0.84)], fill=(118, 78, 42, 255), width=4)
+    d.ellipse([S * 0.24, S * 0.8, S * 0.76, S * 0.92], fill=(96, 62, 34, 255))                 # the rim on the table
+    return over(shadow(S * 0.62, S * 0.14, 130, (0.52, 0.88), 10), outline(lit(im), (50, 32, 16), 4))
+
+
+def cairn_stone(seed):
+    from make_treat_sprites import icosphere, lumpy, render
+    V, F = icosphere(3)
+    V = lumpy(V, seed, 0.16, (1.55, 0.5, 1.0))
+    rnd = random.Random(seed)
+    tone = rnd.choice([(128, 122, 114), (112, 116, 120), (136, 124, 106), (118, 110, 104)])
+    return render(V, F, C, 36, lambda i, n: tuple(c + rnd.randint(-8, 8) for c in tone), centre=(0.5, 0.5), spec=0.12)
+
+
+def skep():
+    im = canvas()
+    d = ImageDraw.Draw(im)
+    for k in range(7):                                                                          # coils of straw, narrowing up
+        y0 = S * (0.86 - k * 0.1)
+        w = S * (0.42 - k * 0.045)
+        d.ellipse([S / 2 - w, y0 - S * 0.07, S / 2 + w, y0 + S * 0.05], fill=(206, 164, 76, 255), outline=(150, 110, 40, 255), width=6)
+        for j in range(int(w / 14)):                                                            # the stitching
+            x = S / 2 - w + j * 28 + (k % 2) * 14
+            d.line([(x, y0 - S * 0.05), (x + 8, y0 + S * 0.03)], fill=(170, 126, 52, 255), width=4)
+    d.ellipse([S * 0.42, S * 0.74, S * 0.58, S * 0.86], fill=(30, 18, 8, 255))                 # the way in
+    d.rectangle([S * 0.12, S * 0.88, S * 0.88, S * 0.94], fill=(110, 76, 44, 255))              # its board
+    return over(shadow(S * 0.8, S * 0.12, 120, (0.5, 0.94), 10), lit(im, (255, 250, 220, 60)))
+
+
+def dye_jar():
+    im = canvas()
+    d = ImageDraw.Draw(im)
+    x0, x1, y0, y1 = S * 0.26, S * 0.74, S * 0.28, S * 0.92
+    d.rounded_rectangle([x0, y0, x1, y1], radius=40, outline=(226, 238, 246, 230), width=10)    # glass (the dye drawn behind)
+    d.rectangle([x0 + 30, S * 0.18, x1 - 30, y0 + 6], fill=(220, 232, 240, 220))                # the neck
+    d.rounded_rectangle([x0 + 24, S * 0.08, x1 - 24, S * 0.2], radius=8, fill=(150, 104, 62, 255))   # the stopper
+    d.line([(x0 + 26, y0 + 50), (x0 + 26, y1 - 50)], fill=(255, 255, 255, 160), width=10)
+    d.rectangle([x0 + 20, S * 0.56, x1 - 20, S * 0.72], fill=(232, 216, 180, 255), outline=(150, 120, 80, 255), width=4)  # a label
+    return im
+
+
+def plank_sign():
+    im = canvas()
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle([S * 0.02, S * 0.2, S * 0.98, S * 0.8], radius=30, fill=(118, 80, 44, 255), outline=(60, 40, 22, 255), width=12)
+    rnd = random.Random(31)
+    for _ in range(10):
+        y = rnd.uniform(S * 0.26, S * 0.74)
+        d.line([(S * 0.06, y), (S * 0.94, y + rnd.uniform(-6, 6))], fill=(100, 66, 36, 255), width=4)
+    for x in (0.1, 0.9):
+        d.ellipse([S * x - 12, S * 0.5 - 12, S * x + 12, S * 0.5 + 12], fill=(150, 150, 156, 255))
+    return lit(im)
+
+
 def main():
     cells = {
         0: lambda: crate_cell(2, 1, 1, True), 1: lambda: crate_cell(3, 1, 2, True),
@@ -310,6 +432,8 @@ def main():
         4: lambda: squeeze(chest(2 * 256, 256)), 5: yard, 6: doorway,
         8: lambda: stone(8), 9: lambda: stone(9, raised=False), 10: lambda: stone(10, cracked=True), 11: chalk_cross,
         12: mirror, 13: carved_tile, 14: tile_back, 15: tile_face, 16: vial, 17: swatch, 18: bowl, 19: dye,
+        20: drum, 21: pan, 22: weight, 23: post, 24: cup, 25: lambda: cairn_stone(251), 26: lambda: cairn_stone(262),
+        27: lambda: cairn_stone(273), 28: skep, 29: dye_jar, 30: plank_sign,
     }
     sheet = Image.new("RGBA", (C * 8, C * 8), (0, 0, 0, 0))
     for k, fn in cells.items():
