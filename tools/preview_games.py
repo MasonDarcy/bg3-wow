@@ -89,7 +89,7 @@ local function obj(kind, parent)
       SetAllPoints = function(self, rel) self.points = { ALL = { rel = rel } } end,
       SetParent = function(self, p) self.parent = p end,
       GetParent = function(self) return rawget(self, "parent") end,
-      SetText = function(self, s) self.text = s end, GetText = function(self) return rawget(self, "text") end,
+      SetText = function(self, s) self.text = s local fs = rawget(self, "fontstring") if fs then fs.text = s end end, GetText = function(self) return rawget(self, "text") end,
       SetFormattedText = function(self, f, ...) self.text = string.format(f, ...) end,
       SetFont = function(self, f, size) self.font = f:lower():find("morpheus") and "morpheus" or "friz" self.size = size end,
       SetTextColor = function(self, r, g, b) self.tr, self.tg, self.tb = r, g, b end,
@@ -234,6 +234,8 @@ class Layout:
         w, h = o.w or 0, o.h or 0
         if o.kind == "text" and (not o.w):
             w, h = text_size(o)
+        elif o.kind == "text" and not o.h:
+            h = text_size(o)[1]
         anchors = []
         for p, a in pts.items():
             rel = a.rel or parent
@@ -463,7 +465,7 @@ def render(objs, box, scale=1.0):
 def runtime():
     L = lua51.LuaRuntime(unpack_returned_tuples=True)
     L.execute(MOCK)
-    for f in ("DnDSkin.lua", "DnDGames.lua", "DnDGames2.lua", "DnDGames3.lua"):
+    for f in ("DnDSkin.lua", "DnDGames.lua", "DnDGames2.lua", "DnDGames3.lua", "DnDTavern.lua"):
         p = ADDON / f
         if p.is_file():
             L.execute(p.read_text(encoding="utf-8"))
@@ -498,7 +500,59 @@ def shot(kind, level=0, at=1.5, scale=1.0, end=None, after=1.0):
     return render(objs, (l - pad, b - pad, r + pad, t + pad), scale)
 
 
+# the tavern table (DnDTavern.lua), as the server's messages leave it: python tools/preview_games.py --tavern [scenes]
+TAVERN_SCENES = {
+    "t_menu": ["GO^Innkeeper Belm^dice,cards^6000^52345^1^2500"],
+    "t_dice": ["GO^Innkeeper Belm^dice,cards^3000^52345^1",
+               "GS^dice^500^yours^4,4,2^6,3,1^0^0^Belm rolls a pair of 4s. You roll 10.^2"],
+    "t_dice_won": ["GO^Innkeeper Belm^dice,cards^3000^52345^1",
+                   "GS^dice^500^done^4,4,2^6,6,6^1^0^Your triple 6s against Belm's a pair of 4s.^1"],
+    "t_cards": ["GO^Innkeeper Belm^dice,cards^3000^52345^1", "GS^cards^1000^yours^40,?^9,26^17^0^Hit or stand?^2"],
+    "t_cards_lost": ["GO^Innkeeper Belm^dice,cards^3000^52345^1", "GS^cards^1000^done^40,30^9,26,44^27^0^27 - bust.^-1"],
+    "t_drink": ["GO^Brewer Hilda^drink^3000^52345^0",
+                "GS^drink^500^yours^2^1^0^Dwarven Whiskey^0^Next round: Dwarven Whiskey.^2"],
+}
+TAVERN_TICK = """
+for i = 1, %d do SetNow(GetTime() + 0.02) local f = DnDTavern:GetScript("OnUpdate") if f then f(DnDTavern, 0.02) end end
+"""
+
+
+def tavern_shot(msgs, at=1.0, scale=1.0):
+    L = runtime()
+    for m in msgs:
+        L.execute('DnD_Tavern("%s")' % m)
+        L.execute(TAVERN_TICK % 3)
+    L.execute(TAVERN_TICK % int(at / 0.02))
+    objs = snapshot(L)
+    seq = dict(L.eval("DnDTavern").items())["seq"]
+    panel = next(o for o in objs if o.seq == seq)
+    l, b, r, t = Layout(objs).rect(panel)
+    return render(objs, (l - 6, b - 6, r + 6, t + 6), scale)
+
+
+def tavern_main():
+    out = Path(OUT)
+    out.mkdir(parents=True, exist_ok=True)
+    want = [a for a in sys.argv[1:] if not a.startswith("--")] or list(TAVERN_SCENES)
+    shots = []
+    for k in want:
+        im = tavern_shot(TAVERN_SCENES[k])
+        im.convert("RGB").save(out / f"{k}.png")
+        shots.append(im)
+        print(out / f"{k}.png")
+    cols = 3
+    tw = 600
+    th = int(shots[0].height * tw / shots[0].width)
+    sheet = Image.new("RGB", (cols * tw, math.ceil(len(shots) / cols) * th), (12, 11, 10))
+    for i, im in enumerate(shots):
+        sheet.paste(im.convert("RGB").resize((tw, th), Image.LANCZOS), ((i % cols) * tw, (i // cols) * th))
+    sheet.save(out / "_tavern.png")
+    print(out / "_tavern.png")
+
+
 def main():
+    if "--tavern" in sys.argv:
+        return tavern_main()
     ap = argparse.ArgumentParser()
     ap.add_argument("kinds", nargs="*")
     ap.add_argument("--at", type=float, default=1.5)

@@ -322,3 +322,27 @@ DIALOGUE = {
     12490: ("The mountain wakes all the way. It stands. The ground goes out from under you.",
             [("This is going to hurt.", "", 0, FIGHT, FIGHT, "")], {"speaker": 1, "emote": ROAR}),
 }
+
+
+# ---- the wager: a game of chance instead of a fight (dialogue_defs.wager; DndTavern.cpp OpenWager)
+from dialogue_defs import (BOW, CHEER, END, FIGHT, LAUGH, NO, ONCE, PEACE, QUESTION, ROAR, RUDE, SHOUT,  # noqa: E402
+                           SOUR, add_to_hub, pay, wager)
+add_to_hub(DIALOGUE, 11201, wager('Roll dice for the toll. I win: no toll. You win: double toll.', "dice", 1000, 11271, 11272))
+DIALOGUE.update({
+    11271: ('Tho\'grun stares at the dice. His face goes dark. "Dice... LIE." He stands up, all of him, and his friends close in. "Dice cheat Tho\'grun. Small thing cheat Tho\'grun."', [
+        pay("The dice are fair. Keep half your losings anyway - for the tooth.", 500, PEACE),
+        ("A wager's a wager, Tho'grun. Stand aside.", "", 0, FIGHT, FIGHT, ""),
+        ("(Back away slowly.)", "", 0, END, END, ""),
+    ], {"emote": ROAR}),
+    11272: ('"Tho\'grun WIN!" He crushes your silver into his fist and winces at his jaw. "Toll doubled. Pay."', [
+        pay('(Pay the toll as well.)', 1000, SOUR),
+        wager('Double or nothing.', "dice", 2000, 11271, 11273, ONCE),
+        ("I'll pay you in steel.", "", 0, FIGHT, FIGHT, ""),
+        ('(Turn round.)', "", 0, END, END, ""),
+    ], {"emote": LAUGH}),
+    11273: ('"Again Tho\'grun win!" He holds out the shield-sized hand. "Pay. Or Tho\'grun keeps both halves."', [
+        pay('(Pay the toll.)', 1000, SOUR),
+        ('Come and take your halves.', "", 0, FIGHT, FIGHT, ""),
+        ('(Turn round.)', "", 0, END, END, ""),
+    ], {"emote": LAUGH}),
+})

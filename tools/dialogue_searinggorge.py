@@ -330,3 +330,25 @@ DIALOGUE = {
     14490: ("\"Then BURN with them!\" The chains glow white and the fire lunges as far as they'll let it.",
             [("Here it comes!", "", 0, FIGHT, FIGHT, "")], {"speaker": 1, "emote": ROAR}),
 }
+
+
+# ---- the wager: a game of chance instead of a fight (dialogue_defs.wager; DndTavern.cpp OpenWager)
+from dialogue_defs import (BOW, CHEER, END, FIGHT, LAUGH, NO, ONCE, PEACE, QUESTION, ROAR, RUDE, SHOUT,  # noqa: E402
+                           SOUR, add_to_hub, pay, wager)
+add_to_hub(DIALOGUE, 13601, wager('(To the watchman.) You look bored. One hand of twenty-one? If I win, the three of you pack up and go.', "cards", 1000, 13671, 13672))
+DIALOGUE.update({
+    13671: ('The watchman throws down his cards. "Bah. I\'m not paid enough to guard rocks." He boots the nearest geologist. "Pack it up. We\'re done here."', [
+        ("(Watch them go.)", "", 0, PEACE, PEACE, ""),
+    ], {"emote": NO}),
+    13672: ('The watchman sweeps up your silver, grinning. "That\'s what the view costs. The view\'s over." He lowers the halberd.', [
+        pay('(Pay him to look the other way.)', 1000, SOUR),
+        wager('Double or nothing.', "cards", 2000, 13671, 13673, ONCE),
+        ("Then let's see that halberd work.", "", 0, FIGHT, FIGHT, ""),
+        ('(Leave them to their rocks.)', "", 0, END, END, ""),
+    ], {"emote": RUDE}),
+    13673: ('"Twice! You should stick to digging." He sets his feet. "Pay up, or the hole gets a new tenant."', [
+        pay('(Pay him to look the other way.)', 1000, SOUR),
+        ('Try it.', "", 0, FIGHT, FIGHT, ""),
+        ('(Leave them to their rocks.)', "", 0, END, END, ""),
+    ], {"emote": LAUGH}),
+})

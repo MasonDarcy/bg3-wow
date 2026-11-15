@@ -138,3 +138,25 @@ DIALOGUE = {
     3490: ('"Enough." The insurgent stands, and the sapper hefts a lit casing. "Should\'ve walked on."',
            [("Too late now.", "", 0, FIGHT, FIGHT, "")], {"emote": ROAR}),
 }
+
+
+# ---- the wager: a game of chance instead of a fight (dialogue_defs.wager; DndTavern.cpp OpenWager)
+from dialogue_defs import (BOW, CHEER, END, FIGHT, LAUGH, NO, ONCE, PEACE, QUESTION, ROAR, RUDE, SHOUT,  # noqa: E402
+                           SOUR, add_to_hub, pay, wager)
+add_to_hub(DIALOGUE, 3201, wager('Drink me for it. Last one standing decides the toll.', "drink", 500, 3271, 3272))
+DIALOGUE.update({
+    3271: ('Gor\'mul sways, sits down hard in the road and starts to snore. Chok\'sul looks at him, then at you, then shrugs. "...Gor\'mul say small thing can go. Gor\'mul say nothing. Small thing go."', [
+        ("(Step over him.)", "", 0, PEACE, PEACE, ""),
+    ], {"emote": QUESTION}),
+    3272: ('You wake in the ditch with a head like a drum. Gor\'mul is still upright, hiccuping, counting your silver on his fingers. "Small thing drink like baby. Toll STILL owed."', [
+        pay('(Pay the toll as well.)', 500, SOUR),
+        wager('Again. Double or nothing.', "drink", 1000, 3271, 3273, ONCE),
+        ('(Get up swinging.)', "", 0, FIGHT, FIGHT, ""),
+        ('(Crawl away.)', "", 0, END, END, ""),
+    ], {"emote": LAUGH}),
+    3273: ('"HA! Small thing fall down AGAIN!" Gor\'mul thumps his club into his palm. "Pay toll. Or smash."', [
+        pay('(Pay the toll.)', 500, SOUR),
+        ('Smash, then.', "", 0, FIGHT, FIGHT, ""),
+        ('(Crawl away again.)', "", 0, END, END, ""),
+    ], {"emote": LAUGH}),
+})

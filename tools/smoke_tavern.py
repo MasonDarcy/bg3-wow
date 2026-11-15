@@ -58,7 +58,7 @@ def main():
         L.execute((ADDON / f).read_text(encoding="utf-8"))
     steps = [
         ('DnD_Tavern("GO^Innkeeper Belm^dice,cards^3000^50000") Tick(0.3)', None),
-        ('Btn("5 gp"):Click() Btn("Highroll"):Click()', "tav^play^dice^500"),
+        ('DnD_TavernBet(500) Btn("Highroll"):Click()', "tav^play^dice^500"),
         ('DnD_Tavern("GS^dice^500^yours^2,3,4^1,1,5^0^0^Belm rolls 9.^2") Tick(1)', None),
         # select the third die by clicking where it is drawn (x +72 from the middle, y = inset + 222 from the top)
         ('local P = DnDTavern; P.GetLeft = function() return 0 end; P.GetTop = function() return 410 end; '
@@ -67,11 +67,11 @@ def main():
         ('DnD_Tavern("GS^dice^500^done^2,3,4^1,1,6^1^0^Your pair against 9.^1") Tick(1) Btn("Again"):Click()', "tav^play^dice^500"),
         ('DnD_Tavern("GS^dice^500^yours^6,6,1^2,3,5^0^0^^2") Tick(1) Btn("Stand"):Click()', "tav^act^stand"),
         ('DnD_Tavern("GS^dice^500^done^6,6,1^2,3,5^0^0^lost^-1") Btn("Other games"):Click() Btn("Thane\'s Twenty-One"):Click()',
-         "tav^play^cards^500"),
+         ["tav^menu", "tav^play^cards^500"]),
         ('DnD_Tavern("GS^cards^500^yours^36,?^20,4^8^0^Hit or stand?^2") Tick(1) Btn("Hit"):Click()', "tav^act^hit"),
         ('DnD_Tavern("GS^cards^500^yours^36,?^20,4,47^19^0^Hit or stand?^2") Tick(1) Btn("Palm a card"):Click()', "tav^act^cheat"),
         ('DnD_Tavern("GS^cards^500^done^36,24^20,4,47^19^1^19 vs 17^1") Tick(1)', None),
-        ('DnD_Tavern("GO^Ragnar Thunderbrew^drink^3000^50000") Btn("10 gp"):Click() Btn("Drinking Contest"):Click()', "tav^play^drink^1000"),
+        ('DnD_Tavern("GO^Ragnar Thunderbrew^drink^3000^50000") DnD_TavernBet(1000) Btn("Drinking Contest"):Click()', "tav^play^drink^1000"),
         ('DnD_Tavern("GS^drink^1000^yours^0^0^0^Thunder Ale^0^Two mugs.^2") Tick(0.5) Btn("Drink!"):Click()', "tav^act^drink"),
         ('DnD_Tavern("GS^drink^1000^yours^1^1^0^Dark Stout^0^Next round.^2") Tick(1) Btn("Spittoon"):Click()', "tav^act^cheat"),
         ('DnD_Tavern("GS^drink^1000^yours^2^1^1^Dwarven Whiskey^1^Next.^2") Tick(1) Btn("Concede"):Click()', "tav^act^concede"),
@@ -85,7 +85,7 @@ def main():
         try:
             L.execute(code)
             sent = list(L.eval("sent").values())
-            ok = want is None or sent == [want]
+            ok = want is None or sent == (want if isinstance(want, list) else [want])
         except Exception as e:  # noqa: BLE001
             ok, sent = False, [str(e).splitlines()[0]]
         bad += not ok

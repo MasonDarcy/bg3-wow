@@ -628,3 +628,25 @@ DIALOGUE = {
            narr(leaves="0")),
     2405: ("The bear spins round, honey everywhere, and charges.", [("Oh no.", "", 0, FIGHT, FIGHT, "")], narr(emote=ROAR)),
 }
+
+
+# ---- the wager: a game of chance instead of a fight (dialogue_defs.wager; DndTavern.cpp OpenWager)
+from dialogue_defs import (BOW, CHEER, END, FIGHT, LAUGH, NO, ONCE, PEACE, QUESTION, ROAR, RUDE, SHOUT,  # noqa: E402
+                           SOUR, add_to_hub, pay, wager)
+add_to_hub(DIALOGUE, 2301, wager('Roll you for the toll. I win, I walk free. You win, you take my silver.', "dice", 300, 2371, 2372))
+DIALOGUE.update({
+    2371: ('The headhunter stares at the bones, then spits in the snow. "De spirits be cursed today." He waves you past. "Go on, little one. Vejrek never hear \'bout dis."', [
+        ("My thanks to the spirits.", "", 0, PEACE, PEACE, ""),
+    ], {"emote": NO}),
+    2372: ('"De spirits be wit\' me!" He sweeps up your silver. "An\' de toll still be owed, mon."', [
+        pay('(Pay the toll on top.)', 300, SOUR),
+        wager('Double or nothing.', "dice", 600, 2371, 2373, ONCE),
+        ('Then I take it back.', "", 0, FIGHT, FIGHT, ""),
+        ('(Turn back, lighter.)', "", 0, END, END, ""),
+    ], {"emote": LAUGH}),
+    2373: ('"Ya keep bringin\' me silver, I keep takin\' it." His outrider grins. "Now pay de toll - or bleed."', [
+        pay('(Pay the toll.)', 300, SOUR),
+        ('Bleed, then.', "", 0, FIGHT, FIGHT, ""),
+        ('(Turn back.)', "", 0, END, END, ""),
+    ], {"emote": LAUGH}),
+})

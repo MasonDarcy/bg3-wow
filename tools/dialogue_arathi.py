@@ -346,3 +346,25 @@ DIALOGUE = {
     8590: ("The circle cracks right through. The exiles come out of it - but they have been caged too long to know "
            "friend from jailer.", [("Easy -!", "", 0, FIGHT, FIGHT, "")], {"emote": ROAR}),
 }
+
+
+# ---- the wager: a game of chance instead of a fight (dialogue_defs.wager; DndTavern.cpp OpenWager)
+from dialogue_defs import (BOW, CHEER, END, FIGHT, LAUGH, NO, ONCE, PEACE, QUESTION, ROAR, RUDE, SHOUT,  # noqa: E402
+                           SOUR, add_to_hub, pay, wager)
+add_to_hub(DIALOGUE, 7901, wager('Cut you for it. One hand of twenty-one: I win, the cart goes back to its farmer and I walk on.', "cards", 800, 7971, 7972))
+DIALOGUE.update({
+    7971: ('He looks at your cards, then at his. "Well, damn." He tips his hat. "A Syndicate man pays his debts. Mostly." He whistles, and the three of them melt into the trees.', [
+        ("(Lead the horse home.)", "", 0, PEACE, PEACE, ""),
+    ], {"emote": BOW}),
+    7972: ('"Two purses it is." He pockets your silver. "And since you\'re so fond of paying..." Up the bank, the bowman draws.', [
+        pay('(Pay him to let you and the cart go.)', 800, SOUR),
+        wager('Double or nothing.', "cards", 1600, 7971, 7973, ONCE),
+        ('(Draw before he looses.)', "", 0, FIGHT, FIGHT, ""),
+        ('(Walk on by, lighter.)', "", 0, END, END, ""),
+    ], {"emote": LAUGH}),
+    7973: ('"You\'re the best customer this road\'s had all week." Both bows are up now. "Everything, friend. Remember?"', [
+        pay('(Pay him to let you go.)', 800, SOUR),
+        ('Not everything.', "", 0, FIGHT, FIGHT, ""),
+        ('(Walk on by.)', "", 0, END, END, ""),
+    ], {"emote": LAUGH}),
+})

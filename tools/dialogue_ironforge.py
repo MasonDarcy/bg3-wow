@@ -411,3 +411,25 @@ DIALOGUE = {
     16290: ("\"How tiresome.\" The senator stands, and fire kindles in his palm.",
             [("Here we go.", "", 0, FIGHT, FIGHT, "")], {"speaker": 1, "emote": ROAR}),
 }
+
+
+# ---- the wager: a game of chance instead of a fight (dialogue_defs.wager; DndTavern.cpp OpenWager)
+from dialogue_defs import (BOW, CHEER, END, FIGHT, LAUGH, NO, ONCE, PEACE, QUESTION, ROAR, RUDE, SHOUT,  # noqa: E402
+                           SOUR, add_to_hub, pay, wager)
+add_to_hub(DIALOGUE, 16101, wager("A drinking contest. Last one on his stool wins - and if it's me, you pay for the damage and go.", "drink", 1500, 16171, 16172))
+DIALOGUE.update({
+    16171: ('The loudest Dark Iron slides gently off his stool and doesn\'t get up. His friends look at him, at you, at the door. "He\'s... he\'s never lost," one whispers. They haul him out by the boots. The barkeep starts to cry.', [
+        ("(Help the barkeep up.)", "", 0, PEACE, PEACE, ""),
+    ], {"emote": CHEER}),
+    16172: ('You come round in a puddle of ale. The Dark Iron is standing on the bar, crowing. "Ha! Lightweight! Pay up - and buy the next round!"', [
+        pay('(Pay for the round - and the damage.)', 1500, SOUR),
+        wager('Again. Double or nothing.', "drink", 2500, 16171, 16173, ONCE),
+        ('(Swing a stool at him.)', "", 0, FIGHT, FIGHT, ""),
+        ('(Stagger out.)', "", 0, END, END, ""),
+    ], {"emote": LAUGH}),
+    16173: ('"Twice under the table!" The three of them are singing about you now. "Pay for the drinks, or we break YOU next."', [
+        pay('(Pay for the drinks.)', 1500, SOUR),
+        ('(Swing a stool.)', "", 0, FIGHT, FIGHT, ""),
+        ('(Stagger out.)', "", 0, END, END, ""),
+    ], {"emote": LAUGH}),
+})

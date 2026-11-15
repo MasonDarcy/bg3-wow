@@ -417,3 +417,25 @@ DIALOGUE = {
     18390: ("Bartleby swings. Harry ducks. You're in the way.", [("Of course.", "", 0, FIGHT, FIGHT, "")],
             {"speaker": 1, "emote": ROAR}),
 }
+
+
+# ---- the wager: a game of chance instead of a fight (dialogue_defs.wager; DndTavern.cpp OpenWager)
+from dialogue_defs import (BOW, CHEER, END, FIGHT, LAUGH, NO, ONCE, PEACE, QUESTION, ROAR, RUDE, SHOUT,  # noqa: E402
+                           SOUR, add_to_hub, pay, wager)
+add_to_hub(DIALOGUE, 18301, wager('(Slap the silver on a table.) Bartleby! Dice with me. Win, and I buy you a new ring. Lose, and you sit down.', "dice", 1500, 18371, 18372))
+DIALOGUE.update({
+    18371: ('Bartleby squints at the dice, roars with laughter and slaps Harry on the back. "Can\'t argue with DICE!" Harry sighs, rubs his neck, and buys him an ale.', [
+        ("(Buy the old soldier one too.)", "", 0, PEACE, PEACE, ""),
+    ], {"emote": LAUGH}),
+    18372: ('Bartleby wins, and it only makes him angrier. "Even the DICE are thieves in here!" He turns back to Harry with his fists up.', [
+        pay('(Buy the whole house a round to calm it.)', 1500, SOUR),
+        wager('Double or nothing, Bartleby!', "dice", 2500, 18371, 18373, ONCE),
+        ('(Get between them.)', "", 0, FIGHT, FIGHT, ""),
+        ('(Slip out.)', "", 0, END, END, ""),
+    ], {"emote": SHOUT}),
+    18373: ('"THIEVES! ALL OF YOU!" A chair goes over. The room is a held breath.', [
+        pay('(Buy the whole house a round.)', 1500, SOUR),
+        ('(Get between them.)', "", 0, FIGHT, FIGHT, ""),
+        ('(Slip out.)', "", 0, END, END, ""),
+    ], {"emote": SHOUT}),
+})

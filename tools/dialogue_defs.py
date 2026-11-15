@@ -49,3 +49,30 @@ def need(clues, **kw):
     d = {"need": clues}
     d.update(kw)
     return d
+
+
+# A game of chance with an encounter's talker (DndDialogue.cpp / DndTavern.cpp OpenWager): one hand at their table for a
+# stake in copper (1 gp = 100 = a WoW silver). game: "dice" (Highroll), "cards" (Twenty-One) or "drink" (a drinking
+# contest). Win -> `win` (a node, or PEACE); lose -> `lose`; a push comes back to the same screen; caught cheating at the
+# table starts a fight in which the PLAYERS are Surprised. Write the losing node so they still want blood - unless you
+# pay (`pay`), try again (another wager, ONCE), fight, or walk away.
+def wager(text, game, stake, win, lose, extra=None):
+    assert game in ("dice", "cards", "drink") and 100 <= stake <= 2500 and stake % 100 == 0, (game, stake)
+    return (text, "", 0, win, lose, f"wager:{game}:{stake}", extra or {})
+
+
+# An option that costs coin (copper): shown only to a character who has it, taken when picked.
+def pay(text, copper, nxt, extra=None):
+    return (text, "", 0, nxt, nxt, f"coin:{copper}", extra or {})
+
+
+# Put an option into an encounter's hub: its opening screen and every screen that repeats the opening's options, just
+# before the plain attack (or at the end).
+def add_to_hub(dialogue, start, option):
+    hub = [o[0] for o in dialogue[start][1]]
+    for nid in [k for k, node in dialogue.items() if [o[0] for o in node[1]] == hub]:
+        node = dialogue[nid]
+        opts = list(node[1])
+        at = next((i for i, o in enumerate(opts) if o[3] == FIGHT and not o[1] and not o[5]), len(opts))
+        opts.insert(at, option)
+        dialogue[nid] = (node[0], opts) + tuple(node[2:])

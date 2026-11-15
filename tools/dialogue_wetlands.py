@@ -371,3 +371,25 @@ DIALOGUE = {
            "cauldron and stoppers it with his thumb. \"Lads. Show our guest what it does.\"",
            [("That's a terrible idea.", "", 0, FIGHT, FIGHT, "")], {"speaker": 1, "emote": ROAR}),
 }
+
+
+# ---- the wager: a game of chance instead of a fight (dialogue_defs.wager; DndTavern.cpp OpenWager)
+from dialogue_defs import (BOW, CHEER, END, FIGHT, LAUGH, NO, ONCE, PEACE, QUESTION, ROAR, RUDE, SHOUT,  # noqa: E402
+                           SOUR, add_to_hub, pay, wager)
+add_to_hub(DIALOGUE, 5801, wager('A wager, Wyrmscale. Dice, in front of your grunts. I win, I walk your road. I lose, you keep my purse.', "dice", 800, 5871, 5872))
+DIALOGUE.update({
+    5871: ('He looks at the dice for a long moment. Then he laughs, short and hard. "Fair\'s fair. A Dragonmaw keeps a wager in front of his grunts." He jerks his head at the cart. "Go - before I think better of it."', [
+        ("(Walk the road.)", "", 0, PEACE, PEACE, ""),
+    ], {"emote": LAUGH}),
+    5872: ('He scoops your silver into the scale coat. "My road, my dice, my silver. And you still owe me your boots."', [
+        pay('(Pay him for the road as well.)', 800, SOUR),
+        wager('Double or nothing.', "dice", 1600, 5871, 5873, ONCE),
+        ('Come and take my boots.', "", 0, FIGHT, FIGHT, ""),
+        ('(Back down the tunnel.)', "", 0, END, END, ""),
+    ], {"emote": RUDE}),
+    5873: ('"You gamble like a dwarf drinks - badly, and often." The grunts are laughing now. "Boots. Or blood."', [
+        pay('(Pay him for the road.)', 800, SOUR),
+        ('Blood, then.', "", 0, FIGHT, FIGHT, ""),
+        ('(Back down the tunnel.)', "", 0, END, END, ""),
+    ], {"emote": LAUGH}),
+})

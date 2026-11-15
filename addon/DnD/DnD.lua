@@ -2110,7 +2110,22 @@ DnD_TRAINED_ONLY = { ["Sleight of Hand"] = true, Arcana = true, History = true, 
 local function OptionLabel(i, o)
     local tag = ""
     local spell = o.req:match("^spell:(.+)$")            -- "spell:Grease" -> a purple [CAST GREASE]
-    if spell then
+    local wgame, wstake = o.req:match("^wager:(%a+):(%d+)$")   -- "wager:dice:300" -> [WAGER: HIGHROLL, 3s]
+    local price = o.req:match("^coin:(%d+)$")            -- "coin:500" -> [PAY 5s]
+    local function coins(c)
+        c = tonumber(c) or 0
+        local g, sv, k = math.floor(c / 10000), math.floor(c / 100) % 100, c % 100
+        local out = (g > 0 and (g .. "|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t ") or "")
+            .. (sv > 0 and (sv .. "|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t ") or "")
+            .. (k > 0 and (k .. "|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t ") or "")
+        return (out:gsub(" $", ""))
+    end
+    if wgame then
+        local games = { dice = "HIGHROLL", cards = "TWENTY-ONE", drink = "DRINKING CONTEST" }
+        tag = tag .. "|cffffd100[WAGER: " .. (games[wgame] or wgame:upper()) .. ", " .. coins(wstake) .. "|cffffd100]|r "
+    elseif price then
+        tag = tag .. "|cffffd100[PAY " .. coins(price) .. "|cffffd100]|r "
+    elseif spell then
         tag = tag .. "|cffb48cff[CAST " .. spell:upper() .. "]|r "
     elseif o.req ~= "" then
         local ab, n = o.req:match("^(%a+)>=(%d+)$")      -- "INT>=14" -> [INT 14]

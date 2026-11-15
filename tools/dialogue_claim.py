@@ -133,3 +133,25 @@ DIALOGUE = {
         ("So be it.", "", 0, FIGHT, FIGHT, ""),
     ], {"emote": SHOUT}),
 }
+
+
+# ---- the wager: a game of chance instead of a fight (dialogue_defs.wager; DndTavern.cpp OpenWager)
+from dialogue_defs import (BOW, CHEER, END, FIGHT, LAUGH, NO, ONCE, PEACE, QUESTION, ROAR, RUDE, SHOUT,  # noqa: E402
+                           SOUR, add_to_hub, pay, wager)
+add_to_hub(DIALOGUE, 701, wager('Dice, then. Three each, high roll. I win, you let me be - you win, you keep my silver.', "dice", 200, 771, 772))
+DIALOGUE.update({
+    771: ('Grumbold glares at the dice as if they\'d bitten him. "Bah! Dice never did like me." He spits. "A wager\'s a wager, wee one. Off wi\' ye."', [
+        ("Pleasure doing business.", "", 0, PEACE, PEACE, ""),
+    ], {"emote": NO}),
+    772: ('"Ha! Yer silver\'s mine, sneak!" He bites the coin. "Now clear off - or would ye like to lose the rest the hard way?"', [
+        pay('(Hand him two silver more to forget he saw you.)', 200, SOUR),
+        wager('Double or nothing.', "dice", 400, 771, 773, ONCE),
+        ("I'll take it back with steel.", "", 0, FIGHT, FIGHT, ""),
+        ('(Leave, lighter.)', "", 0, END, END, ""),
+    ], {"emote": LAUGH}),
+    773: ('"Two in a row! The stone loves me today." He pockets the lot. "Now git, before I lose me temper."', [
+        pay('(Pay him two silver more to be left alone.)', 200, SOUR),
+        ("Then I'll have it back the hard way.", "", 0, FIGHT, FIGHT, ""),
+        ('(Leave, lighter still.)', "", 0, END, END, ""),
+    ], {"emote": LAUGH}),
+})

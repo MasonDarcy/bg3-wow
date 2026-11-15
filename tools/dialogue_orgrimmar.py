@@ -322,3 +322,25 @@ DIALOGUE = {
     24990: ("\"Then let the spirits judge you.\" The Far Seer rises, and lightning crackles between his totems.",
             [("Here it comes.", "", 0, FIGHT, FIGHT, "")], {"speaker": 1, "emote": ROAR}),
 }
+
+
+# ---- the wager: a game of chance instead of a fight (dialogue_defs.wager; DndTavern.cpp OpenWager)
+from dialogue_defs import (BOW, CHEER, END, FIGHT, LAUGH, NO, ONCE, PEACE, QUESTION, ROAR, RUDE, SHOUT,  # noqa: E402
+                           SOUR, add_to_hub, pay, wager)
+add_to_hub(DIALOGUE, 24001, wager('A game, Neeru. Dice. You win my silver; I win, you never saw me.', "dice", 2000, 24071, 24072))
+DIALOGUE.update({
+    24071: ('Neeru\'s too-bright eyes flick from the dice to you. "The Blade is... generous today." He bows. "Neeru never saw you. Neeru never sees anyone."', [
+        ("(Leave the Cleft.)", "", 0, PEACE, PEACE, ""),
+    ], {"emote": BOW}),
+    24072: ('"Ahh, the shadows favour Neeru." Your silver vanishes into his sleeve. "And now you owe Neeru more than coin. Your silence, perhaps. Or your blood."', [
+        pay('(Buy his silence.)', 2000, SOUR),
+        wager('Double or nothing.', "dice", 2500, 24071, 24073, ONCE),
+        ('Blood it is.', "", 0, FIGHT, FIGHT, ""),
+        ('(Leave, lighter.)', "", 0, END, END, ""),
+    ], {"emote": LAUGH}),
+    24073: ('"Again! You are Neeru\'s favourite customer." Behind the stall, something in a jar moves. "Silence, or blood?"', [
+        pay('(Buy his silence.)', 2000, SOUR),
+        ('Blood.', "", 0, FIGHT, FIGHT, ""),
+        ('(Leave.)', "", 0, END, END, ""),
+    ], {"emote": LAUGH}),
+})

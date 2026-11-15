@@ -279,3 +279,25 @@ DIALOGUE = {
     20490: ("\"Tasting's over.\" Garrick draws, and his thugs come at you.", [("Come on.", "", 0, FIGHT, FIGHT, "")],
             {"speaker": 1, "emote": ROAR}),
 }
+
+
+# ---- the wager: a game of chance instead of a fight (dialogue_defs.wager; DndTavern.cpp OpenWager)
+from dialogue_defs import (BOW, CHEER, END, FIGHT, LAUGH, NO, ONCE, PEACE, QUESTION, ROAR, RUDE, SHOUT,  # noqa: E402
+                           SOUR, add_to_hub, pay, wager)
+add_to_hub(DIALOGUE, 19701, wager('Cards, then. One hand of twenty-one - my silver against your road.', "cards", 800, 19771, 19772))
+DIALOGUE.update({
+    19771: ('She stares at your hand, and for once she isn\'t smiling. Then she laughs, delighted. "Oh, I like you. Nobody beats me at my own game." She waves the lookouts back. "Go on, interesting person. The road\'s yours."', [
+        ("(Tip your hat and go.)", "", 0, PEACE, PEACE, ""),
+    ], {"emote": LAUGH}),
+    19772: ('"Ah, the house always wins." She tucks your silver into her boot. "Again? Or shall my friends search you for the rest?"', [
+        pay('(Pay the toll and be done with her.)', 800, SOUR),
+        wager('Again. Double or nothing.', "cards", 1600, 19771, 19773, ONCE),
+        ('Let them try.', "", 0, FIGHT, FIGHT, ""),
+        ('(Keep walking, lighter.)', "", 0, END, END, ""),
+    ], {"emote": LAUGH}),
+    19773: ('"You really should stop playing with me, darling." The crossbows come up. "Pay, or my friends start searching."', [
+        pay('(Pay the toll.)', 800, SOUR),
+        ('Let them try.', "", 0, FIGHT, FIGHT, ""),
+        ('(Keep walking.)', "", 0, END, END, ""),
+    ], {"emote": LAUGH}),
+})

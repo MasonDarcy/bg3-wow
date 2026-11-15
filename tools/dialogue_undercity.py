@@ -403,3 +403,25 @@ DIALOGUE = {
     22190: ("\"Then join the song.\" Sharlindra's mouth opens far too wide.",
             [("Here it comes.", "", 0, FIGHT, FIGHT, "")], {"speaker": 1, "emote": ROAR}),
 }
+
+
+# ---- the wager: a game of chance instead of a fight (dialogue_defs.wager; DndTavern.cpp OpenWager)
+from dialogue_defs import (BOW, CHEER, END, FIGHT, LAUGH, NO, ONCE, PEACE, QUESTION, ROAR, RUDE, SHOUT,  # noqa: E402
+                           SOUR, add_to_hub, pay, wager)
+add_to_hub(DIALOGUE, 20901, wager("A gentleman's wager, Gant. One hand. I win, we never met.", "cards", 2000, 20971, 20972))
+DIALOGUE.update({
+    20971: ('Gant turns your cards over himself, slowly, and nods. "Clean. I\'d have bet my feather on a marked deck." He sheathes the knife. "We never met."', [
+        ("(Leave him to his corner.)", "", 0, PEACE, PEACE, ""),
+    ], {"emote": BOW}),
+    20972: ('"House rules - Ravenholdt\'s house." He fans your silver like a hand of cards. "Now. What else have you got that I want?"', [
+        pay('(Buy his silence.)', 2000, SOUR),
+        wager('Double or nothing.', "cards", 2500, 20971, 20973, ONCE),
+        ('My blade, if you want it.', "", 0, FIGHT, FIGHT, ""),
+        ('(Walk away, lighter.)', "", 0, END, END, ""),
+    ], {"emote": LAUGH}),
+    20973: ('"You\'d be a fine mark, if you weren\'t such a poor one." The knife stops moving. "Silence costs. Pay it."', [
+        pay('(Buy his silence.)', 2000, SOUR),
+        ('No.', "", 0, FIGHT, FIGHT, ""),
+        ('(Walk away.)', "", 0, END, END, ""),
+    ], {"emote": RUDE}),
+})

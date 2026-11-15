@@ -220,15 +220,30 @@ strikes, a gale's longer jumps, fog's -5 to passive Perception. Indoors nothing 
 buff (spells 200301-200308; tooltips in `tools/make_patch.py`). `.dnd weather [kind]` shows or sets it for your zone.
 
 Tavern games: innkeepers and tavern hands offer Highroll (3d6, one reroll) and Thane's Twenty-One (blackjack); brewers a
-drinking contest (CON saves, rising DC, dwarves have advantage; WoW's own drunk effect). Wagers of 1 / 5 / 10 gp, a
-finite purse per villager, Sleight of Hand cheats that get you banned from that table when caught. Server:
-`DndTavern.cpp` (deals and rolls with `Dnd::D`, so the jig rigs it); addon: `DnDTavern.lua`; which roles play what:
-`GAMES` in `tools/townsfolk.py`. `python tools/smoke_tavern.py` drives the table offline.
+drinking contest (CON saves, rising DC, dwarves have advantage; WoW's own drunk effect). Wagers are any whole silver
+from 1 to 25 (a slider; money is shown as the bag shows it - 1 gp here is a WoW silver), a 60-silver purse per villager,
+Sleight of Hand cheats that get you banned from that table when caught. About a third of villagers are hot-headed
+(fixed per villager): catch one cheating and they swing at you; clean one out and they accuse you (Persuasion DC 13, or
+it comes to blows). A brawl is a real fight in which nobody dies - 0 HP is out cold (`StartBrawl` / `BrawlKnockOut` in
+`DndCombat.cpp`, the villager fighting with `BrawlerStats` and its own health back afterwards); win it and a cheat's
+stake comes back, lose it and you wake up lighter. Server: `DndTavern.cpp` (deals and rolls with `Dnd::D`, so the jig
+rigs it); addon: `DnDTavern.lua`; which roles play what: `GAMES` in `tools/townsfolk.py`. `python tools/smoke_tavern.py`
+drives the table offline; `python tools/preview_games.py --tavern` shoots the table.
+
+Encounter wagers: a dialogue option `wager(text, game, stake, win, lose)` (`tools/dialogue_defs.py`; stored as
+`req = "wager:<game>:<copper>"`) plays one hand at a table against the talker (`OpenWager`), then the talk goes on:
+a win to `win`, a loss to `lose`, a push back to the same screen, a caught cheat to a fight in which the players are
+Surprised (`WagerResult`). `pay(text, copper, next)` (`req = "coin:<copper>"`) is a price: shown to those who have it,
+taken when picked. `add_to_hub` puts an option into an encounter's hub. About one talker per zone has one.
 
 Art: CC asset packs live in `assets/`, one folder per pack (licences there - don't ship the raw files; `assets/loose/` holds single images).
 `python tools/make_tavern_sprites.py` builds the textures from them (gold dragon frame, buttons, bar, card suits,
 drinks) into `addon/DnD/games/`; credits in `addon/DnD/CREDITS.txt`. `DnDSkin.lua` puts the dragon frame (nine-slice)
-round the treat card, the level-up popup, the minigame panel and the tavern table.
+round the treat card, the level-up popup, the minigame panel and the tavern table. The rest is rendered procedurally
+(flat-shaded, painted at 4x and scaled down): `make_treat_sprites.py` .. `make_treat_sprites5.py` (the minigames'
+sheets, `kit*.tga`; each file's docstring lists its cells), `make_game_backdrops.py` (the minigames' scenes),
+`make_tavern_sprites2.py` (the table's coins, candles, game tiles, drinks, slider and ribbon). `python
+tools/preview_games.py [games] [--win S | --lose S] [--sheet]` and `--tavern` shoot them offline into `data/previews/`.
 
 Shops: `tools/shops.py` rewrites stock items into 5e weapons, armour and potions (1 gp = 1 silver) and stocks villager
 vendors with them; a vendor's talk gets a "(Browse their wares.)" option.

@@ -331,3 +331,25 @@ DIALOGUE = {
     23490: ("\"Then hear them.\" Baine strikes the drum once, deep and huge, and draws his mace.",
             [("Here he comes.", "", 0, FIGHT, FIGHT, "")], {"speaker": 1, "emote": ROAR}),
 }
+
+
+# ---- the wager: a game of chance instead of a fight (dialogue_defs.wager; DndTavern.cpp OpenWager)
+from dialogue_defs import (BOW, CHEER, END, FIGHT, LAUGH, NO, ONCE, PEACE, QUESTION, ROAR, RUDE, SHOUT,  # noqa: E402
+                           SOUR, add_to_hub, pay, wager)
+add_to_hub(DIALOGUE, 22401, wager("A cup by your fire, Pala. Drink me under the table and I'll go - but if I'm the one standing, we talk.", "drink", 1500, 22471, 22472))
+DIALOGUE.update({
+    22471: ('Pala sets down her cup, wipes her mouth, and laughs - a deep, warm sound. "An outsider who can hold their drink. The fire likes you." She fills your cup herself. "Sit. Stay. No harm here tonight."', [
+        ("(Sit by her fire.)", "", 0, PEACE, PEACE, ""),
+    ], {"emote": LAUGH}),
+    22472: ('You come round on a pile of hides. Pala is standing over you with the ladle. "The fire doesn\'t ask who you are. But I do. And you can\'t hold your drink."', [
+        pay('(Pay for the drink, and then some.)', 1500, SOUR),
+        wager('Again. Double or nothing.', "drink", 2500, 22471, 22473, ONCE),
+        ('(Grab for the ladle.)', "", 0, FIGHT, FIGHT, ""),
+        ('(Leave her fire.)', "", 0, END, END, ""),
+    ], {"emote": NO}),
+    22473: ('"Twice on my floor." The ladle doesn\'t waver. "Pay what you owe and go, outsider."', [
+        pay('(Pay what you owe.)', 1500, SOUR),
+        ('(Grab for the ladle.)', "", 0, FIGHT, FIGHT, ""),
+        ('(Leave her fire.)', "", 0, END, END, ""),
+    ], {"emote": NO}),
+})
