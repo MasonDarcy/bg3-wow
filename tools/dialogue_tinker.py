@@ -203,3 +203,12 @@ DIALOGUE = {
         ("So be it.", "", 0, FIGHT, FIGHT, ""),
     ], {"emote": SHOUT}),
 }
+
+
+# ---- the story: the Exiles of Gnomeregan (tools/story.py, thread "exiles")
+from dialogue_defs import story_on as _story10  # noqa: E402
+_story10(DIALOGUE, 813, "fizzik_flaw,fizzik_friend")
+_story10(DIALOGUE, 815, "fizzik_friend")
+_story10(DIALOGUE, 822, "nim_forgiven,fizzik_friend,lean+1")
+_story10(DIALOGUE, 825, "nim_forgiven,fizzik_friend,lean+1")
+_story10(DIALOGUE, 824, "nim_punished,fizzik_friend")

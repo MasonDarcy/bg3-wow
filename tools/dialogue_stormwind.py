@@ -499,3 +499,10 @@ _hub(DIALOGUE, 17001, ("(Signal the Archbishop's men at the door.) Your shadow i
                        "", _need2("story:si7_letter,found:dragon_scale")))
 _hub(DIALOGUE, 17701, ("I have the Keep's watch rotas - the ones Lescovar sold to VanCleef.", "", 0, 17707, 17707, "",
                        _need2("story:keep_secrets", once=True)))
+
+
+# ---- the story: the Twilight's Hammer (tools/story.py, thread "twilight")
+from dialogue_defs import story_on as _story9  # noqa: E402
+_story9(DIALOGUE, 17604, "circle_broken")
+_story9(DIALOGUE, 17606, "circle_broken,rep:stormwind+1")
+_story9(DIALOGUE, 17607, "circle_broken,lamb_client")

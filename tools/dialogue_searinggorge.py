@@ -352,3 +352,71 @@ DIALOGUE.update({
         ('(Leave them to their rocks.)', "", 0, END, END, ""),
     ], {"emote": LAUGH}),
 })
+
+
+# ---- the story: the Deep Doors, the Twilight's Hammer, the Dark Iron Advance (tools/story.py)
+from dialogue_defs import (LAUGH as _L7, PEACE as _P7, add_to_hub as _hub7, need as _need7,  # noqa: E402
+                           story_on as _story7)
+# the Deep Doors
+_story7(DIALOGUE, 13803, "obsidion_rests,keeper_stood_down,rep:explorers+1,lean+1")
+_story7(DIALOGUE, 13804, "obsidion_relieved,keeper_stood_down,rep:explorers+1")
+_story7(DIALOGUE, 13805, "obsidion_passed")
+for _n in (13603, 13605, 13606):
+    _story7(DIALOGUE, _n, "geologists_gone")
+# the Twilight's Hammer
+for _n in (14003, 14004, 14005):
+    _story7(DIALOGUE, _n, "idolater_home,lean+1")
+for _n in (13403, 13405, 13406):
+    _story7(DIALOGUE, _n, "highlord_disgraced,highlord_gone")
+_hub7(DIALOGUE, 13401, ("(To the two cultists.) The boy at the idol went home. He'd worked out who your highlord meant "
+                        "to put on the altar first. Have you?", "", 0, 13409, 13409, "",
+                        _need7("story:idolater_home", once=True)))
+DIALOGUE.update({
+    13408: ("On a pulpit of black rock above Firewatch Ridge, a robed figure with burning eyes is preaching to two "
+            "cultists - and stops, mid-word, when he sees you. / \"YOU.\" The burning eyes narrow. \"Word travels on the "
+            "wind, little reader. You stood in the Forlorn Cavern and read our sacred work aloud to a mob of dwarves.\" "
+            "He spreads his arms. \"Come, then. Read to me.\"", list(DIALOGUE[13401][1]), {"speaker": 1}),
+    13409: ("The two cultists look at each other. Then, slowly, at their highlord - who is, you notice, holding the "
+            "sacrificial knife, and who has always been the one holding it. / \"Brothers -\" he begins. One of them "
+            "picks up a rock. The highlord leaves the pulpit at a run, robes hitched to his knees, and they go after him, "
+            "shouting about the order of the altar.", [
+        ("(Have the ridge to yourself.)", "", 0, _P7, _P7, ""),
+    ], {"speaker": 0, "leaves": "0", "story": "highlord_disgraced,highlord_gone"}),
+})
+# the Dark Iron Advance
+for _n in (14403, 14405):
+    _story7(DIALOGUE, _n, "forges_cold")
+_story7(DIALOGUE, 14406, "forges_cold,smoldar_sworn,lean+1")
+_story7(DIALOGUE, 14203, "golem_to_emperor")
+_story7(DIALOGUE, 14205, "golem_stalled")
+_story7(DIALOGUE, 14206, "golem_stalled,lean+1")
+_story7(DIALOGUE, 13204, "slaves_freed,rep:ironforge+1")
+_story7(DIALOGUE, 13206, "slaves_freed,rep:ironforge+1")
+_hub7(DIALOGUE, 13201, ("Ironforge's forgemasters' guild has its hammer back. They'll pay you twice your quota in good "
+                        "iron for every one of these men - tonight, at Thorium Point.", "", 0, 13209, 13209, "",
+                        _need7("story:forge_guild_rises", once=True)))
+_hub7(DIALOGUE, 14201, ("Smell that? Your forge-fire's going out. Smoldar's free, and nobody's bleeding it into your "
+                        "furnace again.", "", 0, 14209, 14209, "", _need7("story:forges_cold", once=True)))
+DIALOGUE.update({
+    13208: ("On the Cauldron's rim a line of chained slaves hauls ore carts up a ramp, under the eye of a Dark Iron in "
+            "black plate - and the rim is crowded today: the whole Angor garrison is camped along it, in from the "
+            "Badlands, and eating the overseer's stores. Blackheart looks like a man whose quota has just been doubled. / "
+            "\"More mouths,\" he snarls at you. \"Whatever you're selling, I can't afford it.\"",
+            list(DIALOGUE[13201][1]), {"speaker": 1}),
+    13209: ("Blackheart's eyes go to the tally-board, and then to the slaves, and you watch him do the sums - the iron, the "
+            "quota, the fact that nobody at the Shadowforge counts chains, only bars. / \"Twice,\" he says. \"In good "
+            "iron.\" \"Twice.\" He unlocks the line himself. \"Six slaves. Lost to bad air. Very sad.\" The slaves are "
+            "running for Thorium Point before he's finished saying it.", [
+        ("Very sad.", "", 0, _P7, _P7, ""),
+    ], {"speaker": 1, "leaves": "0", "story": "slaves_freed,rep:ironforge+1"}),
+    14208: ("A Dark Iron in a leather apron stands beside a war golem twice his height, and he is shouting at his forge. "
+            "The fire in it is low and sullen and orange, and the golem's furnace-heart barely glows. / \"Burn, curse "
+            "you!\" He throws another shovel of coal on, and it smothers rather than catches. He wheels on you. \"YOU. "
+            "Do you know anything about fire?\"", list(DIALOGUE[14201][1]), {"speaker": 1}),
+    14209: ("He opens his mouth, and shuts it, and looks at the sullen orange fire, and at the golem, which is not so "
+            "much a war-machine now as a very large statue. \"...A year,\" he says. \"A year's work, and it runs on "
+            "something that's gone home.\" He sits down on his anvil. \"Go on. Go. I have to think of a way to tell "
+            "the Emperor.\"", [
+        ("Good luck with that.", "", 0, _P7, _P7, ""),
+    ], {"speaker": 1, "story": "golem_stalled"}),
+})

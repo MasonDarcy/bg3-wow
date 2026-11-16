@@ -246,8 +246,11 @@ encounter's `OUTCOMES` (peace / sour / fight) apply on its first ending. Options
 openings (`STARTS`), encounters the story takes away (`ABSENT`: hidden, and counted as resolved for everyone - their
 XP is paid), story spawns (`WORLD`, `WORLD_SPAWNS`: hidden in phase 1 << 30 until their condition holds) and villagers'
 rumours (`RUMORS`). A new Journal entry tells everyone online. Self-test bots never write it. The Journal: `/journal`,
-a key binding, or the book on the character strip - Threads, Standing, Finds. `python tools/check_story.py` lists flags
-read but never set, and set but never read. Tests: `story.`.
+a key binding, or the book on the character strip - Threads, Chronicle, Standing, Finds. The Chronicle
+(`dnd_story_log`) is one shared record of encounters settled, new Journal entries, standing and finds, with who did it.
+Clues are shared too: a find anyone took, and anything anyone learned in a conversation, count for everyone. Eight
+threads so far, spanning every zone and the capitals. `python tools/check_story.py` lists flags read but never set
+(and set but never read), and alternate openings that aren't their encounter's own lines. Tests: `story.`.
 
 Encounter wagers: a dialogue option `wager(text, game, stake, win, lose)` (`tools/dialogue_defs.py`; stored as
 `req = "wager:<game>:<copper>"`) plays one hand at a table against the talker (`OpenWager`), then the talk goes on:

@@ -353,3 +353,35 @@ from dialogue_defs import story_on as _story  # noqa: E402
 _story(DIALOGUE, 11803, "drake_spared,lean+1")
 _story(DIALOGUE, 11805, "drake_egg_returned,lean+1")
 _story(DIALOGUE, 11806, "drake_sent_on_ogres,lean-1")
+
+
+# ---- the story: the Deep Doors, the Exiles, the Dark Iron Advance (tools/story.py)
+from dialogue_defs import PEACE as _P6, add_to_hub as _hub6, need as _need6, story_on as _story6  # noqa: E402
+_story6(DIALOGUE, 11403, "dig_warded,dig_ended,rep:explorers+1")
+_story6(DIALOGUE, 11405, "magregan_sent,dig_ended,rep:explorers+1")
+_story6(DIALOGUE, 11406, "dig_abandoned,dig_ended,rep:explorers+1")
+for _n in (12403, 12404, 12405):
+    _story6(DIALOGUE, _n, "anathemus_sleeps")
+_hub6(DIALOGUE, 12401, ("The digging in your back has stopped. I saw to it myself.", "", 0, 12408, 12408, "",
+                        _need6("story:dig_ended", once=True)))
+DIALOGUE.update({
+    12408: ("The giant is quiet for a long time, as if listening to something far down in its own stone. \"...YES,\" it "
+            "says. \"THE SCRATCHING HAS STOPPED.\" Its eyes close, one and then the other, and it settles back with a "
+            "sound like a landslide in no hurry. \"SMALL ONE... THANK...\" It doesn't finish. It's asleep.", [
+        ("(Tiptoe away.)", "", 0, _P6, _P6, ""),
+    ], {"speaker": 1, "story": "anathemus_sleeps,lean+1"}),
+})
+for _n in (12003, 12004, 12006):
+    _story6(DIALOGUE, _n, "golem_home")
+for _n in (12204, 12206, 12207):
+    _story6(DIALOGUE, _n, "angor_to_gorge")
+_hub6(DIALOGUE, 12201, ("Your sappers at the Stonewrought Dam ran home with their powder. Nobody is coming to relieve "
+                        "you, Commander. Nobody is coming at all.", "Persuasion", 12, 12204, 12205, "",
+                        _need6("story:dam_saved", once=True)))
+DIALOGUE.update({
+    12208: ("Angor Fortress squats over the canyon, and its commander meets you in the gate: a Dark Iron in scorched "
+            "plate, a warhammer on his shoulder, two soldiers behind him. He has a letter crumpled in his fist. / \"The "
+            "Loch Modan charges,\" he says, before you can speak. \"Never set. Sappers fled. We were to march the day the "
+            "dam went.\" He looks out over the empty canyon. \"Now we wait. Again. What do you want?\"",
+            list(DIALOGUE[12201][1]), {"speaker": 1}),
+})

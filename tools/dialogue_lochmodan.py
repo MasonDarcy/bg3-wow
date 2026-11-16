@@ -160,3 +160,9 @@ DIALOGUE.update({
         ('(Crawl away again.)', "", 0, END, END, ""),
     ], {"emote": LAUGH}),
 })
+
+
+# ---- the story: the Dark Iron Advance (tools/story.py, thread "advance")
+from dialogue_defs import story_on as _story12  # noqa: E402
+for _n in (3404, 3406, 3407, 3408):
+    _story12(DIALOGUE, _n, "dam_saved,rep:ironforge+1")

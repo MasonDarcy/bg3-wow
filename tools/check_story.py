@@ -54,9 +54,12 @@ def main():
     for tid, _title, items in story.THREADS:
         for k, (cond, _text) in enumerate(items):
             readf(cond_flags(cond), f"thread {tid} entry {k}")
+    wrong_starts = []
     for eid, alts in story.STARTS.items():
-        for cond, _node in alts:
+        for cond, node in alts:
             readf(cond_flags(cond), f"encounter {eid} start")
+            if node not in DIALOGUE or node // 100 != eid:
+                wrong_starts.append(f"  BAD START  encounter {eid} opens on {node}, not one of its own lines")
     for eid, cond in story.ABSENT.items():
         readf(cond_flags(cond), f"encounter {eid} absent")
     for guid, cond in story.WORLD:
@@ -64,7 +67,8 @@ def main():
     for i, (_zone, cond, _text) in enumerate(story.RUMORS, 1):
         readf(cond_flags(cond), f"rumor {i}")
 
-    bad = 0
+    bad = len(wrong_starts)
+    print("\n".join(wrong_starts)) if wrong_starts else None
     never_set = sorted(set(reads) - set(sets))
     never_read = sorted(set(sets) - set(reads))
     print(f"story flags: {len(sets)} set, {len(reads)} read; {len(story.THREADS)} threads, {len(story.FACTIONS)} factions")

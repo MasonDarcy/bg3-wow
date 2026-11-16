@@ -393,3 +393,11 @@ DIALOGUE.update({
         ('(Back down the tunnel.)', "", 0, END, END, ""),
     ], {"emote": LAUGH}),
 })
+
+
+# ---- the story: the Dark Iron Advance (tools/story.py, thread "advance")
+from dialogue_defs import story_on as _story13  # noqa: E402
+_story13(DIALOGUE, 6704, "oil_spoiled")
+_story13(DIALOGUE, 6705, "oil_spoiled")
+_story13(DIALOGUE, 6707, "oil_spoiled")
+_story13(DIALOGUE, 6708, "oil_to_forge")

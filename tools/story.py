@@ -259,3 +259,230 @@ RUMORS += [
     (12, _PEACE_HORDE, "\"The Horde was gathering for war, they say - and then it stopped. The Lord Admiral can't make "
                        "it out.\""),
 ]
+
+# ================================================================== the king's waking (the Crown thread, continued)
+# The Twilight's Hammer turned Magni to stone (154 knows how). Bring the cult's own ritual to Moira (150) and the priests
+# unmake it: Magni stands behind the High Seat again, the vigil's priest goes home.
+STORY_NPCS[9100106] = (2784, "King Magni Bronzebeard", "Lord of Ironforge", [3597], (0, 0, 0))
+for _t in THREADS:
+    if _t[0] == "crown":
+        _t[2].extend([
+            ("story:magni_ritual_known", "The cult's own ritual says how the king was bound - and so, how he might be "
+                                         "unbound."),
+            ("story:magni_restored", "The priests of the vigil worked the ritual backwards for three days and nights. "
+                                     "King Magni Bronzebeard is flesh again, and stands behind the High Seat."),
+            ("story:magni_restored,story:moira_council", "He did not take the throne back. He took the fourth chair at "
+                                                         "his daughter's council, and said it was the best seat in the "
+                                                         "house."),
+        ])
+STARTS[150] = [("story:magni_restored", 15009)]
+WORLD_SPAWNS.append((9004006, 9100106, 0, -4869.5, -1022.7, 505.8, 0.0))     # Magni, where the diamond stood
+WORLD.append((9004006, "story:magni_restored"))
+WORLD[:] = [(g, "story:magni_hope,!story:magni_restored" if g == 9004004 else c) for g, c in WORLD]   # the vigil ends
+RUMORS += [
+    (4, "story:magni_restored", "\"The king's awake! Flesh and beard and temper, all of it. They say he wept on his "
+                                "daughter's shoulder.\""),
+    (0, "story:magni_restored", "\"Magni Bronzebeard walks again, they're saying in every tavern from here to the "
+                                "Wetlands. Drink to that.\""),
+]
+
+# ================================================================== the Deep Doors (the Badlands, Arathi, the Searing Gorge, Ironforge)
+# Whatever was done to the king woke old things under the mountains, and the diggers are making it worse: Magregan's
+# shaft at Hammertoe's Dig (114) runs into a sleeping giant's back (124); the League's dead expedition is still guarded
+# (138); Dark Iron geologists tap at the Gorge (136); kobolds flee a voice in an old hall (82); the League's own earthen
+# guardian has stepped off its plinth (156). End the dig and the giant can be talked to sleep; lay a keeper to rest and
+# the guardian listens.
+THREADS.append(("doors", "The Deep Doors", [
+    ("resolved:156", "In the Hall of Explorers, an earthen guardian from Uldaman - a museum piece for three hundred years - "
+                     "stepped off its plinth the day the king was turned to stone."),
+    ("story:watcher_rests", "It went back to its plinth."),
+    ("story:watcher_broken", "It came to blows in the Hall. The guardian is rubble."),
+    ("resolved:114", "At Hammertoe's Dig in the Badlands, a Dark Iron scholar, Magregan Deepshadow, had taken the League's "
+                     "shaft, digging for a titan door."),
+    ("story:dig_warded", "We showed him the keepers' mark on his own lintel. He stopped digging."),
+    ("story:magregan_sent", "We gave him Hammertoe's map. He went off after the real vault, under the Uldaman road."),
+    ("story:dig_abandoned", "He believed Hammertoe was coming with forty rifles, and left."),
+    ("story:magregan_dead", "It came to a fight at the dig. Magregan Deepshadow is dead."),
+    ("resolved:124", "Further on, a ridge of red rock opened its eyes: a giant, asleep since the land was green, woken by "
+                     "shafts dug into its back."),
+    ("story:anathemus_sleeps", "It went back to sleep."),
+    ("story:anathemus_dead", "We fought a mountain, and won."),
+    ("resolved:82", "In the Arathi hills, Drywhisker kobolds had fled their own tunnel, terrified of a voice deep in an old "
+                    "dwarven hall."),
+    ("story:drywhisker_left", "The kobolds left for good. The old hall is quiet again."),
+    ("resolved:136", "In the Searing Gorge, Dark Iron geologists were tapping at a seam, looking for thorium."),
+    ("story:geologists_gone", "They moved their camp, and the seam they were tapping was left alone."),
+    ("resolved:138", "At the end of a ruined League dig in the Gorge, Obsidion - a golem of black glass - still guards an "
+                     "expedition that came back and never left again."),
+    ("story:obsidion_rests", "We told it the watch was over. It knelt down among their bones."),
+    ("story:obsidion_relieved", "The expedition's own rune relieved it. It walked away up the Gorge."),
+    ("story:obsidion_broken", "We broke it."),
+    ("story:watcher_heard_keeper", "We told the guardian in the Hall about the black-glass keeper. It understood."),
+    ("story:dig_ended,story:anathemus_sleeps,story:keeper_stood_down,story:watcher_rests",
+     "Every door the digging woke has been shut again. The League has written our names in its book of the deep."),
+]))
+OUTCOMES[156] = {"fight": "watcher_broken,rep:explorers-2"}
+OUTCOMES[114] = {"fight": "magregan_dead,dig_ended,rep:explorers+1,rep:darkiron-1"}
+OUTCOMES[124] = {"fight": "anathemus_dead"}
+OUTCOMES[138] = {"fight": "obsidion_broken,rep:explorers-1"}
+OUTCOMES[136] = {"fight": "geologists_gone,rep:darkiron-1"}
+RUMORS += [
+    (4, "story:watcher_rests", "\"The Uldaman guardian's back on its plinth in the Hall of Explorers. The scholars are "
+                               "pretending they were never worried.\""),
+    (6, "story:dig_ended", "\"Hammertoe's Dig is quiet. Whoever took it has gone, and good riddance.\""),
+    (6, "story:anathemus_sleeps", "\"The red ridge has stopped shaking. You'd almost think it was asleep.\""),
+    (7, "story:drywhisker_left", "\"The Drywhisker kobolds packed up and left. Nobody knows what scared them, and "
+                                 "nobody's going in to look.\""),
+    (10, "story:obsidion_relieved", "\"A glass golem walked straight through Thorium Point last week. Didn't even look at "
+                                    "us.\""),
+]
+
+# ================================================================== the Twilight's Hammer (Ironforge, the Searing Gorge, Stormwind)
+# The cult turned Magni to stone and preaches it as a sign (154 - its ritual page is the key to the king's waking). Its
+# highlord preaches doom at Firewatch (134), it recruits farm boys (140), and somebody pays Stormwind's warlocks to call
+# something huge (176). Expose the cult in Ironforge and the highlord already knows your face.
+THREADS.append(("twilight", "The Twilight's Hammer", [
+    ("resolved:154", "In Ironforge's Forlorn Cavern, a preacher told the hungry that the king's turning to stone was a "
+                     "sign from the deep."),
+    ("story:cult_doubted", "We named it a ritual, in front of his crowd. They stopped filling his bowl."),
+    ("story:preacher_mocked", "We laughed him off his crate."),
+    ("story:magni_ritual_known", "We read out the cult's own ritual: the king was turned to stone by their hands, at the "
+                                 "Great Forge, at an hour they chose. The crowd chased them out of the cavern."),
+    ("story:preacher_dead", "It came to blows in the cavern. The preacher is dead."),
+    ("resolved:140", "Under Firewatch Ridge, a farm boy in a Twilight robe much too big for him was praying to a lumpy "
+                     "clay idol."),
+    ("story:idolater_home", "He went home to Redridge."),
+    ("resolved:134", "On Firewatch Ridge, a Twilight highlord with burning eyes preached the end of the world to two "
+                     "followers."),
+    ("story:highlord_disgraced", "His own followers turned on him, and he ran."),
+    ("story:highlord_dead", "We ended his sermon for good."),
+    ("resolved:176", "In the Slaughtered Lamb's cellar in Stormwind, two warlocks were chalking a circle for something far "
+                     "too big, for a client who paid well."),
+    ("story:circle_broken", "The circle was never finished."),
+    ("story:lamb_client", "At the door, the elder told us one thing about the client: they wore black and gold."),
+    ("story:magni_ritual_known,story:highlord_gone,story:circle_broken",
+     "The cult's preacher is run out of Ironforge, its highlord is gone from the Gorge and its circle in Stormwind is "
+     "scrubbed away. The Twilight's Hammer is not finished - it never is - but it has nowhere left to stand in these "
+     "mountains."),
+]))
+OUTCOMES[154] = {"fight": "preacher_dead,rep:ironforge+1"}
+OUTCOMES[134] = {"fight": "highlord_dead,highlord_gone"}
+OUTCOMES[176] = {"fight": "circle_broken,rep:stormwind+1"}
+STARTS[134] = [("story:magni_ritual_known", 13408)]
+RUMORS += [
+    (4, "story:magni_ritual_known", "\"The Forlorn Cavern lot did it - did the king, I mean. Read out in front of "
+                                    "everyone. The guard's still looking for the ones who ran.\""),
+    (10, "story:highlord_disgraced", "\"The doom-preacher on Firewatch Ridge got chased off his own pulpit by his own "
+                                     "people. Best sermon he ever gave.\""),
+    (12, "story:circle_broken", "\"Something happened in the Lamb's cellar. The warlocks have gone very quiet, and "
+                                "they're drinking upstairs like the rest of us.\""),
+]
+
+# ================================================================== the Exiles of Gnomeregan (Coldridge, Dun Morogh, Ironforge, the Badlands)
+# Gnomeregan's survivors are scattered and forgotten: Fizzik's camp (8), Fimble's sick folk in the hills (14), the
+# Tinker Town refugees (155), and Lotwil's runaway golem in the Badlands (120). Fimble's folk find their way to Tinker
+# Town; a friend of Fizzik can send them to his camp instead; Lotwil, golem home, needs hands.
+THREADS.append(("exiles", "The Exiles of Gnomeregan", [
+    ("resolved:8", "In Coldridge Valley, a gnome tinker named Fizzik had lost his frost-coil schematics, and was sure we'd "
+                   "taken them."),
+    ("story:fizzik_flaw", "The schematics had a fatal flaw. Fizzik decided the thief was welcome to them."),
+    ("story:nim_forgiven", "His apprentice Nim had copied them, out of nothing worse than wanting to learn. Fizzik put "
+                           "him on frost-coils."),
+    ("story:nim_punished", "His apprentice Nim had taken them. Fizzik took Nim's tools."),
+    ("resolved:14", "In the hills of Dun Morogh, three gnomes sick from Gnomeregan's poison were living wild, half mad "
+                    "with it."),
+    ("story:fimble_left", "Their leader remembered his own name - Fimble - and led them away, toward cleaner air."),
+    ("story:fimble_to_fizzik", "We sent them to Fizzik's camp in Coldridge. He needed hands that knew a spanner."),
+    ("resolved:155", "In Ironforge, Tinker Town's refugees were picking through scrap, forgotten by everyone, Mekkatorque "
+                     "included."),
+    ("story:fimble_in_tinkertown", "Fimble's folk made it there. He vouched for us."),
+    ("story:refugees_promised", "We promised to speak to Mekkatorque for them."),
+    ("story:refugees_healed", "We gave them a jar of real Gnomeregan salve."),
+    ("story:refugees_hired", "We sent them to Lotwil Veriatus in the Badlands, who has his golem back and more work than "
+                             "hands."),
+    ("resolved:120", "In the Badlands, a gnomish siege golem had wandered off from its maker and was guarding a patch of "
+                     "dust."),
+    ("story:golem_home", "It went home to Lotwil's camp."),
+    ("story:golem_scrapped", "We took it apart the hard way."),
+    ("story:fimble_left,story:refugees_helped", "Fimble's folk found their way to Tinker Town, and Tinker Town found its "
+                                                "way back to work."),
+]))
+OUTCOMES[8] = {"fight": "fizzik_fought"}
+OUTCOMES[14] = {"fight": "fimble_dead,lean-1"}
+OUTCOMES[155] = {"fight": "refugees_fought,rep:ironforge-1,lean-1"}
+OUTCOMES[120] = {"fight": "golem_scrapped"}
+STARTS[155] = [("story:fimble_left", 15508)]
+RUMORS += [
+    (4, "story:refugees_promised", "\"Mekkatorque himself came down to the Tinker Town corner last night, they say. "
+                                   "Someone shamed him into it.\""),
+    (4, "story:refugees_hired", "\"Half the gnomes in Tinker Town have gone off to the Badlands, to work for some "
+                                "inventor with a golem.\""),
+    (1, "story:fimble_to_fizzik", "\"Fizzik's camp has three more gnomes in it - green-tinged, but cheerful. They're "
+                                  "building something.\""),
+    (2, "story:fimble_left", "\"The glowing gnomes are gone from the hills. Went looking for clean air, someone said.\""),
+]
+
+# ================================================================== the Dark Iron Advance (Loch Modan to the Searing Gorge, and Ironforge)
+# Thaurissan is readying a war on Ironforge: powder for the Stonewrought Dam (34), fire-oil (67), the Angor garrison (122),
+# a war golem (142), slaves on the Cauldron (132), a fire elemental bled for the forges (144), and under the regency,
+# Ironforge's own smiths forced to make blades (151) while Dark Irons drink in its taverns (161).
+_ADVANCE = "story:dam_saved,story:oil_spoiled,story:forges_cold,story:slaves_freed"
+THREADS.append(("advance", "The Dark Iron Advance", [
+    ("resolved:151", "In Ironforge's Great Forge, an Anvilrage overseer drove the city's smiths to make a thousand blades "
+                     "for the regent - and the smiths were slowing down on purpose."),
+    ("story:forge_fair", "He gave them fair wages and put the whip away."),
+    ("story:forge_guild_rises", "We raised the forgemasters' old guild hammer, and forty smiths turned to face him. He "
+                                "left."),
+    ("resolved:161", "In the Stonefire Tavern, three Dark Iron drunks had the place to themselves."),
+    ("story:stonefire_sang", "We sang them the Grim Guzzler's song from home. They paid their tab and left in tears."),
+    ("story:stonefire_paid", "They paid their tab and left, grumbling."),
+    ("story:stonefire_brawl", "The Stonefire got its brawl."),
+    ("resolved:34", "At the Stonewrought Dam, two Dark Irons were packing powder charges stamped with the anvil of "
+                    "Thaurissan."),
+    ("story:dam_saved", "The charges were never set. The dam stands, and Loch Modan stays where it is."),
+    ("resolved:67", "In the Wetlands, Balgaras the Foul was brewing fire-oil by the cauldronful, for a buyer."),
+    ("story:oil_spoiled", "There will be no oil from that cauldron."),
+    ("story:oil_to_forge", "They carried it back to their forge to brew it properly. We let them."),
+    ("resolved:122", "In the Badlands, Angor Fortress held its walls for an emperor who had forgotten it."),
+    ("story:angor_to_gorge", "The garrison marched for the Searing Gorge."),
+    ("story:angor_fallen", "Angor fell to us."),
+    ("resolved:144", "In the Searing Gorge, the Dark Irons kept a creature of living flame chained between four stakes, "
+                     "and bled it into their furnaces."),
+    ("story:forges_cold", "We freed it. The Gorge's forges have lost their fire."),
+    ("story:smoldar_sworn", "It swore an oath in the tongue of flame to leave this world alone."),
+    ("resolved:142", "A steamsmith was building a war golem, the Mark Nine, at his forge in the Gorge."),
+    ("story:golem_to_emperor", "We sent him to show it to the Emperor himself."),
+    ("story:golem_stalled", "The Mark Nine will not be marching anywhere."),
+    ("resolved:132", "On the Cauldron's rim, Slave Master Blackheart drove a chain-gang of slaves for a quota he was "
+                     "missing."),
+    ("story:slaves_freed", "The chains came off. The slaves ran for Thorium Point."),
+    (_ADVANCE, "Thaurissan's road to Ironforge has no flood to clear it, no oil to burn its gates, no fire in its forges "
+               "and no slaves to work them. Whatever the Emperor planned for this year, it will wait."),
+]))
+OUTCOMES[151] = {"fight": "forge_overseer_dead,rep:darkiron-1,rep:ironforge+1"}
+OUTCOMES[161] = {"fight": "stonefire_brawl,rep:darkiron-1"}
+OUTCOMES[34] = {"fight": "dam_saved,rep:ironforge+1,rep:darkiron-1"}
+OUTCOMES[67] = {"fight": "oil_spoiled,rep:darkiron-1"}
+OUTCOMES[122] = {"fight": "angor_fallen,rep:darkiron-2"}
+OUTCOMES[144] = {"fight": "smoldar_dead"}
+OUTCOMES[142] = {"fight": "golem_stalled,rep:darkiron-1"}
+OUTCOMES[132] = {"fight": "slaves_freed,blackheart_dead,rep:darkiron-1,rep:ironforge+1"}
+STARTS[151] = [("story:regent_gone", 15108)]
+STARTS[161] = [("story:moira_murdered", 16108)]
+STARTS[122] = [("story:dam_saved", 12208)]
+STARTS[132] = [("story:angor_to_gorge", 13208)]
+STARTS[142] = [("story:forges_cold", 14208)]
+RUMORS += [
+    (3, "story:dam_saved", "\"Someone found Dark Iron powder by the dam! Packed and stamped. The Mountaineers have "
+                           "doubled the watch on the wall.\""),
+    (5, "story:oil_spoiled", "\"There was a bang in the hills last week you could hear in Menethil. Took the top off a "
+                             "hill, they say.\""),
+    (6, "story:angor_to_gorge", "\"Angor Fortress is empty. The whole garrison marched off north one morning.\""),
+    (10, "story:forges_cold", "\"The Dark Iron forges in the Gorge have gone cold. Something got loose.\""),
+    (10, "story:slaves_freed", "\"Six of Blackheart's slaves walked into Thorium Point with their chains still on their "
+                               "wrists. We cut them off.\""),
+    (4, "story:forge_guild_rises", "\"The Great Forge rings like it used to. The smiths took it back, with an old hammer "
+                                   "and a lot of nerve.\""),
+    (4, _ADVANCE, "\"The Mountaineers say the Dark Iron war-camps have gone quiet, from the Loch to the Gorge. Someone's "
+                  "been busy.\""),
+]

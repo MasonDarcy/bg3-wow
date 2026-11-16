@@ -479,3 +479,85 @@ DIALOGUE.update({
         ("She isn't.", "", 0, PEACE, PEACE, ""),
     ], {"story": "loyalists_stand_down,lean+1"}),
 })
+
+
+# ---- the story: the king's waking, the Deep Doors, the Twilight's Hammer, the Exiles, the Dark Iron Advance
+from dialogue_defs import (BOW, CHEER, END, LAUGH, PEACE, KNEEL, add_to_hub as _hub5,  # noqa: E402
+                           need as _need5, story_on as _story5)
+# the king's waking
+_hub5(DIALOGUE, 15001, ("(Lay the cult's ritual before the High Seat: the hour, the circle, the names.)", "", 0, 15008,
+                        15008, "", _need5("story:magni_ritual_known", once=True)))
+DIALOGUE.update({
+    15008: ("Moira reads the first lines standing, and the rest sitting on the steps of the High Seat. When she looks up "
+            "her face is wet. / \"The hour. The circle. The names.\" She stands. \"Whatever was bound by a ritual can be "
+            "unbound by one. Wardens - fetch the priests of the vigil. All of them.\" She turns back to the shape under "
+            "the cloth, and pulls the cloth away.", [
+        ("(Stay for the working.)", "", 0, PEACE, PEACE, ""),
+    ], {"speaker": 1, "emote": KNEEL, "story": "magni_hope,magni_restored,rep:ironforge+2,rep:darkiron+1"}),
+    15009: ("The throne room is lit red by the Great Forge below, and the High Seat is not alone: behind it stands King "
+            "Magni Bronzebeard, flesh again, one broad hand resting on his daughter's shoulder. Moira sits a little "
+            "straighter than she did. / \"My father is listening,\" she says. \"Speak.\"", list(DIALOGUE[15001][1]),
+            {"speaker": 1}),
+})
+# the Deep Doors: the earthen guardian
+_story5(DIALOGUE, 15603, "watcher_rests,rep:explorers+1")
+_story5(DIALOGUE, 15604, "watcher_rests,rep:explorers+2")
+_story5(DIALOGUE, 15605, "watcher_rests,rep:explorers+1")
+_hub5(DIALOGUE, 15601, ("Obsidion, the black-glass keeper of the Gorge dig, is relieved of its watch. So can you be.", "",
+                        0, 15607, 15607, "", _need5("story:keeper_stood_down", once=True)))
+DIALOGUE.update({
+    15607: ("The lamps of its eyes turn on you, slowly. \"THE GLASS KEEPER. MADE BY SMALL HANDS, TO WATCH SMALL BONES.\" A "
+            "long grinding pause, like a door deciding. \"IF A KEEPER MAY REST, A KEEPER MAY REST.\" It turns, and climbs "
+            "back onto its plinth, and the light goes out of its eyes a little at a time.", [
+        ("(Let it sleep.)", "", 0, PEACE, PEACE, ""),
+    ], {"speaker": 1, "story": "watcher_rests,watcher_heard_keeper,rep:explorers+1"}),
+})
+# the Twilight's Hammer: the Forlorn Cavern
+_story5(DIALOGUE, 15403, "cult_doubted")
+_story5(DIALOGUE, 15405, "magni_ritual_known,rep:ironforge+1")
+_story5(DIALOGUE, 15406, "preacher_mocked")
+# the Exiles: Tinker Town
+_story5(DIALOGUE, 15503, "refugees_promised,refugees_helped,rep:ironforge+1,lean+1")
+_story5(DIALOGUE, 15504, "refugees_healed,refugees_helped,lean+1")
+_story5(DIALOGUE, 15505, "refugees_helped")
+_hub5(DIALOGUE, 15501, ("Lotwil Veriatus in the Badlands has his golem back, and more work than hands. He pays.", "", 0,
+                        15510, 15510, "", _need5("story:golem_home", once=True)))
+DIALOGUE.update({
+    15508: ("In a corner of Tinker Town, gnomes in patched coveralls and breathing-masks are going through a heap of "
+            "scrap - and among them, wrapped in a blanket and greener than the rest, is a face you know. Fimble looks up "
+            "and his eyes are clear today. / \"That one,\" he tells the others, pointing his wrench at you. \"That one "
+            "gave me back my name.\" The spanners don't come down, quite. But they waver.",
+            list(DIALOGUE[15501][1]) + [], {"speaker": 1}),
+    15509: ("The oldest of them looks at Fimble, and at you, and lowers his spanner. \"...Any friend of Fimble's.\" "
+            "They make room for you on the scrap-heap, and someone finds a cup of something hot, and nobody talks about "
+            "fighting.", [
+        ("(Sit a while.)", "", 0, PEACE, PEACE, ""),
+    ], {"speaker": 1, "story": "fimble_in_tinkertown,refugees_helped"}),
+    15510: ("\"Veriatus? The one with the walking siege-engines?\" The gnome with the mask pushes it up onto his forehead. "
+            "\"He blew up half a workshop at Gnomeregan once. Brilliant man.\" He looks at the scrap-heap, and at the "
+            "others. \"...Pays, you said?\" By evening they've packed every tool they own.", [
+        ("Tell him I sent you.", "", 0, PEACE, PEACE, ""),
+    ], {"speaker": 1, "emote": CHEER, "story": "refugees_hired,refugees_helped,rep:ironforge+1"}),
+})
+_opts = list(DIALOGUE[15508][1])
+_opts.insert(len(_opts) - 2, ("Fimble. Tell them who I am.", "", 0, 15509, 15509, "",
+                              _need5("story:fimble_left", once=True)))
+DIALOGUE[15508] = (DIALOGUE[15508][0], _opts) + tuple(DIALOGUE[15508][2:])
+# the Dark Iron Advance: the Great Forge and the Stonefire
+_story5(DIALOGUE, 15103, "forge_fair,rep:ironforge+1")
+_story5(DIALOGUE, 15105, "forge_guild_rises,rep:ironforge+2")
+_story5(DIALOGUE, 15106, "forge_smiths_grin")
+_story5(DIALOGUE, 16103, "stonefire_paid")
+_story5(DIALOGUE, 16105, "stonefire_sang,rep:darkiron+1")
+_story5(DIALOGUE, 16106, "stonefire_paid")
+DIALOGUE.update({
+    15108: ("The Great Forge still thunders, but the rhythm has changed. The Anvilrage overseer is still walking between "
+            "the anvils, still checking blades - but the soldier at his back is gone, and the smiths look up when he "
+            "passes now. With the regent dead, nobody has told him who he works for. / He sees you, and grips his hammer "
+            "a little tighter. \"You. Do you know who's paying for these blades now? Because I don't.\"",
+            list(DIALOGUE[15101][1]), {"speaker": 1}),
+    16108: ("The Stonefire Tavern is a wreck, and the three Dark Iron drunks at its one standing table are drinking like "
+            "men at a wake. A black ribbon is tied round the neck of every bottle. / \"They killed her,\" says the loudest, "
+            "to nobody. \"Our lass on the High Seat. Cut her down at her own audience.\" He swings round and sees you. "
+            "\"...And what are YOU looking at?\"", list(DIALOGUE[16101][1]), {"speaker": 1}),
+})

@@ -683,3 +683,19 @@ DIALOGUE.update({
         ("Somebody ought to.", "", 0, PEACE, PEACE, ""),
     ], {"emote": LAUGH}),
 })
+
+
+# ---- the story: the Exiles of Gnomeregan (tools/story.py, thread "exiles")
+from dialogue_defs import PEACE as _P11, add_to_hub as _hub11, need as _need11, story_on as _story11  # noqa: E402
+_story11(DIALOGUE, 1403, "fimble_left,lean+1")
+_story11(DIALOGUE, 1406, "fimble_left")
+_hub11(DIALOGUE, 1401, ("There's a tinker in Coldridge called Fizzik. Warm camp, hot food, and he needs hands that know "
+                        "a spanner.", "", 0, 1412, 1412, "", _need11("story:fizzik_friend", once=True)))
+DIALOGUE.update({
+    1412: ("\"A tinker?\" The gnome lowers the wrench an inch. \"A real one? With a workshop?\" Behind him the other two "
+           "have stopped muttering. \"Hot food,\" one of them says, wonderingly, as if it's a word from a language he "
+           "used to speak. The leader looks at them, and at the cave, and makes up what's left of his mind. \"Coldridge. "
+           "Right. Which way is Coldridge?\"", [
+        ("(Point the way.)", "", 0, _P11, _P11, ""),
+    ], {"leaves": "0", "story": "fimble_to_fizzik,lean+1"}),
+})

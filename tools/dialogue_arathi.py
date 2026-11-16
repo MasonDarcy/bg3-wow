@@ -368,3 +368,9 @@ DIALOGUE.update({
         ('(Walk on by.)', "", 0, END, END, ""),
     ], {"emote": LAUGH}),
 })
+
+
+# ---- the story: the Deep Doors (tools/story.py, thread "doors")
+from dialogue_defs import story_on as _story8  # noqa: E402
+for _n in (8203, 8205, 8206, 8207):
+    _story8(DIALOGUE, _n, "drywhisker_left")
