@@ -15,7 +15,8 @@ A D&D 5e / Baldur's Gate 3 style turn-based mod on AzerothCore 3.3.5a: engine in
 - Content is **generated**: edit the Python in `tools/`, run the generator, never hand-edit the SQL in
   `azerothcore/modules/mod-dnd/data/sql`. The server applies changed SQL files on its next start.
 - Bash heredocs eat backslashes here. Write patch scripts with the Write tool (or use Edit) for anything with `\`.
-- `near` and `far` are Windows macros: don't name C++ variables that.
+- `near` and `far` are Windows macros, and `sWorld` (like `sObjectMgr`, `sSpellMgr`...) is a core singleton macro: don't
+  name C++ variables that.
 - `addon/DnD/DnD.lua` is at Lua 5.1's limit of 200 locals in the main chunk. New code goes in a `do ... end` block or
   another file. Compile-check with lupa (`lua51`, `loadstring`) after every edit; copy `addon/DnD` to
   `client/Interface/AddOns/DnD` when done.
@@ -130,6 +131,12 @@ a level when the road branches (the Wetlands and the Badlands both lead off Loch
     themselves; `progress.*` checks the zone is exactly one level and that every creature has a stat block.
 
 13. **Write it down**: the zone in `README.md`, and this file if the process changed.
+
+**The story** (`tools/story.py`, `README.md`): one shared world for everyone on the server. A conversation line's
+`story` effects and an encounter's `OUTCOMES` set flags, standing and the lean; options `need()` them, and so do the
+Journal's threads, alternate openings, encounters the story takes away (they still pay their XP), story spawns and
+villagers' rumours. Run `python tools/check_story.py` after story work. Never let a self-test bot write the story
+(the hooks check `Test::IsBot`).
 
 **An endgame capital** (`tools/undercity.py` is the one to copy; `README.md` has the systems) follows the same steps,
 with these differences: its level is 6 and every encounter's XP is 0 (asserted), and each one pays `REWARDS` instead

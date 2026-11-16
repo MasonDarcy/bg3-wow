@@ -271,7 +271,7 @@ def coldridge_sql():
         if isinstance(emote, tuple):
             actor, emote = emote
         node_rows.append(f"({nid}, '{q(text)}', '', {actor}, {emote}, '{extra.get('sets', '')}', {extra.get('patience', 0)}, "
-                         f"'{extra.get('leaves', '')}')")
+                         f"'{extra.get('leaves', '')}', '{q(extra.get('story', ''))}')")
         for i, opt in enumerate(opts, 1):
             otext, skill, dc, ok, fail, req = opt[:6]
             o = opt[6] if len(opt) > 6 else {}
@@ -357,6 +357,7 @@ CREATE TABLE `dnd_dialogue_node` (
   `sets` VARCHAR(64) NOT NULL DEFAULT '',
   `patience` TINYINT NOT NULL DEFAULT 0,
   `leaves` VARCHAR(16) NOT NULL DEFAULT '',
+  `story` VARCHAR(255) NOT NULL DEFAULT '',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 DROP TABLE IF EXISTS `dnd_dialogue_option`;
@@ -369,12 +370,12 @@ CREATE TABLE `dnd_dialogue_option` (
   `next_ok` INT NOT NULL DEFAULT 0,
   `next_fail` INT NOT NULL DEFAULT 0,
   `req` VARCHAR(20) NOT NULL DEFAULT '',
-  `need` VARCHAR(64) NOT NULL DEFAULT '',
+  `need` VARCHAR(255) NOT NULL DEFAULT '',
   `adv` VARCHAR(32) NOT NULL DEFAULT '',
   `once` TINYINT UNSIGNED NOT NULL DEFAULT 0,
   PRIMARY KEY (`node_id`, `idx`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-INSERT INTO `dnd_dialogue_node` (`id`, `text`, `shot`, `actor`, `emote`, `sets`, `patience`, `leaves`) VALUES
+INSERT INTO `dnd_dialogue_node` (`id`, `text`, `shot`, `actor`, `emote`, `sets`, `patience`, `leaves`, `story`) VALUES
 {(","+chr(10)).join(node_rows)};
 INSERT INTO `dnd_dialogue_option` (`node_id`, `idx`, `text`, `skill`, `dc`, `next_ok`, `next_fail`, `req`, `need`, `adv`,
   `once`) VALUES
@@ -448,6 +449,10 @@ def main():
     (OUT / "2026_11_09_01_world_strip.sql").write_text(strip_sql(), encoding="utf-8", newline="\n")
     (OUT / "2026_11_09_02_coldridge.sql").write_text(coldridge_sql(), encoding="utf-8", newline="\n")
     (OUT / "2026_11_15_00_dnd_endgame.sql").write_text(endgame.sql(), encoding="utf-8", newline="\n")
+    import make_story_sql
+    make_story_sql.check_dialogue(DIALOGUE)
+    (OUT / "2026_11_16_00_dnd_story.sql").write_text(make_story_sql.sql(set(DIALOGUE), {e[0] for e in ENCOUNTERS}),
+                                                     encoding="utf-8", newline="\n")
     print(f"monster faction templates: {len(monster_factions())}; wrote {OUT}")
     import make_treats_sql
     make_treats_sql.main()

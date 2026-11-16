@@ -1,0 +1,130 @@
+"""Builds the story's world SQL (tools/story.py -> dnd_story_* tables, and the story's own spawns). Run by make_world_sql.py.
+The story's state - which flags are set, standing, the lean - is the server's, in the characters database
+(dnd_story_state, DndStory.cpp)."""
+import re
+
+import story
+
+COND = re.compile(r"^(!?story:[a-z0-9_]+((>=|<=)-?\d+)?|rep:[a-z]+(>=|<=)-?\d+|lean(>=|<=)-?\d+|!?resolved:\d+|!?found:[a-z_]+)$")
+EFFECT = re.compile(r"^(!?[a-z0-9_]+(=-?\d+)?|rep:[a-z]+[+-]\d+|lean[+-]\d+)$")
+
+
+def q(s):
+    return str(s).replace("\\", "\\\\").replace("'", "\\'")
+
+
+def check_cond(cond, where):
+    for c in filter(None, (x.strip() for x in cond.split(","))):
+        assert COND.match(c), f"{where}: bad condition '{c}'"
+        if c.startswith("rep:"):
+            fac = c[4:].split(">")[0].split("<")[0]
+            assert fac in {f[0] for f in story.FACTIONS}, f"{where}: unknown faction '{fac}'"
+
+
+def check_effects(effects, where):
+    for e in filter(None, (x.strip() for x in effects.split(","))):
+        assert EFFECT.match(e), f"{where}: bad effect '{e}'"
+        if e.startswith("rep:"):
+            fac = re.split(r"[+-]", e[4:])[0]
+            assert fac in {f[0] for f in story.FACTIONS}, f"{where}: unknown faction '{fac}'"
+
+
+def sql(dialogue, encounters):
+    """dialogue: every node id; encounters: every encounter id"""
+    out = ["-- the story (tools/story.py, make_story_sql.py): what carries over between encounters, server-wide"]
+    out.append("""DROP TABLE IF EXISTS `dnd_story_faction`;
+CREATE TABLE `dnd_story_faction` (`id` VARCHAR(16) NOT NULL, `name` VARCHAR(64) NOT NULL, `description` VARCHAR(255) NOT NULL,
+  `sort` TINYINT UNSIGNED NOT NULL, PRIMARY KEY (`id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+DROP TABLE IF EXISTS `dnd_story_thread`;
+CREATE TABLE `dnd_story_thread` (`id` VARCHAR(32) NOT NULL, `title` VARCHAR(64) NOT NULL, `sort` SMALLINT UNSIGNED NOT NULL,
+  PRIMARY KEY (`id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+DROP TABLE IF EXISTS `dnd_story_entry`;
+CREATE TABLE `dnd_story_entry` (`thread` VARCHAR(32) NOT NULL, `idx` TINYINT UNSIGNED NOT NULL, `cond` VARCHAR(255) NOT NULL,
+  `text` VARCHAR(1000) NOT NULL, PRIMARY KEY (`thread`, `idx`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+DROP TABLE IF EXISTS `dnd_story_outcome`;
+CREATE TABLE `dnd_story_outcome` (`encounter_id` INT UNSIGNED NOT NULL, `how` VARCHAR(8) NOT NULL, `effects` VARCHAR(255) NOT NULL,
+  PRIMARY KEY (`encounter_id`, `how`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+DROP TABLE IF EXISTS `dnd_story_start`;
+CREATE TABLE `dnd_story_start` (`encounter_id` INT UNSIGNED NOT NULL, `idx` TINYINT UNSIGNED NOT NULL, `cond` VARCHAR(255) NOT NULL,
+  `node` INT UNSIGNED NOT NULL, PRIMARY KEY (`encounter_id`, `idx`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+DROP TABLE IF EXISTS `dnd_story_absent`;
+CREATE TABLE `dnd_story_absent` (`encounter_id` INT UNSIGNED NOT NULL, `cond` VARCHAR(255) NOT NULL,
+  PRIMARY KEY (`encounter_id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+DROP TABLE IF EXISTS `dnd_story_world`;
+CREATE TABLE `dnd_story_world` (`guid` INT UNSIGNED NOT NULL, `cond` VARCHAR(255) NOT NULL,
+  PRIMARY KEY (`guid`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+DROP TABLE IF EXISTS `dnd_story_rumor`;
+CREATE TABLE `dnd_story_rumor` (`id` INT UNSIGNED NOT NULL, `zone` INT UNSIGNED NOT NULL, `cond` VARCHAR(255) NOT NULL,
+  `text` VARCHAR(500) NOT NULL, PRIMARY KEY (`id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;""")
+
+    def insert(table, cols, rows):
+        if rows:
+            out.append(f"INSERT INTO `{table}` ({', '.join(f'`{c}`' for c in cols)}) VALUES\n" + ",\n".join(rows) + ";")
+
+    insert("dnd_story_faction", ["id", "name", "description", "sort"],
+           [f"('{fid}', '{q(name)}', '{q(desc)}', {i})" for i, (fid, name, desc) in enumerate(story.FACTIONS)])
+    threads, entries = [], []
+    for i, (tid, title, items) in enumerate(story.THREADS):
+        assert re.match(r"^[a-z0-9_]+$", tid), f"thread id '{tid}'"
+        threads.append(f"('{tid}', '{q(title)}', {i})")
+        for k, (cond, text) in enumerate(items):
+            check_cond(cond, f"thread {tid} entry {k}")
+            entries.append(f"('{tid}', {k}, '{q(cond)}', '{q(text)}')")
+    insert("dnd_story_thread", ["id", "title", "sort"], threads)
+    insert("dnd_story_entry", ["thread", "idx", "cond", "text"], entries)
+    rows = []
+    for eid, hows in story.OUTCOMES.items():
+        assert eid in encounters, f"outcome for unknown encounter {eid}"
+        for how, effects in hows.items():
+            assert how in ("peace", "sour", "fight"), f"encounter {eid}: outcome '{how}'"
+            check_effects(effects, f"encounter {eid} {how}")
+            rows.append(f"({eid}, '{how}', '{q(effects)}')")
+    insert("dnd_story_outcome", ["encounter_id", "how", "effects"], rows)
+    rows = []
+    for eid, alts in story.STARTS.items():
+        assert eid in encounters, f"start for unknown encounter {eid}"
+        for k, (cond, node) in enumerate(alts):
+            check_cond(cond, f"encounter {eid} start {k}")
+            assert node in dialogue, f"encounter {eid}: start node {node} missing"
+            rows.append(f"({eid}, {k}, '{q(cond)}', {node})")
+    insert("dnd_story_start", ["encounter_id", "idx", "cond", "node"], rows)
+    rows = []
+    for eid, cond in story.ABSENT.items():
+        assert eid in encounters, f"absent: unknown encounter {eid}"
+        check_cond(cond, f"absent {eid}")
+        rows.append(f"({eid}, '{q(cond)}')")
+    insert("dnd_story_absent", ["encounter_id", "cond"], rows)
+    rows = []
+    for guid, cond in story.WORLD:
+        check_cond(cond, f"world spawn {guid}")
+        rows.append(f"({guid}, '{q(cond)}')")
+    insert("dnd_story_world", ["guid", "cond"], rows)
+    rows = []
+    for i, (zone, cond, text) in enumerate(story.RUMORS, 1):
+        check_cond(cond, f"rumor {i}")
+        assert len(text) <= 500, f"rumor {i} is too long"
+        rows.append(f"({i}, {zone}, '{q(cond)}', '{q(text)}')")
+    insert("dnd_story_rumor", ["id", "zone", "cond", "text"], rows)
+    lo, hi = story.STORY_GUID_BASE + 1, story.STORY_GUID_BASE + story.STORY_GUID_SPAN
+    out.append(f"DELETE FROM `creature` WHERE `guid` BETWEEN {lo} AND {hi};")
+    rows = []
+    for guid, entry, mp, x, y, z, o in story.WORLD_SPAWNS:
+        assert lo <= guid <= hi, f"story spawn {guid} outside {lo}..{hi}"
+        assert guid in {g for g, _ in story.WORLD}, f"story spawn {guid} has no WORLD condition"
+        rows.append(f"({guid}, {entry}, {mp}, 1, 1, 0, {x}, {y}, {z}, {o}, 300, 0, 0, 0)")
+    insert("creature", ["guid", "id", "map", "spawnMask", "phaseMask", "equipment_id", "position_x", "position_y", "position_z",
+                        "orientation", "spawntimesecs", "wander_distance", "currentwaypoint", "MovementType"], rows)
+    return "\n".join(out) + "\n"
+
+
+def check_dialogue(dialogue):
+    """every story effect on a line and every story condition on an option parses"""
+    for nid, node in dialogue.items():
+        extra = node[2] if len(node) > 2 else {}
+        if extra.get("story"):
+            check_effects(extra["story"], f"node {nid}")
+        for i, opt in enumerate(node[1], 1):
+            o = opt[6] if len(opt) > 6 else {}
+            for c in filter(None, (x.strip() for x in o.get("need", "").split(","))):
+                if c.lstrip("!").split(":")[0] in ("story", "rep", "resolved") or c.startswith("lean"):
+                    check_cond(c, f"node {nid} option {i}")

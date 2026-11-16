@@ -1106,6 +1106,23 @@ do
     local restLabel = strip:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     restLabel:SetPoint("TOPRIGHT", rests[2], "BOTTOMRIGHT", 0, -1)
     restLabel:SetText("Rests")
+    do  -- the Journal (DnDJournal.lua): the campaign's story so far
+        local jb = CreateFrame("Button", nil, strip)
+        jb:SetWidth(20)
+        jb:SetHeight(20)
+        jb:SetPoint("RIGHT", rests[1], "LEFT", -10, 0)
+        jb:SetNormalTexture("Interface\\Icons\\INV_Misc_Book_09")
+        jb:GetNormalTexture():SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        jb:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+        jb:SetScript("OnClick", function() if DnD_ToggleJournal then DnD_ToggleJournal() end end)
+        jb:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:AddLine("Journal")
+            GameTooltip:AddLine("The story so far, your standing, and what you've found. (/journal)", 1, 1, 1, true)
+            GameTooltip:Show()
+        end)
+        jb:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end
 
     function RenderStrip()
         local sh = S.sheet
@@ -4053,6 +4070,10 @@ local function OnMessage(msg)
         return
     elseif msg == "TB" then
         DnD_TreatCardBegin()
+        return
+    elseif msg == "YO" or msg == "YD" or msg:sub(1, 3) == "YF^" or msg:sub(1, 3) == "YL^" or msg:sub(1, 3) == "YT^"
+        or msg:sub(1, 3) == "YE^" or msg:sub(1, 3) == "Y+^" or msg:sub(1, 3) == "YN^" then
+        if DnD_Journal then DnD_Journal(msg) end        -- the Journal (DnDJournal.lua)
         return
     elseif msg == "JO" or msg == "JD" or msg == "JX" or msg:sub(1, 3) == "JE^" or msg:sub(1, 3) == "JS^" or msg:sub(1, 3) == "JV^" then
         if DnD_Jig then DnD_Jig(msg) end                -- the spell jig's panel (DnDJig.lua)

@@ -14,3 +14,4 @@ DnDGames3.lua
 DnDTavern.lua
 DnDListen.lua
 DnDJig.lua
+DnDJournal.lua

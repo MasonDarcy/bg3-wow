@@ -1,0 +1,88 @@
+"""SPOILERS (it prints flag names). Checks the story's threads hold together (tools/story.py and every conversation):
+flags read but never set (a condition that can never come true), flags set but never read (a choice that changes
+nothing), factions nobody moves, and threads nothing can open.
+
+    python tools/check_story.py
+"""
+import re
+import sys
+
+import story
+from coldridge import DIALOGUE
+
+FLAG = re.compile(r"^(!?)story:([a-z0-9_]+)")
+
+
+def effects_flags(effects):
+    out, reps = set(), set()
+    for e in filter(None, (x.strip() for x in effects.split(","))):
+        if e.startswith("rep:"):
+            reps.add(re.split(r"[+-]", e[4:])[0])
+        elif not e.startswith("lean"):
+            out.add(e.lstrip("!").split("=")[0])
+    return out, reps
+
+
+def cond_flags(cond):
+    return {m.group(2) for c in cond.split(",") if (m := FLAG.match(c.strip()))}
+
+
+def main():
+    sets, reads, moved = {}, {}, set()
+
+    def setf(flags, where):
+        for f in flags:
+            sets.setdefault(f, []).append(where)
+
+    def readf(flags, where):
+        for f in flags:
+            reads.setdefault(f, []).append(where)
+
+    for nid, node in DIALOGUE.items():
+        extra = node[2] if len(node) > 2 else {}
+        f, r = effects_flags(extra.get("story", ""))
+        setf(f, f"node {nid}")
+        moved |= r
+        for i, opt in enumerate(node[1], 1):
+            o = opt[6] if len(opt) > 6 else {}
+            readf(cond_flags(o.get("need", "")), f"node {nid} option {i}")
+    for eid, hows in story.OUTCOMES.items():
+        for how, eff in hows.items():
+            f, r = effects_flags(eff)
+            setf(f, f"encounter {eid} {how}")
+            moved |= r
+    for tid, _title, items in story.THREADS:
+        for k, (cond, _text) in enumerate(items):
+            readf(cond_flags(cond), f"thread {tid} entry {k}")
+    for eid, alts in story.STARTS.items():
+        for cond, _node in alts:
+            readf(cond_flags(cond), f"encounter {eid} start")
+    for eid, cond in story.ABSENT.items():
+        readf(cond_flags(cond), f"encounter {eid} absent")
+    for guid, cond in story.WORLD:
+        readf(cond_flags(cond), f"world spawn {guid}")
+    for i, (_zone, cond, _text) in enumerate(story.RUMORS, 1):
+        readf(cond_flags(cond), f"rumor {i}")
+
+    bad = 0
+    never_set = sorted(set(reads) - set(sets))
+    never_read = sorted(set(sets) - set(reads))
+    print(f"story flags: {len(sets)} set, {len(reads)} read; {len(story.THREADS)} threads, {len(story.FACTIONS)} factions")
+    for f in never_set:
+        bad += 1
+        print(f"  READ BUT NEVER SET  {f}: {', '.join(reads[f][:4])}")
+    for f in never_read:
+        print(f"  set, never read     {f}: {', '.join(sets[f][:4])}")
+    for fid, name, _ in story.FACTIONS:
+        if fid not in moved:
+            print(f"  nobody moves        {name}")
+    for tid, title, items in story.THREADS:
+        if not any(cond_flags(c) <= set(sets) for c, _ in items):
+            bad += 1
+            print(f"  THREAD NEVER OPENS  {title}")
+    print("ok" if not bad else f"{bad} problems")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
