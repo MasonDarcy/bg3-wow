@@ -4071,7 +4071,7 @@ local function OnMessage(msg)
     elseif msg == "TB" then
         DnD_TreatCardBegin()
         return
-    elseif msg == "YO" or msg == "YD" or msg:sub(1, 3) == "YF^" or msg:sub(1, 3) == "YL^" or msg:sub(1, 3) == "YT^"
+    elseif msg == "YO" or msg == "YD" or msg == "YK" or msg:sub(1, 3) == "YC^" or msg:sub(1, 3) == "YF^" or msg:sub(1, 3) == "YL^" or msg:sub(1, 3) == "YT^"
         or msg:sub(1, 3) == "YE^" or msg:sub(1, 3) == "Y+^" or msg:sub(1, 3) == "YN^" then
         if DnD_Journal then DnD_Journal(msg) end        -- the Journal (DnDJournal.lua)
         return

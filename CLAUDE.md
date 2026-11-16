@@ -15,7 +15,7 @@ A D&D 5e / Baldur's Gate 3 style turn-based mod on AzerothCore 3.3.5a: engine in
 - Content is **generated**: edit the Python in `tools/`, run the generator, never hand-edit the SQL in
   `azerothcore/modules/mod-dnd/data/sql`. The server applies changed SQL files on its next start.
 - Bash heredocs eat backslashes here. Write patch scripts with the Write tool (or use Edit) for anything with `\`.
-- `near` and `far` are Windows macros, and `sWorld` (like `sObjectMgr`, `sSpellMgr`...) is a core singleton macro: don't
+- `near` and `far` are Windows macros, and `sWorld`, `sLog` (like `sObjectMgr`, `sSpellMgr`...) are core singleton macros: don't
   name C++ variables that.
 - `addon/DnD/DnD.lua` is at Lua 5.1's limit of 200 locals in the main chunk. New code goes in a `do ... end` block or
   another file. Compile-check with lupa (`lua51`, `loadstring`) after every edit; copy `addon/DnD` to

@@ -10,7 +10,8 @@
 local PW, PH = 560, 440
 local function Send(msg) SendAddonMessage("DNDC", msg, "WHISPER", UnitName("player")) end
 
-local J = { factions = {}, threads = {}, order = {}, lean = 0, leanNames = { "Ruthless", "Merciful" }, tab = "threads", sel = nil }
+local J = { factions = {}, threads = {}, order = {}, lean = 0, leanNames = { "Ruthless", "Merciful" }, tab = "threads", sel = nil,
+    log = {} }    -- log: the Chronicle, oldest first: { at, who, kind, text }
 
 local P = CreateFrame("Frame", "DnDJournal", UIParent)
 P:SetWidth(PW)
@@ -44,12 +45,12 @@ close:SetPoint("TOPRIGHT", -6, -6)
 -- ------------------------------------------------------------------ tabs
 local Render
 local tabs = {}
-for i, t in ipairs({ { "threads", "Threads" }, { "standing", "Standing" }, { "finds", "Finds" } }) do
+for i, t in ipairs({ { "threads", "Threads" }, { "chronicle", "Chronicle" }, { "standing", "Standing" }, { "finds", "Finds" } }) do
     local b = CreateFrame("Button", nil, P, "UIPanelButtonTemplate")
-    b:SetWidth(96)
+    b:SetWidth(92)
     b:SetHeight(22)
     b:SetText(t[2])
-    b:SetPoint("TOPLEFT", 20 + (i - 1) * 100, -46)
+    b:SetPoint("TOPLEFT", 20 + (i - 1) * 96, -46)
     b:SetScript("OnClick", function() J.tab = t[1] Render() end)
     tabs[t[1]] = b
 end
@@ -178,6 +179,19 @@ Render = function()
                 .. "will be set down here, and the world will remember it.|r")
         end
         body:SetHeight(math.max(10, story:GetStringHeight() + 10))
+    elseif J.tab == "chronicle" then
+        -- one shared record, the same for everyone: what happened, who did it, and when (newest first)
+        scroll:Show()
+        local colour = { settled = "ffd100", journal = "e8d8b0", standing = "80c0ff", find = "a0e080" }
+        local lines = {}
+        for i = #J.log, math.max(1, #J.log - 120), -1 do
+            local e = J.log[i]
+            lines[#lines + 1] = string.format("|cff8a7a60%s|r  |cffffffff%s|r  |cff%s%s|r", date("%d %b %H:%M", e.at), e.who,
+                colour[e.kind] or "d0d0d0", e.text)
+        end
+        story:SetText(#lines > 0 and table.concat(lines, "\n\n") or "|cff9a8a70Nothing has happened yet. The Chronicle is "
+            .. "the same for all of you: every encounter settled, every turn of the story, who did it and when.|r")
+        body:SetHeight(math.max(10, story:GetStringHeight() + 10))
     elseif standingTab then
         for i, f in ipairs(J.factions) do SetBar(Bar(i), f.name, f.value, f.about, nil, nil, true) end
         SetBar(Bar(#J.factions + 1), "Your way", J.lean, "Mercy or cruelty: how you've dealt with the ones at your mercy.",
@@ -234,6 +248,12 @@ function DnD_Journal(msg)
     elseif k == "YD" then
         if J.sel and not J.threads[J.sel] then J.sel = nil end
         if P:IsShown() then Render() end
+    elseif k == "YK" then
+        J.log = {}
+    elseif k == "YC" then
+        J.log[#J.log + 1] = { at = tonumber(f[2]) or 0, who = f[3] or "?", kind = f[4] or "", text = table.concat(f, "^", 5) }
+        if #J.log > 300 then table.remove(J.log, 1) end
+        if P:IsShown() and J.tab == "chronicle" then Render() end
     elseif k == "YN" then
         toastText:SetText("Journal updated: " .. (f[2] or ""))
         toast.t0 = GetTime()
