@@ -439,3 +439,24 @@ DIALOGUE.update({
         ('(Slip out.)', "", 0, END, END, ""),
     ], {"emote": SHOUT}),
 })
+
+
+# ---- the story: the Crown of Ironforge (tools/story.py, thread "crown")
+from dialogue_defs import story_on  # noqa: E402
+story_on(DIALOGUE, 17804, "refugees_hope")
+story_on(DIALOGUE, 17805, "refugees_hope")
+story_on(DIALOGUE, 18004, "envoy_recalled,rep:darkiron+1")
+story_on(DIALOGUE, 18006, "envoy_recalled,rep:darkiron+1")
+story_on(DIALOGUE, 18007, "envoy_fled")
+DIALOGUE.update({
+    17807: ("The camp of crates is half packed. The eldest of the mountaineers is rolling his bedroll, and for the first "
+            "time he looks pleased to see you. / \"Word came down from Thelsamar - a council! Bronzebeard, Wildhammer and "
+            "Thaurissan at one table.\" He shakes his head. \"Never thought I'd see the day. We're going home.\"", [
+        ("Safe road.", "", 0, PEACE, PEACE, ""),
+    ], {"story": "refugees_home,rep:ironforge+1", "emote": CHEER}),
+    17808: ("The mountaineers are sitting very still among their crates. The youngest has a broadsheet in his hands. / "
+            "\"The regent's dead,\" says the eldest. \"There's no one sitting on the Seat that sent us running.\" He "
+            "gets to his feet. \"Whatever comes next, it's ours to face. We're going home.\"", [
+        ("Go well.", "", 0, PEACE, PEACE, ""),
+    ], {"story": "refugees_home"}),
+})

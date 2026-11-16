@@ -76,3 +76,12 @@ def add_to_hub(dialogue, start, option):
         at = next((i for i, o in enumerate(opts) if o[3] == FIGHT and not o[1] and not o[5]), len(opts))
         opts.insert(at, option)
         dialogue[nid] = (node[0], opts) + tuple(node[2:])
+
+
+# The story (tools/story.py): what reaching this line does to the shared world - "flag", "flag=2", "!flag",
+# "rep:<faction>+1", "lean-1" (applied once, the first time anyone gets here). For a line already written above.
+def story_on(dialogue, nid, effects):
+    node = dialogue[nid]
+    extra = dict(node[2]) if len(node) > 2 else {}
+    extra["story"] = ",".join(filter(None, [extra.get("story", ""), effects]))
+    dialogue[nid] = (node[0], node[1], extra)

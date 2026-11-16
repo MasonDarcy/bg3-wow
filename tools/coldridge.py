@@ -22,6 +22,8 @@ NPCS = {
     9100004: (8416, "Nim", "Apprentice", [7852], (2715, 0, 0)),
     9100005: (658, "Brakk Ironsides", "Hired Muscle", [1362], (2182, 0, 0)),
 }
+from story import STORY_NPCS  # noqa: E402  (the story's own people, tools/story.py)
+NPCS.update(STORY_NPCS)
 
 # entry: (comment, ac, hp, speed, str, dex, con, int, wis, cha, melee name, bonus, dice, type,
 #         ranged name, bonus, dice, type, range, xp (ad-hoc fights only), resist)

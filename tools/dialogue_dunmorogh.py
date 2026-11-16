@@ -650,3 +650,36 @@ DIALOGUE.update({
         ('(Turn back.)', "", 0, END, END, ""),
     ], {"emote": LAUGH}),
 })
+
+
+# ---- the story: the Coppervein claim (tools/story.py, thread "copperveins"). A peaceful rescue at the quarry ends in
+# a word with the freed dwarf, who is Grumbold's brother; what you can tell him depends on how things went at the claim.
+from dialogue_defs import need as _need  # noqa: E402
+DIALOGUE[1506] = (DIALOGUE[1506][0], [("Are you hurt?", "", 0, 1511, 1511, "")], DIALOGUE[1506][2])
+DIALOGUE[1508] = (DIALOGUE[1508][0], [("Sorry about the cart.", "", 0, 1511, 1511, "")], DIALOGUE[1508][2])
+DIALOGUE.update({
+    1511: ("\"Hurt? Me pride, mostly.\" He works the shackle off his ankle and rubs the red ring under it. \"Thalgrim "
+           "Coppervein, and in yer debt. Me brother Grumbold'll not believe a word o' this. He's off in Coldridge, sittin' "
+           "on a claim he paid every coin he had for - bought it off some smooth-tongued fella in Kharanos.\"", [
+        ("Grumbold's claim is fool's gold. He knows now - he's gone after the man who sold it.", "", 0, 1512, 1512, "",
+         _need("story:grumbold_knows")),
+        ("Grumbold is dead. It came to a fight at his claim.", "", 0, 1513, 1513, "", _need("story:grumbold_dead")),
+        ("I met your brother. He thought I was kin, and went back to his digging.", "", 0, 1514, 1514, "",
+         _need("story:grumbold_kin")),
+        ("Get yourself home, Thalgrim.", "", 0, PEACE, PEACE, ""),
+    ], {"story": "thalgrim_freed,lean+1"}),
+    1512: ("Thalgrim's face goes still, and then very hard. \"Fool's gold. And a fella who 'left in a hurry'.\" He "
+           "picks the cart handle up again and weighs it. \"Then Grumbold'll not be lookin' alone. Two Copperveins "
+           "make a lot o' noise, friend. Someone in Kharanos is about to hear it.\"", [
+        ("Good hunting.", "", 0, PEACE, PEACE, ""),
+    ], {"story": "copperveins_hunt"}),
+    1513: ("For a long moment Thalgrim says nothing at all. Then he sets the cart handle down, very carefully, as if it "
+           "might break. / \"He always did dig in where he wasn't wanted.\" He doesn't look at you again. \"Thank ye for "
+           "the chain. I'll find me own way home.\"", [
+        ("I'm sorry.", "", 0, PEACE, PEACE, ""),
+    ], {"story": "thalgrim_mourns,rep:ironforge-1", "emote": NO}),
+    1514: ("\"Kin, was it?\" Thalgrim barks a laugh. \"That'd be Grumbold - he'd call a yeti cousin if it bought him "
+           "an ale.\" He spits. \"Still diggin', though. Somebody ought to look at that seam o' his with clear eyes.\"", [
+        ("Somebody ought to.", "", 0, PEACE, PEACE, ""),
+    ], {"emote": LAUGH}),
+})

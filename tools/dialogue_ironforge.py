@@ -433,3 +433,49 @@ DIALOGUE.update({
         ('(Stagger out.)', "", 0, END, END, ""),
     ], {"emote": LAUGH}),
 })
+
+
+# ---- the story: the Crown of Ironforge (tools/story.py, thread "crown")
+from dialogue_defs import need as _need, story_on  # noqa: E402
+story_on(DIALOGUE, 15004, "moira_council,rep:darkiron+1,rep:ironforge+1,lean+1")
+story_on(DIALOGUE, 15006, "magni_hope,rep:ironforge+2")
+story_on(DIALOGUE, 15007, "moira_council,rep:ironforge+1")
+story_on(DIALOGUE, 15804, "loyalists_stand_down,lean+1")
+story_on(DIALOGUE, 15806, "loyalists_stand_down,loyalists_signet,rep:ironforge+1")
+story_on(DIALOGUE, 15807, "moira_murdered,regent_gone,rep:darkiron-3")      # (left to their plan, they carry it out)
+for _n in (16204, 16207):
+    story_on(DIALOGUE, _n, "forger_shamed")
+story_on(DIALOGUE, 16206, "forger_exposed,rep:ironforge+2,rep:darkiron-1")
+# the Coppervein claim's end: two brothers are hunting the man who sold false claims in Kharanos
+for _n in (16201, 16202, 16203, 16205):
+    _opts = list(DIALOGUE[_n][1])
+    _opts.insert(len(_opts) - 2, ("Two Copperveins are hunting a man who sold false claims in Kharanos. Shall I tell them "
+                                  "where he sits?", "", 0, 16208, 16208, "", _need("story:copperveins_hunt", once=True)))
+    DIALOGUE[_n] = (DIALOGUE[_n][0], _opts) + tuple(DIALOGUE[_n][2:])
+DIALOGUE.update({
+    16208: ("The pen stops. For the first time the senator looks up, and his eyes go to the vault doors - where two "
+            "dwarves with picks on their shoulders have just come in, asking the bankers a question. / \"...The Coppervein "
+            "matter,\" he says, very quietly. \"A misunderstanding.\" The originals come out of the sack, every one, and "
+            "he is gone by the side door before the brothers reach the desk.", [
+        ("(Let the Copperveins have the deeds.)", "", 0, PEACE, PEACE, ""),
+    ], {"story": "copperveins_avenged,forger_exposed,rep:ironforge+1"}),
+    15808: ("The cell's corner of the Military Ward has the look of a wake that turned into a party: an empty keg, a "
+            "flag of the old Mountaineer companies hung on the wall. The captain raises a mug to you. / \"The regent's "
+            "dead. Whoever did it, Ironforge owes them a drink.\"", [
+        ("What happens now?", "", 0, 15810, 15810, ""),
+    ], {"emote": CHEER}),
+    15810: ("\"Now?\" He sets down the mug. \"Now we hold the city until the clans decide who sits in it. And we pray "
+            "the Dark Irons don't come back for her.\"", [
+        ("Hold it well.", "", 0, PEACE, PEACE, ""),
+    ], {"story": "loyalists_stand_down"}),
+    15809: ("The plan of the throne room is still on the table, but nobody is looking at it. The captain has a letter "
+            "in his hand, its seal broken. / \"She's calling the clans. Muradin. The Wildhammers. A council.\" He turns "
+            "the letter over as if the other side might say something different. \"If it's true, we don't need this.\"", [
+        ("It's true. Put the knives away.", "", 0, 15811, 15811, ""),
+        ("Leave them be.", "", 0, END, END, ""),
+    ]),
+    15811: ("He looks at the plan for a long moment, then rolls it up and holds it to a candle. \"For the clans, then. "
+            "God help her if she's lying.\"", [
+        ("She isn't.", "", 0, PEACE, PEACE, ""),
+    ], {"story": "loyalists_stand_down,lean+1"}),
+})

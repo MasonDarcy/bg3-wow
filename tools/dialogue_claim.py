@@ -155,3 +155,11 @@ DIALOGUE.update({
         ('(Leave, lighter still.)', "", 0, END, END, ""),
     ], {"emote": LAUGH}),
 })
+
+
+# ---- the story: the Coppervein claim (tools/story.py, thread "copperveins")
+from dialogue_defs import story_on  # noqa: E402
+for _n in (706, 720, 721):
+    story_on(DIALOGUE, _n, "grumbold_knows,lean+1")      # he learns the truth: fool's gold, a swindler
+story_on(DIALOGUE, 708, "grumbold_kin")                  # kin: he lets you pass, still digging
+story_on(DIALOGUE, 714, "grumbold_broke")                # his diggers walk out on him
