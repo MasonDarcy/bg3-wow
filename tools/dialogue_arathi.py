@@ -374,3 +374,30 @@ DIALOGUE.update({
 from dialogue_defs import story_on as _story8  # noqa: E402
 for _n in (8203, 8205, 8206, 8207):
     _story8(DIALOGUE, _n, "drywhisker_left")
+
+
+# ---- the story: the Grey Cloaks (tools/story.py, thread "cloaks")
+from dialogue_defs import PEACE as _P25, need as _need25, story_on as _story25  # noqa: E402
+_story25(DIALOGUE, 8104, "magus_bluffed")
+_story25(DIALOGUE, 8106, "vault_sealed,rep:syndicate-1")
+_story25(DIALOGUE, 8107, "magus_quit,rep:syndicate-1,lean+1")
+_story25(DIALOGUE, 7904, "highwaymen_gone")
+_story25(DIALOGUE, 7906, "highwaymen_split,highwaymen_gone")
+_story25(DIALOGUE, 7907, "highwaymen_split,highwaymen_gone")
+_story25(DIALOGUE, 7971, "highwaymen_gone")
+DIALOGUE.update({
+    7908: ("A farmer's cart stands across the road, its horse shivering. Three Syndicate men surround it - but nobody is "
+           "going through the sacks. They're sitting on the tailboard, passing a flask, and the leader has a grey cloak "
+           "across his knees that isn't his. / \"Our magus walked out,\" he tells you, before you can ask. \"Left this "
+           "on the vault steps. Stromgarde's off, the share's off, and I haven't been paid since spring.\" He looks at "
+           "you sidelong. \"What do you want?\"", list(DIALOGUE[7901][1]), {"speaker": 1}),
+    7909: ("The leader looks at the cloak a long time. Then he folds it, carefully, and lays it on the farmer's sacks, "
+           "and gets down off the tailboard. \"Northfold's got an inn,\" he says, to the other two. \"I'm told they're "
+           "hiring.\" They go off up the road together, and the farmer, very slowly, comes out from under his cart.", [
+        ("(Help him with the horse.)", "", 0, _P25, _P25, ""),
+    ], {"speaker": 1, "leaves": "0", "story": "highwaymen_quit,highwaymen_gone,lean+1"}),
+})
+_opts = list(DIALOGUE[7908][1])
+_opts.insert(len(_opts) - 2, ("She was right to go. It's a good day to give up the road.", "", 0, 7909, 7909, "",
+                              _need25("story:magus_quit", once=True)))
+DIALOGUE[7908] = (DIALOGUE[7908][0], _opts) + tuple(DIALOGUE[7908][2:])

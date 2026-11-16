@@ -67,6 +67,16 @@ def main():
     for i, (_zone, cond, _text) in enumerate(story.RUMORS, 1):
         readf(cond_flags(cond), f"rumor {i}")
 
+    # "found:<flag>" in the story's own conditions: a real find's flag (check_treats.ZONES lists every zone's finds)
+    import check_treats
+    flags = {t["flag"] for _, m in check_treats.ZONES for t in m.TREATS if t.get("flag")}
+    conds = [c for _, _, items in story.THREADS for c, _ in items] + [c for alts in story.STARTS.values() for c, _ in alts]
+    conds += list(story.ABSENT.values()) + [c for _, c in story.WORLD] + [c for _, c, _ in story.RUMORS]
+    for cond in conds:
+        for c in cond.split(","):
+            f = c.strip().lstrip("!")
+            if f.startswith("found:") and f[6:] not in flags:
+                wrong_starts.append(f"  NO SUCH FIND  {f} (in '{cond}')")
     bad = len(wrong_starts)
     print("\n".join(wrong_starts)) if wrong_starts else None
     never_set = sorted(set(reads) - set(sets))

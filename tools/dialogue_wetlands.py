@@ -401,3 +401,18 @@ _story13(DIALOGUE, 6704, "oil_spoiled")
 _story13(DIALOGUE, 6705, "oil_spoiled")
 _story13(DIALOGUE, 6707, "oil_spoiled")
 _story13(DIALOGUE, 6708, "oil_to_forge")
+
+
+# ---- the story: the Dragonmaw (tools/story.py, thread "dragonmaw")
+from dialogue_defs import story_on as _story24  # noqa: E402
+for _n in (5803, 5805, 5871):
+    _story24(DIALOGUE, _n, "maruk_gone,rep:ironforge+1")
+_story24(DIALOGUE, 6408, "dragonmaw_split,dragonmaw_broken,rep:ironforge+1")
+_story24(DIALOGUE, 6406, "dragonmaw_retreat,dragonmaw_broken,rep:ironforge+1")
+DIALOGUE.update({
+    6409: ("The heart of the Dragonmaw camp: a hide tent with the front rolled up, a table made of a door - and the "
+           "chieftain on his feet, roaring, with a map crumpled in his fist. / \"OPEN. The tunnel road is OPEN, and "
+           "Ma'ruk is nowhere, and the dwarves are bringing carts through as if they owned the swamp!\" He hurls the "
+           "map into the brazier. His centurion watches him do it, and says nothing, and keeps one hand near his "
+           "sword.", list(DIALOGUE[6401][1]), {"speaker": 1}),
+})

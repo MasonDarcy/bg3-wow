@@ -186,3 +186,13 @@ DIALOGUE = {
         ("Bring it.", "", 0, FIGHT, FIGHT, ""),
     ], {"emote": ROAR}),
 }
+
+
+# ---- the story: the Frostmane (tools/story.py, thread "frostmane")
+from dialogue_defs import story_on as _story21  # noqa: E402
+for _n in (603, 605, 615, 618):
+    _story21(DIALOGUE, _n, "scouts_gone")
+_story21(DIALOGUE, 618, "rep:frostmane+1")
+_story21(DIALOGUE, 609, "scouts_gone,grik_hurried")
+_story21(DIALOGUE, 904, "whelps_fled,lean+1")
+_story21(DIALOGUE, 906, "grik_hunts_vejrek")

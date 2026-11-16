@@ -38,6 +38,7 @@ FACTIONS = [
     ("darkiron", "The Dark Irons", "Ironforge's old enemy, back in the mountains in force."),
     ("syndicate", "The Underworld", "Smugglers, thieves and the Syndicate - who owes whom, and who knows."),
     ("horde", "The Horde", "Orgrimmar, Thunder Bluff and the Undercity, and what they make of you."),
+    ("frostmane", "The Frostmane", "The trolls of Dun Morogh's peaks, their war-chiefs and their seers."),
 ]
 LEAN_NAME = ("Ruthless", "Merciful")     # the lean's two ends, as the Journal names them
 
@@ -485,4 +486,181 @@ RUMORS += [
                                    "and a lot of nerve.\""),
     (4, _ADVANCE, "\"The Mountaineers say the Dark Iron war-camps have gone quiet, from the Loch to the Gorge. Someone's "
                   "been busy.\""),
+]
+
+# ================================================================== the Frostmane (Coldridge, Dun Morogh)
+# Two war-chiefs: Grik'nir the Cold in Coldridge (9) and Vejrek, who wants the whole tribe (16). Vejrek feeds the seers
+# on Shimmer Ridge (11) black shimmerweed to keep them dreaming his way; his outriders toll the road (23); Grik'nir's
+# novice keeps a ritual circle (6). Tell Grik'nir there's a new chief and he goes for Vejrek; open the seers' eyes and
+# Vejrek can be shamed off his throne; with him gone, his outriders don't know whose road it is.
+THREADS.append(("frostmane", "The Frostmane", [
+    ("resolved:6", "In Coldridge Valley a Frostmane novice was keeping a ritual circle for Grik'nir the Cold."),
+    ("story:grik_hurried", "We told him Grik'nir was tired of waiting. He ran."),
+    ("resolved:9", "Grik'nir the Cold held a camp of frozen bones in Coldridge, and burned his own whelps for sport."),
+    ("found:whelptoken", "Among his offerings we found a little carved wolf - a whelp's toy."),
+    ("story:whelps_fled", "His whelps threw down their spears and ran."),
+    ("story:grik_hunts_vejrek", "We told him the tribe had a new chief. He went howling off to find out who."),
+    ("story:grik_dead", "Grik'nir the Cold is dead."),
+    ("resolved:11", "On Shimmer Ridge, three Frostmane seers chewed shimmerweed and listened to the loa."),
+    ("story:seers_vision", "We breathed the smoke with them and saw a troll in a crown of frozen bone, asleep on a "
+                           "throne of ram skulls, and the ice cracking under his feet."),
+    ("story:seers_turn", "The weed rotting their minds came from their own chief, more every moon. The seers know it "
+                         "now."),
+    ("resolved:16", "In the high camp, Vejrek - crowned in frozen bone, on a throne of ram skulls - means to rule the "
+                    "whole Frostmane tribe."),
+    ("found:frostmane_map", "We found a hide map of his caves, with his bed marked."),
+    ("found:neat_wound", "A hunter by the wendigo den was killed with a needle, not claws."),
+    ("story:vejrek_rises", "We told him Grik'nir was weak. He liked that very much."),
+    ("story:vejrek_shamed", "His own seers' weed undid him. His skinners walked out, and so did he."),
+    ("story:vejrek_dead", "Vejrek is dead."),
+    ("resolved:23", "On the road, Vejrek's outriders took a toll from everyone who passed."),
+    ("story:salt_toll", "We paid them the old toll, in salt. They hadn't been paid properly in years."),
+    ("story:seers_turn,story:vejrek_gone", "The seers on Shimmer Ridge dream with clear eyes now, and the Frostmane's "
+                                           "war-chief is gone. Whatever the tribe becomes, it will decide for itself."),
+]))
+OUTCOMES[6] = {"fight": "scouts_gone"}
+OUTCOMES[9] = {"fight": "grik_dead"}
+OUTCOMES[11] = {"fight": "seers_dead,rep:frostmane-2,lean-1"}
+OUTCOMES[16] = {"fight": "vejrek_dead,vejrek_gone"}
+OUTCOMES[23] = {"fight": "outriders_dead,rep:frostmane-1"}
+STARTS[16] = [("story:grik_hunts_vejrek", 1612)]
+STARTS[23] = [("story:vejrek_gone", 2310)]
+RUMORS += [
+    (1, "story:grik_hunts_vejrek", "\"Grik'nir went tearing up the pass toward the high camp, howling. Haven't seen him "
+                                   "since.\""),
+    (2, "story:vejrek_gone", "\"The Frostmane war-camp's quiet. Vejrek's gone - nobody knows where.\""),
+    (2, "story:seers_turn", "\"The troll seers on Shimmer Ridge have stopped chewing that black weed. One of them waved at "
+                            "a mountaineer.\""),
+    (2, "story:vejrek_rises,!story:vejrek_gone", "\"Vejrek's outriders are saying their chief will have the whole tribe "
+                                                 "by spring.\""),
+]
+
+# ================================================================== the Stonemasons' Due (Stormwind, Elwynn)
+# The Brotherhood was built on Stormwind's broken promises: the masons who rebuilt the city were never paid (173); a
+# vintner's daughter was told her vineyard was lost (204); Azora's runaway apprentices (199); and the farms of the
+# Fargodeep road (191). With the Lady gone, Bolvar will pay the masons.
+THREADS.append(("masons", "The Stonemasons' Due", [
+    ("resolved:173", "Outside the city architect's office, the last of the stonemasons who rebuilt Stormwind after the "
+                     "orcs burned it were still asking for their wages. The rest of their guild has gone over to Edwin "
+                     "VanCleef and the Defias Brotherhood."),
+    ("found:wage_ledger", "We found the guild's wage-ledger, with the treasury's seal on every page."),
+    ("story:masons_proof", "In its margin: payment refused, by order from on high."),
+    ("story:masons_paid", "The masons have their wages, every one of the two hundred and six."),
+    ("story:masons_respect", "We set a stone straighter than any of them. They laughed, and went home for the night."),
+    ("story:masons_beaten", "We broke up the picket with our fists."),
+    ("resolved:204", "In the vineyard below Northshire Abbey, Garrick Padfoot of the Brotherhood was harvesting grapes "
+                     "that weren't his."),
+    ("found:vineyard_deed", "We found the vineyard's true deed, made over to the old vintner's daughter."),
+    ("story:vineyard_returned", "Garrick read it and left. The vineyard is hers again."),
+    ("story:garrick_fled", "Garrick and his lads left in a hurry."),
+    ("resolved:199", "South of the river, two runaway apprentices from the Tower of Azora worked a circle for the "
+                     "Brotherhood."),
+    ("story:wizards_home", "They went home to Azora."),
+    ("resolved:191", "At Fargodeep Mine, Narg the Taskmaster drove his kobolds to dig - too deep. Something very big "
+                     "turned over in its sleep below."),
+    ("story:narg_deal", "Narg shook on it: he keeps his kobolds in the mine and off the farms."),
+    ("story:narg_friend", "We gave Narg a real Goldshire candle. He wore it like a crown."),
+    ("story:masons_paid,story:vineyard_returned,story:wizards_home",
+     "The masons have their wages, the vintner's daughter her vineyard, Azora its runaways. VanCleef's Brotherhood was "
+     "built on the city's broken promises. There are fewer of those now."),
+]))
+OUTCOMES[173] = {"fight": "masons_beaten,lean-1"}
+OUTCOMES[204] = {"fight": "garrick_dead,rep:syndicate-1"}
+OUTCOMES[199] = {"fight": "wizards_dead"}
+OUTCOMES[191] = {"fight": "narg_dead"}
+STARTS[173] = [("story:lady_gone,!story:masons_paid", 17308)]
+RUMORS += [
+    (12, "story:masons_paid", "\"The masons got paid! Two years late, but every copper. They're drinking it at the Pig "
+                              "and Whistle.\""),
+    (13, "story:vineyard_returned", "\"The old vintner's girl has her vineyard back. The Abbey's sending monks to help with "
+                                    "the harvest.\""),
+    (13, "story:narg_friend", "\"There's a kobold at Fargodeep with a big white candle on his head, and he WAVES at "
+                              "people.\""),
+]
+
+# ================================================================== the Dragonmaw (the Wetlands, Orgrimmar)
+# The Dragonmaw fight the old war in the Wetlands: Ma'ruk holds the tunnel road (58) for Chieftain Nek'rosh (64), whose
+# centurion wants his seat. Shut the road and Nek'rosh meets you angry; break the camp and an old overlord in Orgrimmar
+# (238) will want to hear it.
+THREADS.append(("dragonmaw", "The Dragonmaw", [
+    ("resolved:58", "Where the tunnel road comes out above the Wetlands, Ma'ruk Wyrmscale of the Dragonmaw had shut it "
+                    "for Chieftain Nek'rosh."),
+    ("story:maruk_gone", "The road is open again."),
+    ("story:maruk_dead", "Ma'ruk is dead on his own road."),
+    ("resolved:64", "In the Dragonmaw high camp, Chieftain Nek'rosh planned his raids at a table made of a door, with a "
+                    "necklace of dwarven teeth round his neck."),
+    ("story:dragonmaw_split", "His centurion wanted his seat. We said so out loud. When the fighting stopped, the "
+                              "Dragonmaw left the camp without a banner."),
+    ("story:dragonmaw_retreat", "We told them Menethil was marching. They believed it, and went."),
+    ("story:nekrosh_dead", "Nek'rosh is dead."),
+    ("story:runthak_heard", "In Orgrimmar, an old overlord who fought beside the Dragonmaw in the Second War heard how they "
+                            "ended. He didn't mourn them."),
+    ("story:maruk_gone,story:dragonmaw_broken", "The Dragonmaw are gone from the Wetlands. Menethil's roads are its own "
+                                                "again."),
+]))
+OUTCOMES[58] = {"fight": "maruk_dead,maruk_gone,rep:horde-1"}
+OUTCOMES[64] = {"fight": "nekrosh_dead,dragonmaw_broken,rep:ironforge+1"}
+STARTS[64] = [("story:maruk_gone", 6409)]
+RUMORS += [
+    (5, "story:maruk_gone", "\"The tunnel road's open! Carts through from Loch Modan for the first time in a month.\""),
+    (5, "story:dragonmaw_broken", "\"Smoke over the Dragonmaw camp, and not a banner on the hill. Menethil's breathing "
+                                  "again.\""),
+]
+
+# ================================================================== the Grey Cloaks (Arathi)
+# The Syndicate in Arathi: highwaymen at Northfold (79) and a magus at Stromgarde's sealed vault (81). Once the magus
+# walks out, the highwaymen know the game's up.
+THREADS.append(("cloaks", "The Grey Cloaks", [
+    ("resolved:81", "High in the ruins of Stromgarde Keep, a Syndicate magus was peeling the Trollbane blood-ward off a "
+                    "vault door."),
+    ("found:trollbane_signet", "We found the Trollbane family's signet ring."),
+    ("story:vault_sealed", "The ward closed again, whole. Whatever the Trollbanes left in there stays theirs."),
+    ("story:magus_quit", "She dropped her grey cloak on the vault steps and walked away. The Syndicate pays nothing and "
+                         "calls it a share."),
+    ("resolved:79", "At Northfold, three Syndicate highwaymen were robbing a farmer's cart."),
+    ("found:wanted_poster", "We found a wanted poster with their leader's face on it."),
+    ("story:highwaymen_split", "His own men turned on him for the money."),
+    ("story:highwaymen_quit", "They heard their magus had walked out, and gave up the road."),
+    ("story:vault_sealed,story:highwaymen_gone", "The Syndicate has lost its magus and its road. Arathi is a little "
+                                                 "quieter."),
+]))
+OUTCOMES[81] = {"fight": "magus_dead,vault_sealed,rep:syndicate-1"}
+OUTCOMES[79] = {"fight": "highwaymen_dead,highwaymen_gone,rep:syndicate-1"}
+STARTS[79] = [("story:magus_quit", 7908)]
+RUMORS += [
+    (7, "story:magus_quit", "\"A woman in her shirtsleeves came down from Stromgarde last week and asked the way to "
+                            "Southshore. Didn't say a word about the Syndicate. Didn't need to.\""),
+    (7, "story:highwaymen_gone", "\"The Northfold road's clear. Farmers are taking their carts to market again.\""),
+]
+
+# ================================================================== the Drums of War, continued
+for _t in THREADS:
+    if _t[0] == "drums":
+        _t[2][-1:-1] = [
+            ("resolved:208", "In the Rogues' Quarter, the Deathstalkers' executor kept his agents very still, with their "
+                             "sleeves pulled down."),
+            ("story:deathstalkers_know", "The Apothecaries had been testing their plague on the queen's own Deathstalkers. "
+                                         "The executor knows it now."),
+            ("story:zygand_at_vats", "Executor Zygand went down to the Apothecarium to discuss it. The vats were emptied "
+                                     "that night."),
+            ("resolved:243", "In the Valley of Spirits, Vol'jin of the Darkspear watched us climb with cool, amused eyes."),
+            ("story:voljin_stays", "He has no love for Hellscream's war. The Darkspear will stay in their valley."),
+            ("resolved:238", "Overlord Runthak minds a gate in the Valley of Strength, and wants to matter again."),
+            ("story:runthak_to_garrosh", "We sent him to have it out with Hellscream."),
+            ("resolved:153", "In a side-tunnel off the Deeprun Tram, a Forsaken and an orc were drawing maps of "
+                             "Ironforge's guard posts."),
+            ("story:spies_cipher", "We read their own cipher back to them. They burned everything and went home."),
+            ("story:spies_gone", "Their maps never reached Orgrimmar."),
+        ]
+OUTCOMES[208] = {"fight": "deathstalkers_dead,rep:horde-1"}
+OUTCOMES[243] = {"fight": "voljin_fought,rep:horde-2"}
+OUTCOMES[238] = {"fight": "runthak_dead,rep:horde-1"}
+OUTCOMES[153] = {"fight": "spies_gone,rep:ironforge+1"}
+RUMORS += [
+    (20, "story:voljin_stays", "\"The Darkspear drums are beating for the loa, not for war. Vol'jin's keeping his people "
+                               "home.\""),
+    (20, "story:runthak_to_garrosh", "\"Old Runthak stormed into the Valley of Honor and shouted at Hellscream for an "
+                                     "hour. Best show in Orgrimmar.\""),
+    (17, "story:deathstalkers_know", "\"The Deathstalkers went down to the Apothecarium in force last night. Nobody's "
+                                     "saying what for.\""),
 ]

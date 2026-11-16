@@ -506,3 +506,27 @@ from dialogue_defs import story_on as _story9  # noqa: E402
 _story9(DIALOGUE, 17604, "circle_broken")
 _story9(DIALOGUE, 17606, "circle_broken,rep:stormwind+1")
 _story9(DIALOGUE, 17607, "circle_broken,lamb_client")
+
+
+# ---- the story: the Stonemasons' Due (tools/story.py, thread "masons")
+from dialogue_defs import CHEER as _CH22, PEACE as _P22, need as _need22, story_on as _story22  # noqa: E402
+_story22(DIALOGUE, 17303, "masons_paid,rep:stormwind+1,lean+1")
+_story22(DIALOGUE, 17305, "masons_proof,rep:syndicate-1")
+_story22(DIALOGUE, 17306, "masons_respect")
+DIALOGUE.update({
+    17308: ("Outside the city architect's office, the masons' picket is still there - but the boards are leaning "
+            "against the wall, and the three big men in red bandanas are arguing with each other instead of the door. "
+            "/ \"They say Bolvar's on the throne again,\" the leader tells you. \"Reading petitions. Seeing people.\" He "
+            "turns a cobble over in his hand. \"Two years we've asked nicely. You think he'd listen?\"",
+            list(DIALOGUE[17301][1]), {"speaker": 1}),
+    17309: ("You walk the ledger up to the Keep yourself, the three masons behind you in their aprons. The Highlord reads "
+            "it in front of the whole court - every name, every unpaid day - and when he reaches the margin his face "
+            "goes hard. He signs the draft on the treasury with his own hand, and then, unasked, he stands up and shakes "
+            "the mason's hand. / Outside, the placards go down one by one.", [
+        ("Paid in full.", "", 0, _P22, _P22, ""),
+    ], {"speaker": 0, "emote": _CH22, "story": "masons_paid,rep:stormwind+2,rep:syndicate-1,lean+1"}),
+})
+_opts = list(DIALOGUE[17308][1])
+_opts.insert(len(_opts) - 2, ("He'll listen. Bring your ledger - we're going to the Keep, not the architect.", "", 0,
+                              17309, 17309, "", _need22("story:lady_gone,!story:masons_paid", once=True)))
+DIALOGUE[17308] = (DIALOGUE[17308][0], _opts) + tuple(DIALOGUE[17308][2:])

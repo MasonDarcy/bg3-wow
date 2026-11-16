@@ -435,3 +435,20 @@ _story(DIALOGUE, 21807, "plague_stopped,rep:horde-1")
 _story(DIALOGUE, 21204, "dreadlord_away")
 _story(DIALOGUE, 21206, "dreadlord_leashed")
 _story(DIALOGUE, 21207, "dreadlord_deal,lean-1")
+
+
+# ---- the story: the Drums of War, continued (tools/story.py)
+from dialogue_defs import PEACE as _P27, add_to_hub as _hub27, need as _need27, story_on as _story27  # noqa: E402
+_story27(DIALOGUE, 20804, "deathstalkers_know,rep:horde+1")
+_story27(DIALOGUE, 20806, "deathstalkers_know,rep:horde+1")
+_hub27(DIALOGUE, 21801, ("Executor Zygand has read your list of subjects, Master Apothecary. I believe he's on the stair.",
+                         "", 0, 21808, 21808, "", _need27("story:deathstalkers_know", once=True)))
+DIALOGUE.update({
+    21808: ("Faranell's hands stop over the flask. He hears it before you do: boots on the stair, a lot of them, and "
+            "the soft sound of blades being drawn. / \"Zinge,\" he says, without looking round. \"The drains. All of "
+            "it. Now.\" The assistants are already at the vats. By the time the Deathstalkers come through the door, "
+            "months of work are gurgling away under the city, and the Master Apothecary is standing in a green puddle "
+            "with his hands open and empty.", [
+        ("(Leave them to talk.)", "", 0, _P27, _P27, ""),
+    ], {"speaker": 0, "story": "plague_stopped,zygand_at_vats"}),
+})

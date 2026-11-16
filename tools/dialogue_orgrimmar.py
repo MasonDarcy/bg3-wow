@@ -353,3 +353,22 @@ _story(DIALOGUE, 24806, "garrosh_father,rep:horde+1,lean+1")
 _story(DIALOGUE, 24807, "garrosh_tricked")
 for _n in (24604, 24606, 24607):
     _story(DIALOGUE, _n, "eitrigg_peace,rep:horde+1")
+
+
+# ---- the story: the Drums of War, continued, and the Dragonmaw (tools/story.py)
+from dialogue_defs import PEACE as _P26, add_to_hub as _hub26, need as _need26, story_on as _story26  # noqa: E402
+_story26(DIALOGUE, 23804, "runthak_to_garrosh")
+_story26(DIALOGUE, 23806, "runthak_medal,rep:horde+1")
+_story26(DIALOGUE, 24304, "voljin_stays,rep:horde+1")
+_story26(DIALOGUE, 24306, "voljin_stays,rep:horde+2")
+_story26(DIALOGUE, 24307, "voljin_respect")
+_hub26(DIALOGUE, 23801, ("The Dragonmaw in the Wetlands are finished, Overlord. Nek'rosh's camp is smoke.", "", 0, 23808,
+                         23808, "", _need26("story:dragonmaw_broken", once=True)))
+DIALOGUE.update({
+    23808: ("Runthak's arms come unfolded. \"Nek'rosh.\" He says it like a name off a grave. \"I knew him at Grim Batol, "
+            "when we kept the dragons in chains and called it a victory.\" He looks up at his old banners for a long "
+            "moment. \"The Warchief told them the war was over. They wouldn't hear it.\" He turns his back on you, "
+            "which from an orc is a kind of courtesy. \"Go on. I didn't see you.\"", [
+        ("(Go on.)", "", 0, _P26, _P26, ""),
+    ], {"speaker": 1, "story": "runthak_heard"}),
+})

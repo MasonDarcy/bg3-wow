@@ -699,3 +699,37 @@ DIALOGUE.update({
         ("(Point the way.)", "", 0, _P11, _P11, ""),
     ], {"leaves": "0", "story": "fimble_to_fizzik,lean+1"}),
 })
+
+
+# ---- the story: the Frostmane (tools/story.py, thread "frostmane")
+from dialogue_defs import (EXCLAIM as _EX20, PEACE as _P20, add_to_hub as _hub20, need as _need20,  # noqa: E402
+                           story_on as _story20)
+_story20(DIALOGUE, 1103, "seers_vision")
+_story20(DIALOGUE, 1105, "seers_turn,rep:frostmane+1")
+_story20(DIALOGUE, 1107, "seers_turn,rep:frostmane+2,lean+1")
+_story20(DIALOGUE, 1108, "seers_fooled")
+_story20(DIALOGUE, 1602, "vejrek_respects_you")
+_story20(DIALOGUE, 1608, "vejrek_rises,lean-1")
+_story20(DIALOGUE, 1610, "vejrek_mocks_you")
+for _n in (2305, 2309):
+    _story20(DIALOGUE, _n, "salt_toll,rep:frostmane+1")
+_story20(DIALOGUE, 2307, "toll_paid")
+_hub20(DIALOGUE, 1601, ("Your seers on Shimmer Ridge know what's in the weed you send them, Vejrek. Soon the whole tribe "
+                        "will.", "", 0, 1613, 1613, "", _need20("story:seers_turn", once=True)))
+DIALOGUE.update({
+    1612: ("A huge Frostmane troll lounges on a throne of stacked ram skulls - and round his neck, on a thong, hang a "
+           "set of long, frost-white claws. Grik'nir's. / \"Some little liar tell Grik'nir dat Vejrek be chief,\" he "
+           "says, and grins. \"So Grik'nir come here to kill Vejrek. Now Vejrek IS chief.\" He strokes the claws. "
+           "\"Vejrek should thank de little liar. Was it you?\"", list(DIALOGUE[1601][1]), {"emote": _EX20}),
+    1613: ("Vejrek laughs - and then sees the hide-skinners. They have stopped scraping. They are looking at him the way "
+           "the seers looked at their bowl, the morning they understood. / \"De black weed,\" says one, slowly. \"From "
+           "you. For de seers.\" They put down their knives and walk out of the camp without another word. Vejrek "
+           "watches them go. He looks at his crown, and at you, and for the first time he looks small. When you come "
+           "back past the camp later, the throne of skulls is empty.", [
+        ("(Leave him to it.)", "", 0, _P20, _P20, ""),
+    ], {"leaves": "0", "story": "vejrek_shamed,vejrek_gone,rep:frostmane+1"}),
+    2310: ("A Frostmane headhunter steps into the road, a troll outrider at his shoulder - and then just stands there, "
+           "as if he's forgotten the words. / \"Dis be...\" He looks at the outrider. The outrider shrugs. \"Dis be "
+           "nobody's road now, little one. Vejrek be gone.\" He scratches his tusk. \"Still. A toll be a toll. "
+           "Probably.\"", list(DIALOGUE[2301][1])),
+})

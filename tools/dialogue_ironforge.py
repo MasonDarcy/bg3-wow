@@ -561,3 +561,10 @@ DIALOGUE.update({
             "to nobody. \"Our lass on the High Seat. Cut her down at her own audience.\" He swings round and sees you. "
             "\"...And what are YOU looking at?\"", list(DIALOGUE[16101][1]), {"speaker": 1}),
 })
+
+
+# ---- the story: the Drums of War, continued - the Deeprun spies (tools/story.py)
+from dialogue_defs import story_on as _story28  # noqa: E402
+_story28(DIALOGUE, 15304, "spies_gone")
+_story28(DIALOGUE, 15306, "spies_gone,spies_cipher,rep:ironforge+1")
+_story28(DIALOGUE, 15307, "spies_gone")

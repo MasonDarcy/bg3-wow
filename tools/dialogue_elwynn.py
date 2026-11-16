@@ -308,3 +308,16 @@ from dialogue_defs import story_on as _story  # noqa: E402
 _story(DIALOGUE, 19704, "morgaine_fled,rep:syndicate-1")
 _story(DIALOGUE, 19706, "morgaine_retired,rep:syndicate-1")
 _story(DIALOGUE, 19771, "morgaine_likes_you,rep:syndicate+1")
+
+
+# ---- the story: the Stonemasons' Due (tools/story.py, thread "masons")
+from dialogue_defs import story_on as _story23  # noqa: E402
+_story23(DIALOGUE, 20404, "garrick_fled")
+_story23(DIALOGUE, 20406, "vineyard_returned,garrick_fled,rep:stormwind+1,lean+1")
+_story23(DIALOGUE, 20407, "garrick_fled")
+_story23(DIALOGUE, 19904, "wizards_home")
+_story23(DIALOGUE, 19906, "wizards_home,lean+1")
+_story23(DIALOGUE, 19907, "wizards_impressed")
+_story23(DIALOGUE, 19104, "narg_deal")
+_story23(DIALOGUE, 19106, "narg_friend,narg_deal,lean+1")
+_story23(DIALOGUE, 19107, "narg_fled")
