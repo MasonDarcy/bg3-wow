@@ -263,6 +263,12 @@ def magic_sql():
             # gear: no armour value at all (anything with armour adds Armour Class); "ac": its armour is the bonus
             sets += [f"`armor` = {nums if kind == 'ac' else 0}", "`stat_type1` = 0", "`stat_value1` = 0"]
         out.append(f"UPDATE `item_template` SET {', '.join(sets)} WHERE `entry` = {entry};")
+    import premium                                                             # the merchants' prize pieces
+    for entry in premium.PREMIUM:
+        assert entry not in MAGIC, f"prize piece {entry} is a found magic item too"
+    rows, prem_effects = premium.item_sql(EFFECTS)
+    out += rows
+    effect_rows += prem_effects
     import endgame
     for entry, (spell, name, desc, gp, effects) in endgame.ELIXIRS.items():     # an elixir's effects, worn while it lasts
         assert entry not in MAGIC, f"elixir {entry} is a magic item too"
@@ -286,6 +292,8 @@ def q(t):
 
 
 def build():
+    import scroll_finds                      # spell scrolls tucked into some finds (tools/scroll_finds.py)
+    scroll_finds.apply([t for _, _, mod, _ in ZONES for t in mod.TREATS])
     kinds = list(TELLS)
     tmpl = [f"({TELL_BASE + i}, 10, {TELLS[k][0]}, '{q(TELLS[k][1])}', {TELLS[k][2]}, 'go_dnd_treat')"
             for i, k in enumerate(kinds)]

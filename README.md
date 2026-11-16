@@ -175,7 +175,19 @@ Chill Touch, Acid Splash (the target and one neighbour), Poison Spray; Ray of Si
 the arc holds - automatic on the same target), Sleep (a hit-point pool, weakest first, out until hurt), Heroism; Cloud
 of Daggers, Web, Blur; Fear (a cone), Stinking Cloud, Hunger of Hadar, Sleet Storm. The lasting areas (Moonbeam and these)
 act on a creature starting its turn inside (`AreaTurnStart`); Thunderwave and Hypnotic Pattern are on the wizard's and
-sorcerer's lists too, Ice Knife on the druid's. Tests: `selftest.py spells.`, `bard.`, `druid.`. Each class's hit die, saves,
+sorcerer's lists too, Ice Knife on the druid's. Tests: `selftest.py spells.`, `bard.`, `druid.`. A third batch (spells
+201701-201737, `spells3.`; no reactions): cantrips Thorn Whip (pulls 3 m), Frostbite, Mind Sliver (-1d4 on the next save),
+Word of Radiance and Thunderclap (everything right beside you), Infestation, Primal Savagery, Blade Ward, Create Bonfire;
+1st Command (a lost turn), Hideous Laughter, Bane, Earth Tremor, Catapult, Chaos Bolt (sorcerer; a double leaps),
+Sanctuary (a foe saves WIS to attack the ward: `SanctuaryHolds` in `PickTarget`), Color Spray (a pool, blinded); 2nd
+Spiritual Weapon (strikes again free each turn), Acid Arrow, Blindness, Mirror Image (a d20 sends attacks at a double, in
+`AttackRoll`), Mind Spike, Snowball Swarm, Flaming Sphere, Ray of Enfeeblement; 3rd Haste (lethargy when it ends), Slow,
+Dispel Magic (a friend's conditions, or a foe's own spells), Thunder Step, Tidal Wave, Aura of Vitality, Revivify (a friend
+who fell in this fight). Their lasting conditions run in `SpellTurnReset` / `SpellTurnStart` (DndSpells.cpp). 4th level
+(201741-201751, `spells4.`): Ice Storm, Blight, Vitriolic Sphere, Banishment (ten turns at most), Greater Invisibility,
+Stoneskin, Death Ward, Dimension Door, Black Tentacles, Phantasmal Killer, Fire Shield - nobody has the slots before level 7,
+so players read them from scrolls (DC 15, +7) and the strongest creatures cast them. Each
+class's hit die, saves,
 casting ability, subclass level and default build are one row of `sClasses` in `DndClasses.cpp`, which also holds the
 class rules (Unarmored Defense, Fast/Unarmored Movement, rage/ki/sorcery pools, Sneak Attack dice, Hide, metamagic, wild
 surges). Levels 1-6 of every class are listed in `FeatureText` (`DndLevels.cpp`); actions are `KitHas` / `ResolveCast` /
@@ -190,11 +202,32 @@ called by `ApplyDamage`). Starting gear and action bars: `SetupNewCharacter`. Ad
 `RECOMMENDED`, `CLASS_CHOICES` (level-up pages, including the sorcerer's metamagic picks) and the `SPELLS` entries in
 `DnD.lua`.
 
-Races: dwarves get Dwarven Toughness (+1 HP/level), Dwarven Resilience (poison damage halved, advantage on poison
-saves), Dwarven Combat Training (axes, hammers) and ignore the heavy-armour STR speed penalty (Chain Mail 13, Splint
-and Plate 15: -3 m); gnomes get Gnome Cunning; other races have no racial rules, but everyone picks a feat at level 1
-(below). WoW racial spells are removed. Venomous creature bites: `VENOM` in the
+Races: dwarves get Dwarven Resilience (poison damage halved, advantage on poison saves), Dwarven Combat Training (axes,
+hammers) and ignore the heavy-armour STR speed penalty (Chain Mail 13, Splint and Plate 15: -3 m); gnomes get Gnome
+Cunning; humans Civil Militia (spears, polearms); night elves Fey Ancestry (advantage against charms, no magical sleep)
+and Keen Senses (Perception); draenei radiant and necrotic resistance. Every character also picks a subrace at level 1,
+before the starting feat (`LP^subrace`, "pick^subrace^Hill Dwarf" -> "subrace:Hill Dwarf"; `sSubraces` and the
+`Racial*` functions in `DndLevels.cpp`, the texts in `addon/DnD/DnDRaces.lua`): human Stormwind / Lordaeron / Kul Tiran,
+dwarf Hill (Dwarven Toughness, +1 HP/level) / Mountain (+1 AC in medium or heavy armour) / Dark Iron, night elf
+Sentinel / Highborne, gnome Rock / Forest, draenei Vindicator / Anchorite - each a resistance, a save advantage, speed or
+HP, and a skill. Horde races have no racial rules. Everyone picks a feat at level 1 (below). WoW racial spells are removed. Venomous creature bites: `VENOM` in the
 zone file (CON save DC, poison dice, Poisoned on a failure).
+
+Casting creatures (`tools/casters.py` -> `dnd_creature.spells`, "id[:uses],..."): about fifty casters across the zones carry
+the players' own spells - cantrips at will, leveled spells a use or two a fight - cast with their own numbers (DC 8 +
+proficiency + best mental modifier; +3 proficiency and two cantrip dice from CR 5). `CreaturePlanCast` (DndSpells.cpp) weighs
+each spell against the creature's plain attack from where it stands: a crowd for a burst, someone not yet held for a hold,
+a friend under half health for a heal, Mirror Image or Blur early; it casts before moving or after (`CreatureAct`), the
+players' spell for the look (`CreatureCastVisual`) and `CreatureCastResolve` for the dice (`sCasts`: shape, range, save,
+damage, rider, concentration). A creature keeps concentration like a player (damage calls for a CON save; its death ends
+it), and what it lays on a player - held, restrained, blinded, frightened, laughing, a command - is saved against at the
+start of their turn with the creature's DC (`ConditionDC`). Tests: `selftest.py casters.`.
+What creatures carry (`tools/carried.py` -> `dnd_creature.carries`, "item:chance,..."): potions and scrolls, rolled as the
+creature joins a fight (`RollCarried`). It drinks a potion under a third of its hit points and reads a scroll when that
+spell is its best move (the scroll's numbers); whatever it didn't use falls to the players clearing the encounter for the
+first time (`CreatureDrops`, from `Victory`). Spell scrolls also sit in some finds (`tools/scroll_finds.py`: two or three a
+zone, by level, the claim text saying so), and the level 4 - 5 towns' alchemists sell 3rd-level scrolls (500 gp) and two
+of them 4th-level ones (1200 gp). Tests: `selftest.py carried.`.
 
 Zones: Coldridge (level 1, `tools/coldridge.py` and its dialogue files), Dun Morogh (2, `tools/dunmorogh.py`), Loch
 Modan (3, `tools/lochmodan.py`, `dialogue_lochmodan.py`, `treats_lochmodan.py`; 1800 XP = level 4), Ironforge (also 3:
@@ -268,7 +301,13 @@ sheets, `kit*.tga`; each file's docstring lists its cells), `make_game_backdrops
 tools/preview_games.py [games] [--win S | --lose S] [--sheet]` and `--tavern` shoot them offline into `data/previews/`.
 
 Shops: `tools/shops.py` rewrites stock items into 5e weapons, armour and potions (1 gp = 1 silver) and stocks villager
-vendors with them; a vendor's talk gets a "(Browse their wares.)" option.
+vendors with them; a vendor's talk gets a "(Browse their wares.)" option. Every shop also keeps one prize piece at the end
+of its list (`tools/premium.py`, built with the magic items in `make_treats_sql.py`): dear enough to save or gamble for -
+about 1000 gp (10 gold) in the level 1 - 2 towns, 1500 at level 3, 2000 - 3000 at level 4, 3000 - 6000 at level 5. A
+weaponsmith's is a +1 weapon (later with an elemental rider, at the top +2), an armourer's +1 armour or a +3 shield, a
+leatherworker's or physician's gear with effects (attunement), a general or alchemy store's a wand: a spell with 1 - 3
+charges, cast like a scroll (no slot, the scroll's DC and attack), every charge back on a long rest (`RechargeWands` in
+`DndSpells.cpp`; the wands are stock wands made pack items in Item.dbc by `make_patch.py`). Tests: `selftest.py prize.`.
 
 Special arrows and grenades (spells 201401-201405 and 201411-201415, `ArrowShot` / `Grenade` in `DndSpells.cpp`): bag
 items, an Action each. An arrow is a shot with the equipped bow or crossbow (it counts as the Attack action, so Extra

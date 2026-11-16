@@ -51,7 +51,8 @@ a level when the road branches (the Wetlands and the Badlands both lead off Loch
 2. **Stat blocks** (`STATS` in `tools/<zone>.py`): one per creature entry used, sized for a solo character of the
    zone's level (rank and file about CR 1/2 - 1 at level 4, bosses CR 2 - 3). AC, HP, speed, six abilities, a melee
    attack, an optional ranged one, resistances (comma-separated damage types), `VENOM` for poisonous bites. An entry may
-   only have one stat block across all zones (asserted).
+   only have one stat block across all zones (asserted). Casters (shamans, seers, cultists, mages) get spells in
+   `tools/casters.py` - a use or two of a leveled spell on top of their ranged attack; no hard controls below level 4.
 
 3. **Encounters** (`ENCOUNTERS`): 14 - 18 groups of one to three creatures. The leader stands on a stock spawn point of
    its own kind; companions on theirs or a few metres off. Give each an aggro range, join range and XP. **The zone's XP

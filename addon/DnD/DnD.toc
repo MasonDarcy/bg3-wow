@@ -7,6 +7,7 @@ DnDDice.lua
 DnDSounds.lua
 DnDSkin.lua
 DnDSpellText.lua
+DnDRaces.lua
 DnD.lua
 DnDGames.lua
 DnDGames2.lua

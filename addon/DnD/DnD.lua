@@ -155,6 +155,51 @@ local SPELLS = {
     ["Channel Divinity: Turn Undead"] = { cost = "action", combat = true, res = "Channel Divinity" },
     ["Channel Divinity: Preserve Life"] = { cost = "action", res = "Channel Divinity" },
     ["Channel Divinity: Destructive Wrath"] = { cost = "free", combat = true, res = "Channel Divinity" },
+    -- the third batch of 5e spells
+    ["Thorn Whip"]               = { cost = "action", range = 9 },
+    ["Frostbite"]                = { cost = "action", range = 18 },
+    ["Mind Sliver"]              = { cost = "action", range = 18 },
+    ["Word of Radiance"]         = { cost = "action" },
+    ["Thunderclap"]              = { cost = "action" },
+    ["Infestation"]              = { cost = "action", range = 9 },
+    ["Primal Savagery"]          = { cost = "action", range = 0 },
+    ["Blade Ward"]               = { cost = "action", combat = true },
+    ["Create Bonfire"]           = { cost = "action", range = 18 },
+    ["Command"]                  = { cost = "action", slot = 1, range = 18 },
+    ["Hideous Laughter"]         = { cost = "action", slot = 1, range = 18 },
+    ["Bane"]                     = { cost = "action", slot = 1, range = 18 },
+    ["Earth Tremor"]             = { cost = "action", slot = 1 },
+    ["Catapult"]                 = { cost = "action", slot = 1, range = 18 },
+    ["Chaos Bolt"]               = { cost = "action", slot = 1, range = 18 },
+    ["Sanctuary"]                = { cost = "bonus",  slot = 1, range = 9, combat = true },
+    ["Color Spray"]              = { cost = "action", slot = 1, range = 4.5, cone = true },
+    ["Spiritual Weapon"]         = { cost = "bonus",  slot = 2, range = 18 },
+    ["Acid Arrow"]               = { cost = "action", slot = 2, range = 27 },
+    ["Blindness"]                = { cost = "action", slot = 2, range = 18 },
+    ["Mirror Image"]             = { cost = "action", slot = 2, combat = true },
+    ["Mind Spike"]               = { cost = "action", slot = 2, range = 18 },
+    ["Snowball Swarm"]           = { cost = "action", slot = 2, range = 18 },
+    ["Flaming Sphere"]           = { cost = "action", slot = 2, range = 18 },
+    ["Ray of Enfeeblement"]      = { cost = "action", slot = 2, range = 18 },
+    ["Haste"]                    = { cost = "action", slot = 3, range = 9, combat = true },
+    ["Slow"]                     = { cost = "action", slot = 3, range = 18 },
+    ["Dispel Magic"]             = { cost = "action", slot = 3, range = 18 },
+    ["Thunder Step"]             = { cost = "action", slot = 3, range = 27 },
+    ["Tidal Wave"]               = { cost = "action", slot = 3, range = 18 },
+    ["Aura of Vitality"]         = { cost = "bonus",  slot = 3, range = 9 },
+    ["Revivify"]                 = { cost = "action", slot = 3, range = 0, combat = true },
+    -- 4th level (scrolls)
+    ["Ice Storm"]                = { cost = "action", slot = 4, range = 27 },
+    ["Blight"]                   = { cost = "action", slot = 4, range = 18 },
+    ["Vitriolic Sphere"]         = { cost = "action", slot = 4, range = 27 },
+    ["Banishment"]               = { cost = "action", slot = 4, range = 18 },
+    ["Greater Invisibility"]     = { cost = "action", slot = 4, range = 0, combat = true },
+    ["Stoneskin"]                = { cost = "action", slot = 4, range = 0, combat = true },
+    ["Death Ward"]               = { cost = "action", slot = 4, range = 0, combat = true },
+    ["Dimension Door"]           = { cost = "action", slot = 4, range = 45 },
+    ["Black Tentacles"]          = { cost = "action", slot = 4, range = 18 },
+    ["Phantasmal Killer"]        = { cost = "action", slot = 4, range = 18 },
+    ["Fire Shield"]              = { cost = "action", slot = 4, combat = true },
 }
 local MELEE = 5
 
@@ -1536,14 +1581,11 @@ local function RenderSheet()
     table.insert(lines, "Movement  |cffffffff" .. sh.speed .. " m|r")
     if (sh.ward or 0) > 0 then table.insert(lines, "Arcane Ward  |cff9ad0ff" .. sh.ward .. "|r") end
     local _, race = UnitRace("player")
-    local TRAITS = {
-        Dwarf = "Dwarven Resilience (poison resistance, advantage on saves against poison), Dwarven Toughness (+1 HP per level), Dwarven Combat Training (axes, hammers), Dwarven Armour Training (heavy armour never slows you)",
-        Gnome = "Gnome Cunning (advantage on INT, WIS and CHA saves against magic)",
-    }
-    if race and TRAITS[race] then table.insert(lines, "|cff9a8a70Racial traits:|r " .. TRAITS[race]) end
+    if race and DnD_RACE_TRAITS and DnD_RACE_TRAITS[race] then table.insert(lines, "|cff9a8a70Racial traits:|r " .. DnD_RACE_TRAITS[race]) end
     for pick in string.gmatch(sh.picks or "", "[^,]+") do
         local kind, what = pick:match("^(%w+):(.+)$")
-        if kind == "asi" then table.insert(lines, "|cff9a8a70Ability Score Improvement:|r " .. what .. " +2")
+        if kind == "subrace" then table.insert(lines, "|cff9a8a70" .. what .. ":|r " .. DnD_SubraceText(what))
+        elseif kind == "asi" then table.insert(lines, "|cff9a8a70Ability Score Improvement:|r " .. what .. " +2")
         elseif kind == "asi2" then table.insert(lines, "|cff9a8a70Ability Score Improvement:|r " .. what:gsub("%+", " +1, ") .. " +1")
         elseif kind == "feat" or kind == "feat1" then
             local name, variant = what:match("^([^:]+):(.+)$")
@@ -3156,6 +3198,13 @@ do
         hint:Hide()
         back:Hide()
         local y = -(66 + body:GetHeight() + 14)
+        if pending == "subrace" then
+            local _, race = UnitRace("player")
+            c = { "Choose your people:", {} }
+            for _, sr in ipairs(DnD_SUBRACES[race] or {}) do
+                table.insert(c[2], { sr[1], "pick^subrace^" .. sr[1], sr[2] })
+            end
+        end
         if pending == "feat1" then                      -- every character's free feat at level 1: straight to the list
             page = page or "feats"
             ask:Show()
@@ -3211,9 +3260,10 @@ do
         pending = choice or ""
         if pending ~= "" then
             if not up:IsShown() then
-                title:SetText(pending == "feat1" and "A Talent" or "A choice awaits")
+                title:SetText(pending == "feat1" and "A Talent" or (pending == "subrace" and "Your Blood" or "A choice awaits"))
                 body:SetText(pending == "feat1" and "Every adventurer has a knack of their own. Choose a feat to start with - it's yours on top of your race's gifts."
-                    or "Your training has reached a turning point.")
+                    or (pending == "subrace" and "Where do your people come from? Your race gives you its gifts; your kin add their own."
+                    or "Your training has reached a turning point."))
             end
             Layout()
             up:Show()

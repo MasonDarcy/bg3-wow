@@ -49,7 +49,8 @@ ITEMS = {
     858:   ("Potion of Greater Healing", "potion", None, 150, "Drink to regain 4d4+4 hit points."),
     1710:  ("Potion of Superior Healing", "potion", None, 450, "Drink to regain 8d4+8 hit points."),
     # spell scrolls: anyone can read one - no slot, and it goes off with the scroll's own numbers (DC 13 / +5 to hit for 1st
-    # and 2nd level, DC 15 / +7 for 3rd). numbers = (spell id, spell level). 3rd level isn't sold: endgame finds
+    # and 2nd level, DC 15 / +7 for 3rd and 4th). numbers = (spell id, spell level). 3rd level: 500 gp at the level 4 - 5
+    # towns' alchemists; 4th level: 1200 gp at two of them, and in finds and on the creatures that carry them
     954:   ("Scroll of Healing Word", "scroll", (201003, 1), 50, "Read it to cast Healing Word (an ally within 18 m heals 1d4 + 3)."),
     955:   ("Scroll of Cure Wounds", "scroll", (201004, 1), 50, "Read it to cast Cure Wounds (a touch heals 1d8 + 3)."),
     1180:  ("Scroll of Bless", "scroll", (201311, 1), 60, "Read it to cast Bless (three allies add 1d4 to attacks and saves)."),
@@ -57,11 +58,48 @@ ITEMS = {
     3012:  ("Scroll of Misty Step", "scroll", (200122, 2), 120, "Read it to cast Misty Step (a Bonus Action teleport of 9 m)."),
     3013:  ("Scroll of Hold Person", "scroll", (200124, 2), 120, "Read it to cast Hold Person (DC 13 Wisdom save or paralysed)."),
     1477:  ("Scroll of Web", "scroll", (201222, 2), 120, "Read it to cast Web (DC 13 Dexterity save or restrained)."),
-    1478:  ("Scroll of Fireball", "scroll", (200131, 3), 300, "Read it to cast Fireball (8d6 Fire in a 6 m blast, DC 15)."),
-    1711:  ("Scroll of Hypnotic Pattern", "scroll", (201006, 3), 300, "Read it to cast Hypnotic Pattern (DC 15 Wisdom save or "
+    1478:  ("Scroll of Fireball", "scroll", (200131, 3), 500, "Read it to cast Fireball (8d6 Fire in a 6 m blast, DC 15)."),
+    1711:  ("Scroll of Hypnotic Pattern", "scroll", (201006, 3), 500, "Read it to cast Hypnotic Pattern (DC 15 Wisdom save or "
             "entranced)."),
-    1712:  ("Scroll of Spirit Guardians", "scroll", (201331, 3), 300, "Read it to cast Spirit Guardians (3d8 Radiant around you, "
+    1712:  ("Scroll of Spirit Guardians", "scroll", (201331, 3), 500, "Read it to cast Spirit Guardians (3d8 Radiant around you, "
             "DC 15)."),
+    # more of the lower levels (the stock stat scrolls, rewritten)
+    2290:  ("Scroll of Magic Missile", "scroll", (200111, 1), 50, "Read it to cast Magic Missile (three darts, 1d4 + 1 Force "
+            "each)."),
+    2289:  ("Scroll of Shatter", "scroll", (200123, 2), 120, "Read it to cast Shatter (3d8 Thunder in a 3 m blast, DC 13)."),
+    4424:  ("Scroll of Mirror Image", "scroll", (201724, 2), 120, "Read it to cast Mirror Image (three doubles take attacks "
+            "meant for you)."),
+    4426:  ("Scroll of Blindness", "scroll", (201723, 2), 120, "Read it to cast Blindness (DC 13 Constitution or blinded)."),
+    4419:  ("Scroll of Lightning Bolt", "scroll", (200132, 3), 500, "Read it to cast Lightning Bolt (8d6 Lightning in a 30 m "
+            "line, DC 15)."),
+    4421:  ("Scroll of Revivify", "scroll", (201737, 3), 500, "Read it to cast Revivify (a friend who fell in this fight comes "
+            "back with 1 hit point)."),
+    4422:  ("Scroll of Haste", "scroll", (201731, 3), 500, "Read it to cast Haste (+2 AC, double speed, one more swing; "
+            "a turn lost when it ends)."),
+    4425:  ("Scroll of Dispel Magic", "scroll", (201733, 3), 500, "Read it to cast Dispel Magic (a friend's spell conditions "
+            "end, or a foe's own spells)."),
+    # 4th level: no character has the slots for these yet - only scrolls (DC 15, +7)
+    10305: ("Scroll of Ice Storm", "scroll", (201741, 4), 1200, "Read it to cast Ice Storm (2d8 Bludgeoning and 4d6 Cold in a "
+            "6 m radius, DC 15)."),
+    10306: ("Scroll of Blight", "scroll", (201742, 4), 1200, "Read it to cast Blight (8d8 Necrotic, DC 15 Constitution, half "
+            "on a success)."),
+    10307: ("Scroll of Vitriolic Sphere", "scroll", (201743, 4), 1200, "Read it to cast Vitriolic Sphere (10d4 Acid in a 6 m "
+            "burst, DC 15; 5d4 more on a failure)."),
+    10308: ("Scroll of Banishment", "scroll", (201744, 4), 1200, "Read it to cast Banishment (DC 15 Charisma or gone while you "
+            "hold the spell)."),
+    10309: ("Scroll of Greater Invisibility", "scroll", (201745, 4), 1200, "Read it to cast Greater Invisibility (attacks "
+            "with advantage, attacked at disadvantage)."),
+    10310: ("Scroll of Stoneskin", "scroll", (201746, 4), 1200, "Read it to cast Stoneskin (weapon damage halved while you "
+            "hold the spell)."),
+    27498: ("Scroll of Death Ward", "scroll", (201747, 4), 1200, "Read it to cast Death Ward (the first blow that would drop "
+            "you leaves 1 hit point)."),
+    27499: ("Scroll of Dimension Door", "scroll", (201748, 4), 1200, "Read it to cast Dimension Door (teleport up to 45 m)."),
+    27500: ("Scroll of Black Tentacles", "scroll", (201749, 4), 1200, "Read it to cast Black Tentacles (a 6 m radius: DC 15 "
+            "Dexterity or 3d6 and restrained, each turn)."),
+    27501: ("Scroll of Phantasmal Killer", "scroll", (201750, 4), 1200, "Read it to cast Phantasmal Killer (DC 15 Wisdom or "
+            "terrified, 4d10 Psychic each turn it fails)."),
+    27502: ("Scroll of Fire Shield", "scroll", (201751, 4), 1200, "Read it to cast Fire Shield (cold halved; melee attackers "
+            "take 2d8 Fire)."),
     # special arrows (an Action with a bow or crossbow equipped: the shot, and the arrow's effect on a hit). Rare and dear:
     # stock deprecated arrows made consumables (their class and icon are in Item.dbc: ITEM_DBC in make_patch.py).
     # numbers = (spell id, quality)
@@ -92,10 +130,13 @@ RANGED = [2504, 15807, 2506, 15808]
 LIGHT_MEDIUM = [56, 799, 6524, 22953, 285, 2362]
 ALL_ARMOR = [56, 799, 6524, 22953, 285, 7418, 9928, 8157, 9286, 14821, 9966, 2362]
 POTIONS = [118, 858]
-SCROLLS1 = [954, 955, 1180, 1181]          # 1st level: the early towns' supply sellers
-SCROLLS2 = [3012, 3013, 1477]              # 2nd level: the later towns'
+SCROLLS1 = [954, 955, 1180, 1181, 2290]    # 1st level: the early towns' supply sellers
+SCROLLS2 = [3012, 3013, 1477, 2289, 4424, 4426]   # 2nd level: the later towns'
 ARROWS1 = [2514, 2517, 3029]               # the archers of the bigger towns
 ARROWS2 = ARROWS1 + [3031, 2103]           # and the rare ones, later on
+SCROLLS3 = [1478, 1711, 1712, 4419, 4421, 4422, 4425]   # 3rd level: the alchemists of the level 4 - 5 towns, dear
+SCROLLS4A = [10305, 27502, 10310, 27499]   # 4th level (dearer still): Thorium Point's alchemist...
+SCROLLS4B = [10308, 27498, 10309, 27500]   # ...and Refuge Pointe's. (Blight, Vitriolic Sphere, Phantasmal Killer: finds only)
 GRENADES1 = [16005, 18512, 13180]          # alchemists and general goods
 GRENADES2 = GRENADES1 + [10562, 32413]     # the engineers' towns
 
@@ -121,7 +162,7 @@ SHOPS = {
     1450: ALL_ARMOR,                                    # Brahnmar, armourer
     1461: RANGED,                                       # Murndan Derth, gunsmith
     1459: RANGED + ARROWS1,                             # Naela Trance, bowyer
-    1453: POTIONS + SCROLLS1 + SCROLLS2 + GRENADES1,    # Dewin Shimmerdawn, alchemy supplies
+    1453: POTIONS + SCROLLS1 + SCROLLS2 + SCROLLS3 + GRENADES1,   # Dewin Shimmerdawn, alchemy supplies
     1452: POTIONS,                                      # Gruham Rumdnul, general supplies
     1362: ALL_ARMOR,                                    # Gothor Brumn, Algaz Station armourer
     222:  [35, 2130, 2048, 5579],                       # Nillen Andemar, macecrafter
@@ -147,7 +188,7 @@ SHOPS = {
     1314: LIGHT_MEDIUM,                                 # Duncan Cullen, light armour
     1319: [2362],                                       # Bryan Cross, shields
     1320: [56, 799, 6524],                              # Seoman Griffith, leather armour
-    1313: POTIONS + SCROLLS1 + SCROLLS2 + GRENADES1,    # Maria Lumere, alchemy supplies
+    1313: POTIONS + SCROLLS1 + SCROLLS2 + SCROLLS3 + GRENADES1,   # Maria Lumere, alchemy supplies
     5509: SIMPLE + [20850, 2048, 12282],                # Kathrum Axehand, axes (the Dwarven District)
     5510: RANGED,                                       # Thulman Flintcrag, guns
     # Elwynn Forest: Goldshire, Northshire, Eastvale, the Westbrook garrison
@@ -167,12 +208,12 @@ SHOPS = {
     14624: SIMPLE + MARTIAL,                            # Master Smith Burninate
     14627: ALL_ARMOR,                                   # Hansel Heavyhands
     14626: RANGED + ARROWS2,                            # Taskmaster Scrange
-    14628: POTIONS + SCROLLS1 + SCROLLS2 + GRENADES2,   # Evonice Sootsmoker
+    14628: POTIONS + SCROLLS1 + SCROLLS2 + SCROLLS3 + SCROLLS4A + GRENADES2,   # Evonice Sootsmoker
     # Arathi Highlands: Refuge Pointe
     1471: SIMPLE + MARTIAL,                             # Jannos Ironwill, macecrafter
     2810: ALL_ARMOR + RANGED + ARROWS2,                 # Hammon Karwn, tradesman
     2808: POTIONS,                                      # Vikki Lonsav, general goods
-    2812: POTIONS + SCROLLS1 + SCROLLS2 + GRENADES2,    # Drovnar Strongbrew, alchemy supplies
+    2812: POTIONS + SCROLLS1 + SCROLLS2 + SCROLLS3 + SCROLLS4B + GRENADES2,   # Drovnar Strongbrew, alchemy supplies
     2816: [56, 799, 6524],                              # Androd Fadran, leatherworking supplies
 }
 
@@ -219,7 +260,7 @@ def sql():
             spell, level = nums
             sets = [x for x in sets if not x.startswith("`Quality`")]
             sets += [f"`spellid_1` = {spell}", "`spelltrigger_1` = 0", "`spellcharges_1` = -1", "`spellcooldown_1` = 0",
-                     "`spellcategory_1` = 0", "`spellcategorycooldown_1` = 0", f"`Quality` = {min(3, level)}", "`stackable` = 20",
+                     "`spellcategory_1` = 0", "`spellcategorycooldown_1` = 0", f"`Quality` = {min(4, level)}", "`stackable` = 20",
                      "`AllowableClass` = -1", "`AllowableRace` = -1"]
             sets += [f"`spellid_{i}` = 0" for i in range(2, 6)]
             sets += ["`holy_res` = 0", "`fire_res` = 0", "`nature_res` = 0", "`frost_res` = 0", "`shadow_res` = 0",
@@ -232,12 +273,16 @@ def sql():
         elif kind == "armor":
             sets += [f"`armor` = {nums}"]
         out.append(f"UPDATE `item_template` SET {', '.join(sets)} WHERE `entry` = {entry};")
+    import premium
+    prize = premium.by_vendor()
+    assert set(prize) <= set(SHOPS), "a prize piece for someone who isn't a shop"
+    assert not set(premium.PREMIUM) & set(ITEMS), "a prize piece is a plain shop item too"
     entries = ",".join(map(str, SHOPS))
     out.append(f"DELETE FROM `npc_vendor` WHERE `entry` IN ({entries});")
     rows = []
     for vendor, items in SHOPS.items():
-        for slot, item in enumerate(items):
-            assert item in ITEMS, item
+        for slot, item in enumerate(items + ([prize[vendor]] if vendor in prize else [])):
+            assert item in ITEMS or item in premium.PREMIUM, item
             rows.append(f"({vendor}, {slot}, {item}, 0, 0, 0)")
     out.append("INSERT INTO `npc_vendor` (`entry`, `slot`, `item`, `maxcount`, `incrtime`, `ExtendedCost`) VALUES\n"
                + ",\n".join(rows) + ";")

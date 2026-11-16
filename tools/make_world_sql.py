@@ -207,6 +207,10 @@ import shops  # noqa: E402
 import guards  # noqa: E402
 from coldridge import NPCS, STATS, VENOM, ZONES, DIALOGUE, DIALOGUE_SETTINGS, ENCOUNTERS, CAMERA_ENTRY, GATES, MINIONS, LEGENDARY, ZONE_MAPS  # noqa: E402
 import endgame  # noqa: E402
+import casters  # noqa: E402
+import carried  # noqa: E402
+assert set(casters.CASTS) <= set(STATS), "spells for a creature without a stat block"
+assert set(carried.CARRIES) <= set(STATS), "carried items for a creature without a stat block"
 
 YEAR = 31536000
 GATE_ENTRY = 9100198          # the portcullis template
@@ -222,7 +226,7 @@ def coldridge_sql():
         mn, rn = mn.replace("'", "''"), rn.replace("'", "''")      # attack names may have apostrophes ("Mason's Hammer")
         venom = "{}:{}".format(*VENOM[e]) if e in VENOM else ""
         rows.append(f"({e}, '{cmt}', {ac}, {hp}, {spd}, {st}, {dx}, {co}, {it}, {wi}, {ch}, '{mn}', {mb}, '{md}', '{mt}', "
-                    f"'{rn}', {rb}, '{rd}', '{rt}', {rr}, {xp}, '{res}', '', '', '{venom}')")
+                    f"'{rn}', {rb}, '{rd}', '{rt}', {rr}, {xp}, '{res}', '', '', '{venom}', '{casters.column(e)}', '{carried.column(e)}')")
     enc_rows, member_rows, spawn_rows = [], [], []
     q = lambda t: t.replace("\\", "\\\\").replace("'", "''")
     zone_rows = [f"({zid}, '{q(n)}', {lvl}, '{areas}', '{q(g)}', '{q(c)}')" for zid, n, lvl, areas, g, c in ZONES]
@@ -331,10 +335,24 @@ SET @sql := IF(@have = 0, 'ALTER TABLE `dnd_creature` ADD COLUMN `venom` VARCHAR
 PREPARE stmt FROM @sql;
 EXECUTE stmt;
 DEALLOCATE PREPARE stmt;
+-- what the casting creatures cast (tools/casters.py: "spell id[:uses a fight],...")
+SET @have := (SELECT COUNT(*) FROM information_schema.COLUMNS
+               WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'dnd_creature' AND COLUMN_NAME = 'spells');
+SET @sql := IF(@have = 0, 'ALTER TABLE `dnd_creature` ADD COLUMN `spells` VARCHAR(128) NOT NULL DEFAULT \\'\\'', 'SELECT 1');
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+-- what creatures carry (tools/carried.py: "item:chance,...")
+SET @have := (SELECT COUNT(*) FROM information_schema.COLUMNS
+               WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'dnd_creature' AND COLUMN_NAME = 'carries');
+SET @sql := IF(@have = 0, 'ALTER TABLE `dnd_creature` ADD COLUMN `carries` VARCHAR(160) NOT NULL DEFAULT \\'\\'', 'SELECT 1');
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
 DELETE FROM `dnd_creature` WHERE `entry` IN ({entries});
 INSERT INTO `dnd_creature` (`entry`, `comment`, `ac`, `hp`, `speed`, `str`, `dex`, `con`, `intel`, `wis`, `cha`,
   `melee_name`, `melee_bonus`, `melee_dice`, `melee_type`, `ranged_name`, `ranged_bonus`, `ranged_dice`, `ranged_type`,
-  `ranged_range`, `xp`, `resist`, `immune`, `vuln`, `venom`) VALUES
+  `ranged_range`, `xp`, `resist`, `immune`, `vuln`, `venom`, `spells`, `carries`) VALUES
 {(","+chr(10)).join(rows)};
 
 -- the engine drives these creatures; no SmartAI, no wandering
