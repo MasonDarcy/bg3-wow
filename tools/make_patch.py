@@ -541,7 +541,55 @@ def build_spells():
         s.set(spell_id, 80, base, "i")       # EffectBasePoints[0]
         s.set(spell_id, 74, die)             # EffectDieSides[0]
         s.set(spell_id, 77, 0.0)             # EffectRealPointsPerLevel[0]
+
+    # status auras (DndCombat.cpp SyncVisuals): a condition or a lasting effect shown on whoever has it - the stock spell's
+    # look on the unit, and a buff / debuff with our name, icon and tooltip. No effect of their own (a dummy aura).
+    for new_id, src, name, tip in STATUS_AURAS:
+        make(new_id, src, name, "", name + ".", aura, R_SELF, duration=DUR_INFINITE, tooltip=tip, gcd=0)
+    # the hover preview's marker over whoever an area spell would catch (Hunter's Mark's arrow)
+    make(201550, 1130, "In the Area", "", "In the area.", aura, R_SELF, duration=DUR_INFINITE,
+         tooltip="Your highlighted spell would catch this one.", gcd=0)
+    # lasting areas on the ground (a dynamic object of this spell, for as long as the area lasts)
+    for new_id, src, name in GROUND_VISUALS:
+        make(new_id, src, name, "", name + ".", aura, R_SELF, gcd=0)
+    # each elixir's buff, while it lasts (DndEndgame.cpp): the stock elixir's icon and look, the D&D effect as its tooltip
+    import endgame
+    for i, spell in enumerate(sorted(sp for sp, *_ in endgame.ELIXIRS.values())):
+        name, desc = next((n, d) for sp, n, d, *_ in endgame.ELIXIRS.values() if sp == spell)
+        make(ELIXIR_AURA_BASE + i, spell, name, "", name + ".", aura, R_SELF, duration=DUR_INFINITE,
+             tooltip=desc.replace("Drink: ", ""), gcd=0)
     return s
+
+
+# status auras: (id, stock spell for the look and icon, name, tooltip) - keep the ids in step with Dnd.h (SPELL_STATUS_*)
+STATUS_AURAS = [
+    (201501, 700, "Asleep", "Asleep until hurt. Attacks against it have advantage."),
+    (201502, 853, "Held", "Paralysed by Hold Person: it can't act. Attacks against it have advantage; a hit from close by is a critical."),
+    (201503, 745, "Restrained", "Speed 0. Attacks against it have advantage; its own attacks have disadvantage."),
+    (201504, 6358, "Entranced", "Does nothing until it's hurt."),
+    (201505, 5782, "Frightened", "Disadvantage on its attacks."),
+    (201506, 10326, "Turned", "Cowers from the holy symbol: does nothing until it's hurt."),
+    (201507, 2818, "Poisoned", "Disadvantage on attack rolls and ability checks."),
+    (201508, 348, "Burning", "1d4 Fire at the start of each turn until it's put out."),
+    (201509, 770, "Outlined", "Faerie Fire: attacks against it have advantage."),
+    (201510, 588, "Blessed", "+1d4 on attack rolls and saving throws."),
+    (201511, 17, "Shield of Faith", "+2 Armour Class."),
+    (201512, 22812, "Barkskin", "Armour Class at least 16."),
+    (201513, 31224, "Blur", "Attacks against you have disadvantage."),
+    (201514, 47788, "Spirit Guardians", "Spirits guard you: within 4.5 m, a foe starting its turn saves against 3d8 Radiant."),
+    (201515, 12536, "Concentrating", "You're holding a concentration spell. Damage calls for a Constitution save to keep it."),
+    (201516, 2825, "Heroism", "Temporary hit points at the start of each turn."),
+    (201517, 20170, "Stunned", "It loses its turn. Attacks against it have advantage."),
+]
+# lasting areas on the ground: (id, stock spell for the look, name) - Dnd.h SPELL_GROUND_*
+GROUND_VISUALS = [
+    (201601, 1510, "Cloud of Daggers"),
+    (201602, 26573, "Moonbeam"),
+    (201603, 43265, "Stinking Cloud"),
+    (201604, 13810, "Hunger of Hadar"),
+    (201605, 10, "Sleet Storm"),
+]
+ELIXIR_AURA_BASE = 201660        # + the elixir's place among the elixirs' stock spells, in order (DndEndgame.cpp)
 
 
 # Item.dbc: the client takes an item's class and icon from here, not from the server. The special arrows are stock
