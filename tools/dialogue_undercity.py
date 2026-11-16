@@ -425,3 +425,13 @@ DIALOGUE.update({
         ('(Walk away.)', "", 0, END, END, ""),
     ], {"emote": RUDE}),
 })
+
+
+# ---- the story: the Drums of War (tools/story.py, thread "drums")
+from dialogue_defs import story_on as _story  # noqa: E402
+_story(DIALOGUE, 21804, "plague_stopped,rep:horde+1")
+_story(DIALOGUE, 21806, "plague_doubt,plague_stopped")
+_story(DIALOGUE, 21807, "plague_stopped,rep:horde-1")
+_story(DIALOGUE, 21204, "dreadlord_away")
+_story(DIALOGUE, 21206, "dreadlord_leashed")
+_story(DIALOGUE, 21207, "dreadlord_deal,lean-1")

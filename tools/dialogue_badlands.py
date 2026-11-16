@@ -346,3 +346,10 @@ DIALOGUE.update({
         ('(Turn round.)', "", 0, END, END, ""),
     ], {"emote": LAUGH}),
 })
+
+
+# ---- the story: the Lady of Stormwind (tools/story.py, thread "lady")
+from dialogue_defs import story_on as _story  # noqa: E402
+_story(DIALOGUE, 11803, "drake_spared,lean+1")
+_story(DIALOGUE, 11805, "drake_egg_returned,lean+1")
+_story(DIALOGUE, 11806, "drake_sent_on_ogres,lean-1")

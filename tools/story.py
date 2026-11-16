@@ -152,3 +152,110 @@ RUMORS += [
     (2, "story:copperveins_avenged", "\"The Copperveins are standing rounds at Thunderbrew's. Caught their swindler in "
                                      "the Vault of Ironforge, of all places.\""),
 ]
+
+# ================================================================== the Lady of Stormwind (Stormwind, Elwynn, the Badlands)
+# Lady Prestor holds Stormwind's throne (170) - a black dragon. SI:7 (177) wants a letter carried to the Archbishop; a
+# noble sells the Keep's rotas to the Defias (172); a black drake of her brood has lost an egg (118). Every peaceful
+# ending at the throne sees her walk out; carrying SI:7's letter *and* bringing the black scale unmasks her before the
+# court instead. However she goes, Bolvar takes the throne back.
+STORY_NPCS[9100105] = (1748, "Highlord Bolvar Fordragon", "Regent of Stormwind", [5566], (0, 0, 0))
+THREADS.append(("lady", "The Lady of Stormwind", [
+    ("resolved:177", "In an Old Town alley an SI:7 man named Renzik told us what the spymasters can't prove: the Lady "
+                     "Prestor on Stormwind's throne is not a lady."),
+    ("story:si7_letter", "We carried his sealed letter to Archbishop Benedictus."),
+    ("story:si7_trusted", "SI:7 counts us among its own now."),
+    ("resolved:172", "Behind the Keep, Lord Gregor Lescovar was selling the Keep's secrets to the Defias Brotherhood."),
+    ("story:lescovar_names", "He gave up the names of his Brotherhood friends."),
+    ("story:keep_secrets", "We walked out of his garden carrying the Keep's watch rotas, meant for VanCleef."),
+    ("resolved:170", "We stood before the Lady Prestor on the king's throne."),
+    ("story:lady_seen", "When she saw the black scale her eyes went gold and slit, for a heartbeat. Whatever she is, she "
+                        "is no woman."),
+    ("story:lady_fled", "She left the throne by the king's private stair and has not been seen since. Wherever she went, "
+                        "she went alive."),
+    ("story:lady_unmasked", "With the Archbishop's priests at the door, her shadow betrayed her in front of the whole "
+                            "court. The Lady Prestor was a black dragon, and all Stormwind knows it now."),
+    ("story:lady_slain", "It came to a fight in the throne room. What died there was not a woman."),
+    ("story:lady_gone", "Highlord Bolvar Fordragon sits on the throne of Stormwind again."),
+    ("resolved:118", "In Lethlor Ravine, a black drake was missing one egg from her clutch of seven."),
+    ("story:drake_egg_returned", "We gave the egg back. She curled round all seven, and let us go."),
+    ("story:drake_sent_on_ogres", "We told her the ogres had taken it. The Dustbelchers will be counting their dead."),
+    ("story:drake_slain", "We killed her in the ravine."),
+    ("story:morgaine_retired", "Morgaine the Sly of the Defias read her own name on VanCleef's list of the 'retired', and "
+                               "retired."),
+]))
+OUTCOMES[170] = {"fight": "lady_slain,lady_gone,rep:stormwind+3"}
+OUTCOMES[177] = {"fight": "si7_agent_dead,rep:stormwind-2"}
+OUTCOMES[172] = {"fight": "lescovar_dead,rep:stormwind+1"}
+OUTCOMES[118] = {"fight": "drake_slain"}
+OUTCOMES[197] = {"fight": "morgaine_dead,rep:syndicate-1"}
+OUTCOMES[175] = {"fight": "bazil_dead,rep:syndicate-1"}
+STARTS[170] = [("story:drake_slain", 17008), ("story:drake_egg_returned", 17009)]
+ABSENT[170] = "story:lady_gone"
+WORLD_SPAWNS.append((9004005, 9100105, 0, -8441.4, 333.1, 122.7, 2.23))     # Bolvar, on the throne
+WORLD.append((9004005, "story:lady_gone"))
+RUMORS += [
+    (12, "story:lady_unmasked", "\"A dragon! On the king's throne, all this time! The Cathedral bells rang for an hour.\""),
+    (12, "story:lady_fled", "\"The Lady's gone - walked out of the Keep one evening and never came back. Bolvar's on the "
+                            "throne again, Light be thanked.\""),
+    (12, "story:lady_slain", "\"Something huge and black died in the throne room, they say. The masons are still scrubbing "
+                             "the floor.\""),
+    (12, "story:keep_secrets,!story:lady_gone", "\"The Blackwings doubled the watch at the Keep. Someone's been selling "
+                                                "the rotas.\""),
+    (13, "story:morgaine_retired", "\"Morgaine the Sly's gone from the Goldshire road. Good riddance, I say.\""),
+    (6, "story:drake_sent_on_ogres", "\"The Dustbelchers are howling. A black drake came down on their camp in the "
+                                     "night.\""),
+]
+
+# ================================================================== the Drums of War (Orgrimmar, Thunder Bluff, the Undercity)
+# The Horde leans toward war on the Alliance: Garrosh hungers for it (248), Eitrigg remembers the paladin who saved him
+# (246), Baine keeps the war drums at Magatha's urging (234) while she plots Cairne's death (232), and the Apothecarium
+# brews a plague meant for Stormwind first (218). Set Garrosh on the Burning Blade and he clears the Cleft before you
+# (240 gone); expose Magatha and Baine silences the drums himself; silence them first and she meets you furious.
+_PEACE_HORDE = "story:drums_silenced,story:eitrigg_peace,story:plague_stopped"
+THREADS.append(("drums", "The Drums of War", [
+    ("resolved:248", "In Orgrimmar's Valley of Honor, Garrosh Hellscream - Grom's son - paces like a caged wolf, "
+                     "hungry for a war with the Alliance."),
+    ("story:garrosh_hunts_blade", "We told him the Burning Blade was in his city. He went hunting demon-worshippers "
+                                  "instead of us."),
+    ("story:garrosh_father", "We gave him his father's pendant. For a moment, he looked very young."),
+    ("resolved:246", "Eitrigg, the Warchief's old friend, commands his guard - and wears a token of the Silver Hand."),
+    ("story:eitrigg_peace", "He remembered Tirion Fordring, who gave up everything for him. He will speak against the "
+                            "war."),
+    ("resolved:234", "In Thunder Bluff, Baine Bloodhoof keeps the great war drum on the rise, at his father's word and "
+                     "Magatha's whispering."),
+    ("story:drums_silenced", "The drums are silent. Baine laid the sticks down."),
+    ("resolved:232", "Magatha Grimtotem, the Elder Crone, sits in her smoky lodge behind all the talk of war."),
+    ("story:magatha_exposed", "Her ledger told the rest: every Grimtotem warband from Stonetalon to Feralas, waiting for "
+                              "the night Cairne falls."),
+    ("story:magatha_fled", "We named the vial in her sleeve. She ran."),
+    ("resolved:218", "In the Undercity's Apothecarium, Master Apothecary Faranell brews a new plague in copper vats."),
+    ("story:plague_stopped", "The plague will not be leaving the Apothecarium. Not this year."),
+    ("story:plague_doubt", "We showed him the queen's own orders: Stormwind first, then any Forsaken who argued. He is "
+                           "thinking about that."),
+    ("resolved:212", "Varimathras, the queen's enslaved dreadlord, offered us a bargain against her."),
+    ("story:dreadlord_deal", "We took it. Her doors will be unwatched on the night we come for her."),
+    ("story:dreadlord_leashed", "We hold a letter that would see him unmade if she read it. He'll keep out of our way."),
+    (_PEACE_HORDE, "The drums are silent in Thunder Bluff, the plague is spilled in the Undercity, and Eitrigg speaks "
+                   "for peace in Orgrimmar. Whatever the Warchief decides, the Horde will not be marching on the "
+                   "Alliance this season."),
+]))
+OUTCOMES[248] = {"fight": "garrosh_fought,rep:horde-2"}
+OUTCOMES[246] = {"fight": "eitrigg_fought,rep:horde-2"}
+OUTCOMES[234] = {"fight": "baine_fought,rep:horde-2"}
+OUTCOMES[232] = {"fight": "magatha_dead,rep:horde+1"}
+OUTCOMES[218] = {"fight": "plague_stopped,rep:horde-1"}
+OUTCOMES[212] = {"fight": "dreadlord_dead"}
+ABSENT[240] = "story:garrosh_hunts_blade"       # (Garrosh got to the Cleft of Shadow first)
+STARTS[234] = [("story:magatha_exposed", 23408)]
+STARTS[232] = [("story:drums_silenced", 23208)]
+RUMORS += [
+    (20, "story:garrosh_hunts_blade", "\"Hellscream tore through the Cleft of Shadow last night. Not a Burning Blade "
+                                      "jar left standing.\""),
+    (19, "story:drums_silenced", "\"The great drum on the rise is quiet. Baine laid the sticks down himself.\""),
+    (19, "story:magatha_exposed", "\"The Grimtotem are leaving the Elder Rise in the night. Something about a ledger.\""),
+    (17, "story:plague_stopped", "\"The Apothecarium's vats are cold. Faranell won't say why.\""),
+    (4, _PEACE_HORDE, "\"Word from the Barrens: the Horde's war-talk has gone quiet. Nobody knows why, and nobody's "
+                      "complaining.\""),
+    (12, _PEACE_HORDE, "\"The Horde was gathering for war, they say - and then it stopped. The Lord Admiral can't make "
+                       "it out.\""),
+]

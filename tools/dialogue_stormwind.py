@@ -460,3 +460,42 @@ DIALOGUE.update({
         ("Go well.", "", 0, PEACE, PEACE, ""),
     ], {"story": "refugees_home"}),
 })
+
+
+# ---- the story: the Lady of Stormwind (tools/story.py, thread "lady")
+from dialogue_defs import add_to_hub as _hub, need as _need2, story_on as _story  # noqa: E402
+_story(DIALOGUE, 17004, "lady_fled,lady_gone,rep:stormwind+2")
+_story(DIALOGUE, 17006, "lady_fled,lady_gone,lady_seen,rep:stormwind+1")
+_story(DIALOGUE, 17007, "lady_fled,lady_gone,rep:stormwind+1")
+_story(DIALOGUE, 17703, "si7_letter")
+_story(DIALOGUE, 17704, "si7_trusted")
+_story(DIALOGUE, 17204, "lescovar_names,rep:stormwind+1")
+_story(DIALOGUE, 17206, "lescovar_names,rep:stormwind+1")
+_story(DIALOGUE, 17207, "keep_secrets")
+_story(DIALOGUE, 17506, "bazil_brother_freed,rep:syndicate+1,rep:stormwind-1")
+DIALOGUE.update({
+    17008: ("The throne room of Stormwind Keep. The woman on the throne watches you cross the whole length of the floor "
+            "before she speaks, and she does not smile. / \"You killed one of mine in Lethlor Ravine,\" says the Lady "
+            "Prestor. \"A mother, at her nest. I have been so looking forward to meeting you.\"", list(DIALOGUE[17001][1]),
+            {"emote": POINT}),
+    17009: ("The throne room of Stormwind Keep. The woman on the throne tilts her head as you come in, as if you were "
+            "a puzzle. / \"A little thing gave a drake in Lethlor her egg back,\" says the Lady Prestor. \"Word travels, "
+            "among my kind. I wondered what you would look like.\" Her black soldiers, for once, do not move.",
+            list(DIALOGUE[17001][1])),
+    17010: ("You raise a hand, and the doors behind you open: the Archbishop's priests, a dozen of them, and the light "
+            "they carry pours across the floor and up the wall behind the throne. The shadow it throws there is not a "
+            "woman's. Every guard on the stair sees the long neck, the folded wings. / The Lady's face twists, once - and "
+            "then there is a sound like a forge bursting, and black wings fill the throne room, and the great window is "
+            "a hole full of wind. Below, the whole city is screaming.", [
+        ("(Let the light have the room.)", "", 0, PEACE, PEACE, ""),
+    ], {"story": "lady_unmasked,lady_gone,rep:stormwind+3", "speaker": 0}),
+    17707: ("Renzik turns the packet of rotas over in his hands and laughs out loud. \"Lescovar's sale to VanCleef. Every "
+            "watch change at the Keep for a month.\" He tucks it away. \"You don't wait to be asked, do you? SI:7 likes "
+            "that.\"", [
+        ("Glad to help.", "", 0, PEACE, PEACE, ""),
+    ], {"story": "si7_trusted,rep:stormwind+1", "emote": LAUGH}),
+})
+_hub(DIALOGUE, 17001, ("(Signal the Archbishop's men at the door.) Your shadow is showing, my lady.", "", 0, 17010, 17010,
+                       "", _need2("story:si7_letter,found:dragon_scale")))
+_hub(DIALOGUE, 17701, ("I have the Keep's watch rotas - the ones Lescovar sold to VanCleef.", "", 0, 17707, 17707, "",
+                       _need2("story:keep_secrets", once=True)))

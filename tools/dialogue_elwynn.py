@@ -301,3 +301,10 @@ DIALOGUE.update({
         ('(Keep walking.)', "", 0, END, END, ""),
     ], {"emote": LAUGH}),
 })
+
+
+# ---- the story: the Lady of Stormwind (tools/story.py, thread "lady")
+from dialogue_defs import story_on as _story  # noqa: E402
+_story(DIALOGUE, 19704, "morgaine_fled,rep:syndicate-1")
+_story(DIALOGUE, 19706, "morgaine_retired,rep:syndicate-1")
+_story(DIALOGUE, 19771, "morgaine_likes_you,rep:syndicate+1")

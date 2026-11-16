@@ -344,3 +344,12 @@ DIALOGUE.update({
         ('(Leave.)', "", 0, END, END, ""),
     ], {"emote": LAUGH}),
 })
+
+
+# ---- the story: the Drums of War (tools/story.py, thread "drums")
+from dialogue_defs import story_on as _story  # noqa: E402
+_story(DIALOGUE, 24804, "garrosh_hunts_blade,rep:horde+1")
+_story(DIALOGUE, 24806, "garrosh_father,rep:horde+1,lean+1")
+_story(DIALOGUE, 24807, "garrosh_tricked")
+for _n in (24604, 24606, 24607):
+    _story(DIALOGUE, _n, "eitrigg_peace,rep:horde+1")

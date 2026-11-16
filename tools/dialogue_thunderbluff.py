@@ -353,3 +353,29 @@ DIALOGUE.update({
         ('(Leave her fire.)', "", 0, END, END, ""),
     ], {"emote": NO}),
 })
+
+
+# ---- the story: the Drums of War (tools/story.py, thread "drums")
+from dialogue_defs import story_on as _story  # noqa: E402
+_story(DIALOGUE, 23404, "drums_silenced,rep:horde+1,lean+1")
+_story(DIALOGUE, 23406, "drums_silenced,baine_father,rep:horde+1")
+_story(DIALOGUE, 23407, "baine_respect,rep:horde+1")
+_story(DIALOGUE, 23204, "magatha_fled")
+_story(DIALOGUE, 23206, "magatha_exposed,rep:horde+1")
+_story(DIALOGUE, 23207, "magatha_plan_known,lean-1")
+DIALOGUE.update({
+    23408: ("The war drum stands on the rise, but Baine isn't beside it. He's sitting on the steps of his father's lodge "
+            "with a ledger open across his knees - Magatha's, in her crabbed hand. He looks up, and his eyes are red. / "
+            "\"Every warband from Stonetalon to Feralas. Waiting for the night my father falls.\" He closes the book. "
+            "\"He's read it. Magatha is gone from the Elder Rise.\"", [
+        ("And the drums?", "", 0, 23409, 23409, ""),
+    ]),
+    23409: ("Baine takes the drumsticks from his belt, looks at them, and lays them on the step beside him. \"Let them "
+            "rest,\" he says. \"Whatever war we fight, it won't be the one she wanted.\"", [
+        ("Go to your father.", "", 0, PEACE, PEACE, ""),
+    ], {"story": "drums_silenced,rep:horde+1"}),
+    23208: ("The lodge on the Elder Rise is colder than it was, the fire low. Magatha doesn't smile this time. / \"The "
+            "drums are silent,\" she says. \"Baine laid down the sticks, and Cairne listens to him now instead of to me. "
+            "That was you.\" Her bony fingers drum on her knee. \"I should have you poisoned. I may yet.\"",
+            list(DIALOGUE[23201][1]), {"emote": RUDE}),
+})
