@@ -30,7 +30,7 @@ Log in as `burter` / `felweed1` (GM; `dnd` / `dnd` also works). New accounts: `p
 | Spell names, tooltips, visuals, class name | `tools/make_patch.py` -> `python tools/make_patch.py`, restart server **and** client |
 | Server settings | `tools/make_configs.py` -> `python tools/make_configs.py` |
 | Addon | `addon/DnD/DnD.lua`, copy to `client/Interface/AddOns/DnD`, `/reload` |
-| Sounds (which file plays for which moment) | `CUES` in `tools/make_sounds.py` -> `python tools/make_sounds.py --preview`, copy the addon, restart the client (new files need a full restart) |
+| Sounds (which file plays for which moment) | audition and plan in `data/sound_studio.html` (`python tools/make_sound_studio.py`; clips suggested from new packs are `tools/sound_suggestions.py`; its "Generate prompt" lists the changes), then `CUES` in `tools/make_sounds.py` -> `python tools/make_sounds.py --preview`, copy the addon, restart the client (new files need a full restart) |
 
 Wizard levels 1-6 (`MAX_DND_LEVEL`): `DndLevels.cpp` - subclass at 2 (Abjuration: Arcane Ward / Evocation: + INT to
 evocation damage), 2nd-level spells at 3, an ASI (+2, or +1/+1) or feat at 4, 3rd-level spells at 5, subclass feature
@@ -47,6 +47,9 @@ built yet (level 99) are shut and turn everyone back. GM mode (`.gm on`) ignores
 Dialogue: an encounter with a `dialogue_node` spawns friendly and opens a conversation when you walk up or right-click.
 Options can carry a skill check (d20 + ability + proficiency vs DC; nat 20/1 always pass/fail) and lead to another
 node, the end of the talk (0), a fight (-1) or a peaceful resolution (-2, full XP). Written in `tools/coldridge.py`.
+A rolled check's outcome (the next line, creatures walking off, the fight or the peace) waits `ROLL_REVEAL_MS` (2.8 s,
+`DndDialogue.cpp`) for the addon's d20 to show SUCCESS / FAILURE; leaving mid-roll plays it out at once (self-test bots
+don't wait).
 Conversations are shot like BG3: the server stands you at talking distance and turns you toward whoever a line is
 about; the addon frames each line around your character (`shot` in `tools/coldridge.py`: `close[:N]` = your point of
 view on member N, `ots:N` = your reaction while facing N, `wide`, default over your shoulder) with letterbox bars.
@@ -95,11 +98,21 @@ Skill checks play a tumbling d20 (sprite sheets `addon/DnD/dice*.tga`, rendered 
 timings in `DICE` in `DnD.lua`).
 Map pins (world map + minimap) come from the server; `python tools/make_addon_maps.py` regenerates the map bounds.
 
+Instruments: each character picks one (`addon/DnD/DnDInstruments.lua`, asked once on arrival; `/bg3 instrument` again),
+and its sting (`sting_<instrument>` cues) plays when an enemy falls on your turn, its motif (`motif_<instrument>`) when
+you settle a talk in peace. Everyone hears whose turn it was / who settled it (the server sends `RZ^<name>` with the
+RESOLVED banner; the addons tell each other what they play - prefix `DNDI`, to the group and by whisper to anyone in
+your fight). The stings are music clips from Larian
+`.pak` audio (Wwise; the paks in `sounds-src/_downloads/larian_pak/`, decoded by `python tools/extract_pak_audio.py` with vgmstream from `sounds-src/_tools/` into `sounds-src/dos2/`, grouped by timbre with `--group`), sorted by
+ear in `data/sting_picker.html` (`python tools/make_sting_picker.py`) into `data/sting_picks.json`, which
+`make_sounds.py` reads (the first 4 s of each clip).
+
 Sounds: `addon/DnD/sounds/*.ogg` + `DnDSounds.lua`, built by `tools/make_sounds.py` from the source packs in
 `sounds-src/`, one folder each: `bg3/` (the BG3 dice recording), `wc3/` (`python tools/extract_wc3_sounds.py` copies
 them out of a Warcraft III install, read-only), `wc2/` (Warcraft II .oggs), `oot/` (Ocarina of Time), `bk/`
 (Banjo-Kazooie, assigned by ear in `data/bk_picker.html` from `python tools/make_bk_picker.py`, saved as
-`data/bk_picks.json`), `sfx/` (a named roguelike SFX pack) and `soundfont/` (the Majora's Mask N64 soundfont, read by
+`data/bk_picks.json`), `sfx/` (a named roguelike SFX pack), the newer packs (`ww/`, `ssb/`, `kirby/`, `smw/`,
+`yoshi/`, `mm/`, `tatl/`: any clip goes into a cue as `("pack", "<path under sounds-src>")`) and `soundfont/` (the Majora's Mask N64 soundfont, read by
 `tools/sf2.py`; the rune game's ocarina notes come from it via `tools/make_tuning_sounds.py`), plus the client's own
 MPQs. While a character's line
 types, the addon babbles their `<voice>_babble` syllables (or the shared `babble`), Banjo-Kazooie style. `data/sound_preview.html` auditions every cue.
@@ -127,6 +140,12 @@ zones cleared, new levels. Lines about self-test bots go to the jig (`sAnnounced
 About half of a zone's treats have a minigame (`game` in the treat file), and a zone uses as many different kinds as
 its finds suit - 41 kinds, in three addon files that share one panel and drawing kit (`DnDGames.lua`, `DnDGames2.lua`,
 `DnDGames3.lua`).
+Trials (`trial` in a treat file; `DndTreats.cpp`, panel `DnDTrials.lua`) are press-your-luck finds: past the find's own
+check, a ladder of rolls on one stat (a save or a skill) with rising DCs, each rung with a bigger reward. Stop after
+any rung and take its reward; one failed roll and it's all lost (the find is missed). The top rung can give a boon for
+good - +1 to an ability (Sheet pick `boon:WIS`) or a resistance (`boon:resist:Poison`, `BoonResists`) - so trials are
+rare: a few in the world, never two boons of a kind in a zone. Rewards per rung: `gold:<copper>`, `item:<id>[x<n>]`,
+`skill:<name>`, `abil:<STR..CHA>`, `resist:<type>`.
 Payoff games come after the find and can't be lost (`DndTreats.cpp` `PAYOFF_GAMES`): `geode` / `ice` (click to crack
 it open), `dig` (brush the snow away - earth outside Dun Morogh), `pry` (lever the nails out of a lid), `pan` (swirl
 the silt out), `sift` (shake the sieve), `shards` (drag a broken tablet's pieces into its outline), `knots` (drag pegs until no ropes
@@ -134,12 +153,13 @@ cross), `mosaic` (turn the tiles of a map until it's whole). Everything else is 
 puzzle, opened only on a passed check, failed when it runs out of tries, easy or hard by the treat's DC (15+ is hard;
 `song` by whether you know the air): `runes` (repeat the sequence), `lock` (set each pin on the shear line), `tune`
 (tune each crystal against a root until the beating stops - tones pre-rendered by `tools/make_tuning_sounds.py`),
-`song` (a four-note air, known or guessed with Mastermind marks), `dial` (turn a strongbox dial until a tumbler clicks,
-then pull), `slide` (the zone's own map, torn into sliding tiles), `pipes` (turn channel stones to join a spring to a
+`song` (a four-note air, known or guessed with Mastermind marks), `dial` (a safe: each number dialled the other way from the last,
+the notches beside a gate click too), `slide` (the zone's own map, torn into sliding tiles), `pipes` (turn channel stones to join a spring to a
 basin), `wards` (glyphs that flip their neighbours: put them all out), `pairs` (memory tiles), `sticks` (lift beams off a
 heap, never one with another across it), `wire` (draw a probe along a groove without touching the sides), `pour` (fill
 vials to their marks; the stream runs on after you let go), `fish` (reel while holding the line's tension in a band),
-`cipher` (letter wheels that turn their neighbours: spell the word), `tracks` (follow the trail by its prints),
+`cipher` (letter wheels that turn their neighbours: spell the word), `tracks` (read a trail across a field of crossing
+tracks, print by print - another of the quarry's kind crossed it: stride and heading tell them apart),
 `shells` (watch the cup), `forge` (work the bellows to hold the heat in a band), `mirror` (turn mirrors to bend a
 sunbeam onto a crystal), `scales` (match an idol's weight in few weighings), `drum` (strike as each ring closes),
 `stack` (drop swinging stones into a cairn), `maze` (tilt a tray to roll a marble round the holes), `rats` (catch the
@@ -277,7 +297,7 @@ effects ("flag", "flag=3", "!flag", "rep:ironforge+1", "lean-1") apply once, the
 encounter's `OUTCOMES` (peace / sour / fight) apply on its first ending. Options `need()` story conditions ("story:x",
 "!story:x", "rep:ironforge>=2", "lean<=-2", "resolved:<id>", "found:<flag>" - anyone has taken that find), and so do the Journal's thread entries, alternate
 openings (`STARTS`), encounters the story takes away (`ABSENT`: hidden, and counted as resolved for everyone - their
-XP is paid), story spawns (`WORLD`, `WORLD_SPAWNS`: hidden in phase 1 << 30 until their condition holds) and villagers'
+XP is paid), story spawns (`WORLD`, `WORLD_SPAWNS`: hidden in phase 1 << 30 until their condition holds; `CORPSES` are bodies for crime scenes - lying dead, never clickable, usually shown until `resolved:<encounter>`) and villagers'
 rumours (`RUMORS`). A new Journal entry tells everyone online. Self-test bots never write it. The Journal: `/journal`,
 a key binding, or the book on the character strip - Threads, Chronicle, Standing, Finds. The Chronicle
 (`dnd_story_log`) is one shared record of encounters settled, new Journal entries, standing and finds, with who did it.
@@ -439,7 +459,7 @@ after each test and nothing is saved. Add a test to `Catalogue()` for every new 
 `python tools/check_treats.py` lints every zone's treats (texts, items, unused clue flags) and prints their balance
 (games by kind, DC spread, rewards); run it after editing `tools/treats_<zone>.py`.
 
-Addon: `/dnd` character sheet, `/dnd log` toggle dice log, `/dnd sound` toggle sounds, `/endturn`, `/dnd reset` window positions.
+Addon: `/bg3` character sheet, `/bg3 log` toggle dice log, `/bg3 sound` toggle sounds, `/bg3 portraits` turn-bar click diagnostics, `/endturn`, `/bg3 reset` window positions (`/d20` too; `/dnd` is WoW's own Do Not Disturb).
 
 ## Backups and friends
 

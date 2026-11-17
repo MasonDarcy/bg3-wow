@@ -568,3 +568,64 @@ from dialogue_defs import story_on as _story28  # noqa: E402
 _story28(DIALOGUE, 15304, "spies_gone")
 _story28(DIALOGUE, 15306, "spies_gone,spies_cipher,rep:ironforge+1")
 _story28(DIALOGUE, 15307, "spies_gone")
+
+
+# ======================================================================================================================
+# Crime and justice.
+from dialogue_defs import (AMBUSH, BOW, END, EXCLAIM, FIGHT, KNEEL, LAUGH, NO, ONCE, PEACE, POINT, QUESTION,  # noqa: E402
+                           ROAR, RUDE, SHY, SOUR, TALK, YES, need, story_on)
+
+assert 15701 not in DIALOGUE
+SETTINGS.update({157: {"patience": 3, "snap": 15790, "meter": "Their Nerve"}})
+START.update({157: (15701, "The vault tunnel is empty, the dropped sacks long since carried back.")})
+
+
+def vault_hub():
+    return [
+        ("Who let you in?", "", 0, 15702, 15702, "", ONCE),
+        ("(Look at the vault door behind them.)", "Investigation", 12, 15703, 15704, "", ONCE),
+        ("You built half of Stormwind and never got paid. I know the story.", "Persuasion", 13, 15705, 15704, "",
+         {"adv": "masons", "once": True}),
+        ("(Take the ringleader by the collar and make him talk - however long it takes.)", "Intimidation", 13, 15706,
+         15704, "", ONCE),
+        ("(Watch the two stonemasons while their ringleader talks.)", "Insight", 12, 15707, 15704, "", ONCE),
+        ("Give me the inside man and you walk out with nothing but your lives.", "", 0, 15708, 15708, "",
+         need("inside", once=True)),
+        ("Attack.", "", 0, FIGHT, FIGHT, ""),
+        ("(Let them go.)", "", 0, END, END, ""),
+    ]
+
+
+DIALOGUE.update({
+    15701: ("Three Defias in the vault tunnel, frozen halfway out with sacks over their shoulders - a sharp-faced "
+            "ringleader and two big men with stonemasons' forearms. The ringleader lets his sack down slowly. "
+            "\"Evening. We were just leaving. You weren't here, we weren't here. Everybody goes home.\"", vault_hub(),
+            {"emote": TALK}),
+    15702: ('"Let us in? Nobody let us in. We\'re very good." His eyes flick, just once, to the vault door behind him.',
+            vault_hub(), {"emote": LAUGH}),
+    15703: ("The vault door isn't forced. Not a scratch on the lock, not a mark on the hinges - it was opened with its "
+            "own key, and the inner bar lifted from inside. Somebody in the bank opened this for them.", vault_hub(),
+            {"speaker": 0, "sets": "inside"}),
+    15704: ('"Careful," says the ringleader softly. The masons set down their sacks and pick up their hammers.',
+            vault_hub(), {"patience": -1}),
+    15705: ("The bigger mason looks at you for a long moment. \"Eleven years we worked on that city,\" he says. \"Then "
+            "the House of Nobles said the treasury was empty and the Guild could whistle for it. And when we "
+            "complained, they called us rebels.\" He sets down his sack. \"Bank's guild-ledger clerk, Fendwick. He gets "
+            "a third. Take it to whoever you like.\" The ringleader swears at him, but the masons are already walking "
+            "out empty-handed, and he goes with them.", [("(Go.)", "", 0, PEACE, PEACE, "")],
+            {"speaker": 2, "leaves": "0"}),
+    15706: ("You take him by the collar and you don't stop when he laughs, or when he swears, or when he begs. You stop "
+            "when he gives you a name - Fendwick, the bank's ledger-clerk - and keeps giving it, over and over. The "
+            "masons watch you do it and don't lift a hand. When you let go, all three of them run, and leave the sacks.",
+            [("(Leave.)", "", 0, PEACE, PEACE, "")], {"speaker": 0, "leaves": "0"}),
+    15707: ("The masons aren't thieves by trade; they hold the sacks like they're something dirty. When the ringleader "
+            "mentions Stormwind they both flinch. Whatever brought them here, it wasn't greed. It was a grudge, and an old "
+            "one.", vault_hub(), {"speaker": 0, "sets": "masons"}),
+    15708: ('The ringleader weighs it. "...Fendwick. Bank clerk. Ledgers. He takes a third and leaves the bar up." He drops '
+            'his sack. "Pleasure." They go out of the tunnel without looking back, and you let them.',
+            [("(Go.)", "", 0, SOUR, SOUR, "")], {"leaves": "0"}),
+    15790: ('"Enough talk." The ringleader draws a knife. "Masons - bury it."', [("(Fight.)", "", 0, FIGHT, FIGHT, "")],
+            {"emote": ROAR}),
+})
+story_on(DIALOGUE, 15706, "lean-2")                             # the name, the hard way
+story_on(DIALOGUE, 15705, "lean+1,rep:syndicate+1")             # the masons heard out

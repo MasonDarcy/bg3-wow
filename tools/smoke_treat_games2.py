@@ -67,7 +67,7 @@ def dial_win(L):
       local s = DnDGame_State
       for step = 1, #s.combo do
         local guard = 0
-        while s.pos() ~= s.combo[step] and guard < 45 do Wheel(1) Tick(0.02) guard = guard + 1 end
+        while (s.pos() ~= s.combo[step] or guard == 0) and guard < 45 do Wheel(s.dir[step]) Tick(0.02) guard = guard + 1 end
         Click(s.hx, s.hy) Tick(0.1)
       end
     ''')
@@ -404,11 +404,10 @@ def tracks_win(L):
     L.execute('''
       Tick(0.2)
       local s = DnDGame_State
-      for step = 1, 10 do
+      for step = 1, 12 do
         if Done() then break end
-        for _, o in ipairs(s.offered()) do
-          if o.kind == s.quarry then Click(o.x, o.y) Tick(0.1) break end
-        end
+        local n = s.next()
+        if n then Click(n.x, n.y) Tick(0.1) end
       end
     ''')
 
@@ -419,8 +418,9 @@ def tracks_lose(L):
       local s = DnDGame_State
       for i = 1, 5 do
         if Done() then break end
-        for _, o in ipairs(s.offered()) do
-          if o.kind ~= s.quarry then Click(o.x, o.y) Tick(0.2) break end
+        local n = s.next()
+        for _, p in ipairs(s.prints()) do
+          if p.trail ~= "quarry" and (p.x - n.x) ^ 2 + (p.y - n.y) ^ 2 > 30 * 30 then Click(p.x, p.y) Tick(0.2) break end
         end
       end
     ''')

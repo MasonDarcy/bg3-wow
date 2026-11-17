@@ -104,6 +104,47 @@ TREATS = [
      "claim": "A sack of polished river stones and glittering mica - an ogre's idea of treasure. Worthless to you, but "
               "you can think of someone who might be impressed.",
      "flag": "ogre_toll"},
+    # a trial: something to drink - Constitution saves, sip after sip, against what the brewer put in it
+    {"id": 219, "anchor": "camp:8382", "tell": "campfire", "kind": "active", "skill": "Nature", "dc": 12,
+     "look": "A cold campfire and a stone jug beside it, stoppered with wax and stamped with a crude spider.",
+     "success": "Stoneblood - a Loch Modan bootleggers' ale, cut with spider venom 'for the kick'. It won't kill you if "
+                "you take it slowly, or so the story goes. Each swallow is worse than the last, and the dregs are said to "
+                "make a body proof against poison for good. The trick is knowing when to stop.",
+     "fail": "A jug of something that smells like a dead spider in a hot room. You put it down and back away.",
+     "trial": {"check": "Constitution save", "dcs": [10, 12, 14, 16], "rungs": [
+         ("item:118x2", "One swallow: it burns all the way down. Under the jug, wrapped in oilcloth against the damp: two "
+                        "healing potions, the bootleggers' own insurance."),
+         ("gold:4000", "Two: your eyes water and your fingertips go numb - then it passes. The jug's false bottom gives up "
+                       "the bootleggers' takings."),
+         ("item:858", "Three: you see spiders that aren't there for a long minute. Tucked into the jug's wax: a stronger "
+                      "healing draught, the kind a brewer keeps for himself."),
+         ("resist:Poison", "The dregs. You fold over, shaking, and for a while you're sure it's the end - and then it isn't. "
+                           "Your blood has learned the venom's trick. Poison will never bite as deep again."),
+     ]}},
+    # evidence for the darker scenes (dialogue_lochmodan.py): the court (33), the body in the webs (41), the circle (42)
+    {"id": 220, "anchor": "go:204965", "tell": "bones", "kind": "passive", "skill": "Perception", "dc": 12,
+     "look": "The ogres' midden: gnawed bones, broken crockery, a great deal of flies.",
+     "found": "Stuck upright in the heap like a flag: a stick, notched along its length.",
+     "claim": "A toll tally, ogre-fashion: a stick with a notch for each traveller who paid, and a crude rune burned beside "
+              "each notch - the shaman's own mark, not the chieftain's. The last notch is fresh, beside a scratched "
+              "picture of a dwarf with a miner's pick. Paid in full. Someone has been keeping the chief's tolls for "
+              "himself. Wedged in the split end of the stick: a few coins he missed.",
+     "money": 300, "flag": "toll_tally"},
+    {"id": 221, "anchor": "camp:9026", "tell": "crate", "kind": "active", "skill": "Investigation", "dc": 12,
+     "success": "A militia crate, hidden under a tarp and a layer of pine needles. Inside: a crossbow, a bundle of bolts "
+                "fletched in red, and a stack of pamphlets, printed badly and often: THELSAMAR FOR BRONZEBEARDS. "
+                "COAL-SKINS GO HOME. One bolt is missing from the bundle. Under the pamphlets, a purse - payment, or "
+                "dues.",
+     "fail": "An old crate under a tarp, swollen with damp. The lid won't come up without a crowbar you don't have.",
+     "money": 900, "flag": "coalskin_pamphlet"},
+    {"id": 222, "anchor": "camp:9062", "tell": "rocks", "kind": "passive", "skill": "Perception", "dc": 13,
+     "look": "A cairn of grey stones, older than the trogg markings scratched on them.",
+     "found": "Between two of the lowest stones, something carved catches the light.",
+     "claim": "A figurine no taller than your hand, carved from one piece of granite: a dwarf, but not quite - skin like "
+              "stone, eyes like cut gems, the old earthen of the stories, the stone-folk the Titans made. Someone left "
+              "it here a very long time ago, at the foot of a cairn, the way you'd leave flowers on a grave. Under it: "
+              "a little hoard of old coins.",
+     "money": 600, "flag": "earthen_idol"},
 ]
 
 REMOVE_CREATURES = []

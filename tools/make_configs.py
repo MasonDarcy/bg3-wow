@@ -56,11 +56,11 @@ EXTRA_WORLD = """
 # mod-dnd
 #    Dnd.LogFile           - dice / combat log (relative to the worldserver folder)
 #    Dnd.PlayerTurnSeconds - auto end a player's turn after this many seconds (0 = never)
-#    Dnd.PartySize         - the party every fight is tuned for, whoever turns up (2 for testing; 3 for the real game)
+#    Dnd.PartySize         - the party every fight is tuned for, whoever turns up (3: the real game; 2 while testing)
 Dnd.LogFile = "logs/dnd.log"
 Dnd.PlayerTurnSeconds = 0
 Dnd.RestoreSlotsOnDeath = 1
-Dnd.PartySize = 2
+Dnd.PartySize = 3
 """
 
 

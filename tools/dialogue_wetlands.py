@@ -1,8 +1,10 @@
 """The Wetlands' conversations (SPOILERS: every scene and its solutions). Format: tools/dialogue_defs.py.
 
  51 The Gobbler          a murloc that eats everything, and the two foragers feeding it (talk)
+ 53 The Slime Pools      what's left of an alchemist's paid volunteers (talk)
  56 Mosshide Camp        three gnolls dividing a kill, one of them cheating (talk; a free way out once you've watched)
  58 Ma'ruk's Patrol      the Dragonmaw picket closing the pass out of Dun Algaz (talk)
+ 59 The Drowned Crew     a court-martial of the dead that hangs the same man every night (talk)
  60 Captain Halyndor     a drowned captain calling the roll of a crew that can't answer (talk)
  61 Gnawbone's Pack      a gnoll who takes a bone from everyone who passes (talk)
  64 Chieftain Nek'rosh   the Dragonmaw chieftain at his war table (talk; no free way out)
@@ -416,3 +418,154 @@ DIALOGUE.update({
            "map into the brazier. His centurion watches him do it, and says nothing, and keeps one hand near his "
            "sword.", list(DIALOGUE[6401][1]), {"speaker": 1}),
 })
+
+
+# ======================================================================================================================
+# The darker scenes (what the alchemist left in the pools; a court of the drowned). Finds: alchemist_journal (53) in
+# tools/treats_wetlands.py; shanty (59, the music-box from the washed-up footlocker).
+from dialogue_defs import (AMBUSH, BOW, END, EXCLAIM, FIGHT, KNEEL, NO, ONCE, PEACE, POINT, QUESTION, ROAR,  # noqa: E402
+                           RUDE, SHY, TALK, YES, need, story_on)
+
+SETTINGS.update({
+    53: {"patience": 3, "snap": 5390, "meter": "His Mind"},
+    59: {"patience": 3, "snap": 5990, "meter": "Court's Patience"},
+})
+START.update({
+    53: (5301, "The pools are still. Whatever was in them has gone back to being water."),
+    59: (5901, "The noose hangs slack from the yardarm, and the deck is empty."),
+})
+
+
+def ooze_hub():
+    return [
+        ("Who are you?", "", 0, 5302, 5302, "", ONCE),
+        ("(Search what's left of the hut.)", "Investigation", 12, 5303, 5304, "", ONCE),
+        ("(Look at him - at it - properly. Is there anything left to save?)", "Medicine", 13, 5305, 5304, "", ONCE),
+        ("(The tonic was a working. Find the thread of it and unpick it.)", "Arcana", 14, 5309, 5304, "", ONCE),
+        ("(Keep him talking - calm him - while you back away from the pools.)", "Persuasion", 13, 5310, 5304, "",
+         {"adv": "dannel", "once": True}),
+        ("(Read him the last page of the alchemist's journal: the antidote.)", "", 0, 5308, 5308, "",
+         need("found:alchemist_journal", once=True)),
+        ("Do you want to stay like this?", "", 0, 5306, 5306, "", need("dannel", once=True)),
+        ("Attack.", "", 0, FIGHT, FIGHT, ""),
+        ("(Leave the pools.)", "", 0, END, END, ""),
+    ]
+
+
+def court_hub():
+    return [
+        ("What happened to the ship?", "", 0, 5902, 5902, "", ONCE),
+        ("(Watch the accused.)", "Insight", 12, 5903, 5904, "", ONCE),
+        ("(Look at the wheel and the binnacle while they argue.)", "Investigation", 13, 5905, 5904, "", ONCE),
+        ("Your court can't sit without its captain - and your captain is up the shore, calling the roll.", "History", 12,
+         5908, 5904, "", ONCE),
+        ("Wendel Hask didn't wreck this ship. Somebody put a lodestone by your compass.", "Persuasion", 13, 5906, 5904,
+         "", need("compass", adv="hask", once=True)),
+        ("(Hum the four notes from the music-box you found.)", "", 0, 5907, 5907, "", need("found:shanty", once=True)),
+        ("(Draw steel on the court.)", "Intimidation", 15, AMBUSH, FIGHT, "", ONCE),
+        ("Attack.", "", 0, FIGHT, FIGHT, ""),
+        ("(Leave the dead to their business.)", "", 0, END, END, ""),
+    ]
+
+
+DIALOGUE.update({
+    # --------------------------------------------------------------------------------------------------- 53 Slime Pools
+    5301: ("A hut has fallen into the pools: shattered glass everywhere, stained jars, a brass still gone green. Three "
+           "oozes lie in the shallows - two black and blind, and one the colour of a raw wound. As you come close the red "
+           "one heaves itself up, and something swims to the front of it: a face, more or less. A man's. Its mouth opens "
+           "and a wet voice comes out. \"...Hrothgar? Is that you, sir? Did it work?\"", ooze_hub(), {"emote": QUESTION}),
+    5302: ('"Dannel. Dock work, Menethil. The gentleman paid a silver a day, sir, just to drink his tonic and sit. Make '
+           'us strong, he said. Never sick again." The face slides, and comes back. "Halvard went first. Then Mags. They '
+           'stopped talking. I keep talking. If I keep talking I stay me." The black oozes stir in the shallows. "They\'re '
+           'still in there, you know. Somewhere."', ooze_hub(), {"emote": TALK, "sets": "dannel"}),
+    5303: ("Under the wreck of the still: a strongbox, burst open, and a ledger gone to pulp except the last pages. Names "
+           "and dates and doses, and beside each a note in a neat hand - 'Subject H: speech gone, day 9. Subject M: day 12. "
+           "Subject D retains speech. Remarkable. Must preserve D at all costs.' The last line is shakier. 'Pools "
+           "breached. Leaving for Menethil. Will return for D.' He never came back.", ooze_hub(),
+           {"speaker": 0, "sets": "ledger"}),
+    5304: ("Glass crunches under your boot. The black oozes surge an inch toward the sound, and Dannel's face goes slack "
+           "and blurred for a moment. \"...Sir? Who's there?\"", ooze_hub(), {"speaker": 0, "patience": -1}),
+    5305: ("No. There's nothing to save - not a body, not anything a healer could put back together. What's holding Dannel "
+           "together is the cold of the pools and his own stubbornness, and both are wearing thin. You could end it. Or "
+           "leave him to it. That's all.", ooze_hub(), {"speaker": 0, "sets": "no_cure"}),
+    5306: ('The face is quiet for a long time. "...No, sir. I don\'t. I\'m so tired of keeping talking." It looks at the '
+           'black shapes in the water. "But them - if you end me, you end them too. And they never said they wanted that. '
+           'Nobody asked them anything, did they. Not ever."', [
+               ("(End it. As quickly as you can.)", "", 0, 5307, 5307, ""),
+               ("(Leave them in peace - and take the ledger, so whoever did this answers for it.)", "", 0, 5311, 5311, "",
+                need("ledger")),
+               ("(Step back.)", "", 0, 5301, 5301, ""),
+           ], {"emote": SHY}),
+    5307: ("\"Thank you, sir,\" Dannel says, and the red shape goes still in the water so you can reach it. The black "
+           "ones don't understand. They come anyway.", [("(Do it.)", "", 0, AMBUSH, AMBUSH, "")], {"emote": KNEEL}),
+    5308: ("You read it aloud: the counter-draught - salt, ash and the silver from the still, poured into the pool. You "
+           "find the silver in the wreck; the pools take it with a sound like a breath let out. The black oozes thin to "
+           "water. Dannel's face holds a little longer than the rest. \"...Tell them in Menethil,\" he says, \"that "
+           "Dannel kept talking.\" Then there are only pools.", [("(I will.)", "", 0, PEACE, PEACE, "")],
+           {"speaker": 0, "leaves": "0"}),
+    5309: ("The tonic was magic, wound tight through every drop of them - a crude working, a binding of flesh to water. "
+           "You find the end of it and pull. It comes apart all at once. The oozes collapse into the pools with a sigh, "
+           "and Dannel's last word, before his face goes, sounds a great deal like 'thanks'.",
+           [("(Rest.)", "", 0, PEACE, PEACE, "")], {"speaker": 0, "leaves": "0"}),
+    5310: ("You keep your voice low and kind, and you keep him talking - about Menethil, the docks, his sister's boy - "
+           "and all the while you back away, step by step. Dannel holds the black ones still with something like a hand. "
+           "\"Mind the glass, sir,\" is the last thing he says, and he sinks back under.",
+           [("(Goodbye, Dannel.)", "", 0, PEACE, PEACE, "")], {"speaker": 0, "leaves": "0"}),
+    5311: ("You wrap the ledger in oilcloth. \"Show them,\" Dannel says. \"Show them what a silver a day bought.\" The "
+           "oozes settle back into the shallows, and you leave them the only thing anyone ever gave them for free: to be "
+           "let alone.", [("(Go.)", "", 0, PEACE, PEACE, "")], {"speaker": 0, "leaves": "0"}),
+    5390: ("Dannel's face smears and does not come back. What's left of him rises out of the pool with the others, and "
+           "there's nobody in there any more to say sorry.", [("(No choice now.)", "", 0, FIGHT, FIGHT, "")],
+           {"speaker": 0}),
+
+    # ---------------------------------------------------------------------------------------------- 59 The Drowned Crew
+    5901: ("The wreck lies tilted on the mud flats, and the deck is crowded with the dead. A drowned marine stands at the "
+           "mainmast with a rusted sabre held point-down like a judge's staff. Two sailors flank him. From the yardarm "
+           "hangs a noose, and under it, on a barrel, stands a sailor you can see the sky through, hands bound. \"This "
+           "court-martial is in session,\" the marine says, water pouring from his mouth. \"The accused, boatswain Wendel "
+           "Hask, is charged with putting this ship on the rocks. The witness will approach.\" He means you.",
+           court_hub(), {"emote": POINT}),
+    5902: ('"Hask had the wheel. Clear night, good wind, and he ran her straight onto the reef like he meant it. Forty '
+           'souls." The marine\'s sabre taps the deck. "We hang him every night at eight bells. Every night he comes back. '
+           'Every night we hang him again. Until justice is done." The ghost on the barrel doesn\'t look up.', court_hub(),
+           {"emote": TALK, "sets": "charge"}),
+    5903: ("Hask won't look at the court. He keeps looking at the binnacle - the compass housing by the wheel - and "
+           "every time he does, his mouth works, as if there's something he's tried to say every night for years and "
+           "nobody has ever let him finish.", court_hub(), {"speaker": 0, "sets": "hask"}),
+    5904: ('"The witness will confine himself to the questions of the court!" The sabre bangs on the deck, and the two '
+           'sailors close in a step.', court_hub(), {"emote": NO, "patience": -1}),
+    5905: ("While they argue, you get a look at the binnacle. The brass is crusted, but the glass is whole - and tucked "
+           "up underneath, where no helmsman would ever look, a black lump of lodestone, wedged in tight. A compass by a "
+           "lodestone points wherever the lodestone tells it. Somebody wanted this ship on the reef, and it wasn't the "
+           "man at the wheel.", court_hub(), {"speaker": 0, "sets": "compass"}),
+    5906: ("You pry the lodestone out from under the binnacle and hold it up. The compass needle swings, and swings, and "
+           "settles - forty degrees off from where it pointed a moment before. The court goes silent. The marine looks at "
+           "the stone for a very long time. \"...Then he steered true,\" he says at last. \"He steered true, and we hanged "
+           "him.\" The noose falls slack. Wendel Hask lifts his head, and smiles, and is gone - and the court, one by one, "
+           "goes with him.", [("(Court is dismissed.)", "", 0, PEACE, PEACE, "")], {"speaker": 0, "leaves": "0"}),
+    5907: ("Four notes, a bit flat, the way the music-box played them. A sailor takes up the fifth note without "
+           "thinking. Then the other. Then the marine, despite himself, in a deep cracked bass - and the whole drowned "
+           "crew is singing, the old work-song, the one they sang hauling up anchor. Halfway through, the noose falls "
+           "slack and nobody notices. When the song ends, the deck is empty.", [("(Hum the last line.)", "", 0, PEACE, PEACE, "")],
+           {"speaker": 0, "leaves": "0"}),
+    5908: ("The marine falters. \"The Articles...\" A court-martial sits by the captain's warrant, and the captain sits "
+           "at its head - and he isn't here. Up the shore you can just hear him, calling names into the wind. \"He never "
+           "convened us,\" the marine says slowly. \"We convened ourselves.\"", [
+               ("Then this court has no right to hang anyone. Adjourn it.", "Persuasion", 13, 5909, 5904, "", ONCE),
+               ("(Look at the wheel and the binnacle while they argue.)", "Investigation", 13, 5905, 5904, "", ONCE),
+               ("Attack.", "", 0, FIGHT, FIGHT, ""),
+           ], {"speaker": 0, "sets": "no_warrant"}),
+    5909: ("The marine looks at the noose, and the barrel, and the man on it, for a long time. Then he reverses the sabre "
+           "and drives it into the deck. \"This court is adjourned,\" he says, \"until the captain sits.\" The captain "
+           "never will. The sailors cut Hask down. The dead stand about the deck a while, lost without a job to do, and "
+           "then the light goes through them, and they're gone.", [("(Leave them their peace.)", "", 0, PEACE, PEACE, "")],
+           {"speaker": 0, "leaves": "0"}),
+    5990: ('"CONTEMPT!" The marine\'s sabre comes up. "The witness is found in contempt of this court - string him up '
+           'beside the accused!"', [("(Not today.)", "", 0, FIGHT, FIGHT, "")], {"emote": ROAR}),
+})
+
+# the story: what these scenes do to the shared world
+for _n in (5308, 5309, 5310, 5311):
+    story_on(DIALOGUE, _n, "lean+1")                           # Dannel let go, or let be
+for _n in (5906, 5907, 5909):
+    story_on(DIALOGUE, _n, "lean+1")                           # Wendel Hask cut down at last

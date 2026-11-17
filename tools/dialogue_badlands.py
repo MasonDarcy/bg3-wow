@@ -9,6 +9,8 @@
 124 Anathemus                 a mountain giant half-woken by the dwarves' digging (talk; free way out)
 Treats in tools/treats_badlands.py feed in as "found:<flag>" clues: fire_ale (112), hammertoe_map (114),
 earthen_idol (116), drake_egg (118), control_rod (120), sealed_orders (122), giants_song (124).
+ 113 The Dustbelcher Camp  starving ogres who ate their dead - or did they (talk)
+ 115 Shadowforge Tunnelers boys sent to do a darkweaver's killing (talk)
 """
 from dialogue_defs import (BOW, END, EXCLAIM, FIGHT, LAUGH, NO, ONCE, PEACE, POINT, ROAR, RUDE, YES, need)
 
@@ -385,3 +387,132 @@ DIALOGUE.update({
             "dam went.\" He looks out over the empty canyon. \"Now we wait. Again. What do you want?\"",
             list(DIALOGUE[12201][1]), {"speaker": 1}),
 })
+
+
+# ======================================================================================================================
+# The dilemmas (a hungry camp; boys sent to do a man's killing).
+from dialogue_defs import (AMBUSH, BOW, END, EXCLAIM, FIGHT, KNEEL, NO, ONCE, PEACE, POINT, QUESTION, ROAR,  # noqa: E402
+                           RUDE, SHY, SOUR, TALK, YES, need, story_on)
+
+for _k in (11301, 11501):
+    assert _k not in DIALOGUE, _k
+SETTINGS.update({
+    113: {"patience": 3, "snap": 11390, "meter": "Their Hunger"},
+    115: {"patience": 3, "snap": 11590, "meter": "Their Nerve"},
+})
+START.update({
+    113: (11301, "The fire is out, and the spit over it is empty."),
+    115: (11501, "Two dropped picks lie in the dust where the boys stood."),
+})
+
+
+def hungry_hub():
+    return [
+        ("You ate your own?", "", 0, 11302, 11302, "", ONCE),
+        ("(Watch the brute while the other one talks.)", "Insight", 12, 11303, 11304, "", ONCE),
+        ("(Tell them where the springs went after the quake.)", "Survival", 12, 11305, 11304, "", ONCE),
+        ("Go north. There's water and goats at the new springs. You don't have to do this.", "Persuasion", 13, 11306,
+         11304, "", {"adv": "springs", "once": True}),
+        ("(Show them what eats ogres.)", "Intimidation", 14, 11307, 11304, "", ONCE),
+        ("Murg didn't starve. Look at the back of his head.", "", 0, 11308, 11308, "", need("murdered", once=True)),
+        ("(Share your rations - and coin for the Kargath market.)", "", 0, 11309, 11309, "coin:800", ONCE),
+        ("Attack.", "", 0, FIGHT, FIGHT, ""),
+        ("(Back away from the fire.)", "", 0, END, END, ""),
+    ]
+
+
+def boys_hub():
+    return [
+        ("How old are you?", "", 0, 11502, 11502, "", ONCE),
+        ("(Watch who they're really afraid of.)", "Insight", 12, 11503, 11504, "", ONCE),
+        ("Ironforge pardons any Dark Iron who lays down arms. It's old law.", "History", 12, 11505, 11504, "", ONCE),
+        ("(To the boys:) Run. Thelsamar takes in deserters. Your mothers would rather have you alive.", "Persuasion",
+         13, 11506, 11504, "", need("conscripts", adv="pardon", once=True)),
+        ("(To the darkweaver:) Sending children to do your killing? Come and do it yourself.", "Intimidation", 14, 11507,
+         11504, "", ONCE),
+        ("The Forgemaster changed your orders. Take the pups back to the city.", "Deception", 15, 11508, 11504, "", ONCE),
+        ("The outpost you burned. Did you know there were people in it?", "", 0, 11509, 11509, "",
+         need("outpost", once=True)),
+        ("Attack.", "", 0, FIGHT, FIGHT, ""),
+        ("(Walk on.)", "", 0, END, END, ""),
+    ]
+
+
+DIALOGUE.update({
+    # --------------------------------------------------------------------------------------------- 113 Dustbelcher Camp
+    11301: ("A cookfire in a dry wash, and two ogres hunched over it, so thin the skin hangs off them in folds. On the spit "
+            "turns something you take a moment to understand: a leg. An ogre's leg. The smaller ogre sees you looking and "
+            "doesn't hide it. \"Drought,\" he says. \"No goats. No travellers. Old Murg die. Murg say: eat Murg. Ogre not "
+            "waste.\" The big one behind him looks at you the way he looked at the leg.", hungry_hub(), {"emote": TALK}),
+    11302: ('"Murg ask," the small ogre says, with dignity. "Murg old. Murg say: you live, Grok. Eat. Is ogre way, when '
+            'gods take rain." His voice cracks. "Grok cry while cook. Grok still cry."', hungry_hub(),
+            {"emote": SHY, "sets": "grok"}),
+    11303: ("The brute has eaten well - better than the other one, by a long way: his belly is round under the folds. And "
+            "on the spit, the back of the old ogre's skull is caved in. Murg didn't die of hunger. Someone hit him, from "
+            "behind, while he slept.", hungry_hub(), {"speaker": 0, "sets": "murdered"}),
+    11304: ('"Small thing talk," the brute rumbles. "Small thing also meat." He stands up.', hungry_hub(),
+            {"speaker": 2, "emote": RUDE, "patience": -1}),
+    11305: ("The quake last spring split the old springs dry - every shepherd in the Badlands knows it - and they came up "
+            "again north of the ridge, in a gully the ogres would never have thought to look in. There's water there, and "
+            "goats following the water.", hungry_hub(), {"speaker": 0, "sets": "springs"}),
+    11306: ('Grok looks north for a long time. "...Water? Goat?" He puts his huge hand on the spit, gently, as if '
+            'saying goodbye, and then he gets up. "Grok go. Murg want Grok live. Grok live." The brute follows, grumbling. '
+            "You watch them out of sight.", [("(Go well.)", "", 0, PEACE, PEACE, "")], {"emote": BOW, "leaves": "0"}),
+    11307: ("You stand up straight and let them see every scar and every blade, and you smile at them the way they smiled "
+            "at you. Starving ogres are not brave ogres. They grab what's left on the spit and run.",
+            [("(Let them go.)", "", 0, PEACE, PEACE, "")], {"speaker": 0, "leaves": "0"}),
+    11308: ("Grok looks at the skull. He looks at the brute's round belly. He looks at the brute. The brute takes a step "
+            "back. \"Murg old,\" the brute says. \"Murg die soon anyway.\" Grok makes a sound you've never heard an ogre "
+            "make, and goes for him - and the two of them go crashing off down the wash, and they don't come back.",
+            [("(Leave them to it.)", "", 0, PEACE, PEACE, "")], {"speaker": 0, "leaves": "0"}),
+    11309: ("You set down everything in your pack that can be eaten, and a purse beside it. Grok stares at it, then at you. "
+            "\"Small thing... give?\" He eats a strip of jerky like it's the first food of his life. \"Grok not forget.\" "
+            "They take the coin and head for the Kargath road.", [("(Go.)", "", 0, PEACE, PEACE, "")],
+            {"emote": KNEEL, "leaves": "0"}),
+    11390: ('The brute has decided. "Enough talk. Small thing is SUPPER." Grok doesn\'t stop him.',
+            [("(Then fight.)", "", 0, FIGHT, FIGHT, "")], {"speaker": 2, "emote": ROAR}),
+
+    # ------------------------------------------------------------------------------------------ 115 Shadowforge Tunnelers
+    11501: ("Two Dark Iron tunnelers block the cut - and they're boys, beardless, their picks too big for them, shaking. "
+            "Behind them a darkweaver leans on a staff and smiles. \"Kill the surface-dweller, pups,\" he says pleasantly. "
+            "\"Or I tell the Forgemaster your mothers would be happier in the slag pits.\"", boys_hub(),
+            {"speaker": 3, "emote": POINT}),
+    11502: ('"F-fourteen winters," the taller boy says. "Kel\'s thirteen." The darkweaver chuckles. "Old enough to dig. '
+            'Old enough to burn a Mountaineer outpost, last week - weren\'t you, Brekk? You did ever so well." The boy\'s '
+            "face crumples.", boys_hub(), {"speaker": 1, "sets": "conscripts,outpost"}),
+    11503: ("They're not looking at you. They're looking at him - every time he moves, both boys flinch. The threat about "
+            "their mothers isn't a joke. It's the only thing keeping those picks up.", boys_hub(),
+            {"speaker": 0, "sets": "afraid"}),
+    11504: ('"Did I say talk to it?" the darkweaver snaps, and the boys raise their picks again.', boys_hub(),
+            {"speaker": 3, "emote": NO, "patience": -1}),
+    11505: ("The Pardon of the Three Hammers: any Dark Iron who lays down arms on Bronzebeard ground is to be taken in, "
+            "fed, and asked nothing - the old King's law, never repealed. The boys didn't know. You can see them not "
+            "knowing it.", boys_hub(), {"speaker": 0, "sets": "pardon"}),
+    11506: ("Brekk looks at you, then at the darkweaver, and his pick hits the dirt. Kel's follows. Then they run - back "
+            "down the cut, towards Bronzebeard country, as fast as their legs go. The darkweaver watches them go, and "
+            "sighs, and turns to you. \"Well. You've cost me two good diggers. Let's see what you're worth.\"",
+            [("(Face him.)", "", 0, FIGHT, FIGHT, "")], {"speaker": 3, "leaves": "1,2"}),
+    11507: ("The darkweaver's smile goes thin. The boys look at him - waiting to see if he will - and when he doesn't move "
+            "fast enough they see what he is, and they bolt. He swears and raises his staff at you alone.",
+            [("(Good.)", "", 0, FIGHT, FIGHT, "")], {"speaker": 0, "leaves": "1,2"}),
+    11508: ('The darkweaver hesitates - orders change, and darkweavers who argue with the Forgemaster stop being '
+            'darkweavers. "...Pups. Back to the city." He herds them off down the cut, glaring at you over his shoulder.',
+            [("(Watch them go.)", "", 0, PEACE, PEACE, "")], {"speaker": 3, "leaves": "0"}),
+    11509: ('Brekk is crying now, openly. "He said they were soldiers. He said - there was a woman, and she had a little '
+            'girl, and he said shoot, and I -" He can\'t finish.', [
+                ("That was his crime, not yours. Remember that.", "", 0, 11510, 11510, ""),
+                ("Then you'll answer for it. Both of you.", "", 0, 11511, 11511, ""),
+            ], {"speaker": 1, "emote": KNEEL}),
+    11510: ("Brekk stares at you. Then he drops the pick, and Kel drops his, and the darkweaver is shouting at their backs "
+            "as they run. He rounds on you, white with fury.", [("(Face him.)", "", 0, FIGHT, FIGHT, "")],
+            {"speaker": 0, "leaves": "1,2"}),
+    11511: ('The boy\'s face closes like a door. "Then I\'ve nothing left to lose," he says, and lifts the pick.',
+            [("(So be it.)", "", 0, FIGHT, FIGHT, "")], {"speaker": 1, "emote": ROAR}),
+    11590: ('"Enough." The darkweaver raises his staff, and the boys - weeping - come at you.',
+            [("(Defend yourself.)", "", 0, FIGHT, FIGHT, "")], {"speaker": 3, "emote": ROAR}),
+})
+for _n in (11306, 11309):
+    story_on(DIALOGUE, _n, "lean+1")                          # the hungry camp sent on its way
+story_on(DIALOGUE, 11510, "lean+1,rep:darkiron+1")             # the boys forgiven
+story_on(DIALOGUE, 11506, "lean+1")                            # ...or just sent running
+story_on(DIALOGUE, 11511, "lean-1")                            # ...or held to it

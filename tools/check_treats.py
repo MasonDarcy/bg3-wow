@@ -41,7 +41,9 @@ def main():
     used = set(re.findall(r"found:([a-z_]+)", dialogue))
     every = [t for _, m in ZONES for t in m.TREATS]
     hints = {t["hint"] for t in every if t.get("hint")}
-    items = sorted({t["item"] for t in every if t.get("item")})
+    trial_items = {int(piece.split(":")[1].split("x")[0]) for t in every for reward, _ in (t.get("trial") or {}).get("rungs", [])
+                   for piece in reward.split(",") if piece.startswith("item:")}
+    items = sorted({t["item"] for t in every if t.get("item")} | trial_items)
     pw = dict(l.split("=", 1) for l in (ROOT / "db-password.txt").read_text().split())["acore"]
     rows = subprocess.run([MYSQL, "-uacore", f"-p{pw}", "-P3308", "-h127.0.0.1", "-N", "-e",
                            f"SELECT entry, name FROM bg3_world.item_template WHERE entry IN ({','.join(map(str, items))})"],
@@ -62,8 +64,13 @@ def main():
                 problems.append(f"{zone} {tid}: item {t['item']} is not in item_template")
             if t.get("flag") and t["flag"] not in used and t["flag"] not in hints:
                 problems.append(f"{zone} {tid}: flag '{t['flag']}' is used by no conversation and no other treat")
-            if not (t.get("money") or t.get("item") or t.get("flag") or t.get("grant")):
+            if not (t.get("money") or t.get("item") or t.get("flag") or t.get("grant") or t.get("trial")):
                 problems.append(f"{zone} {tid}: no reward at all")
+            for reward, _ in (t.get("trial") or {}).get("rungs", []):     # (a trial pays from its rungs)
+                for piece in reward.split(","):
+                    k, _, v = piece.partition(":")
+                    if k == "item" and v.split("x")[0] not in names:
+                        problems.append(f"{zone} {tid}: trial item {v} is not in item_template")
             if t.get("game"):
                 games[t["game"]] = games.get(t["game"], 0) + 1
             skills[t["skill"]] = skills.get(t["skill"], 0) + 1

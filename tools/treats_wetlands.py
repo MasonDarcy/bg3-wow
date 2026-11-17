@@ -173,6 +173,29 @@ TREATS = [
      "found": "A line runs from it down into the black water, and something is on the end of it.",
      "claim": "A fisherman's bundle, never collected: the few coins he kept, and a pair of bracers stitched from fen-reed and leather, tougher than they look.",
      "money": 500, "item": 6543},
+    # a trial: Strength - heave the fallen statue off what it's pinning, a little further each time
+    {"id": 327, "anchor": "camp:9497", "tell": "mossrocks", "kind": "active", "skill": "Investigation", "dc": 13,
+     "look": "A toppled dwarven statue, moss to the shoulders, lying across a heap of stones.",
+     "success": "Something is pinned under the statue: you can see the corner of an iron-bound coffer, and further under, "
+                "the gleam of a sword hilt. The statue can be shifted - a little, then a little more - if your back holds. "
+                "Push too hard and it will settle again, for good this time.",
+     "fail": "A great weight of stone and moss. Whatever's under it, it's staying there.",
+     "trial": {"check": "Athletics", "dcs": [12, 14, 16, 18], "rungs": [
+         ("gold:3000", "It rocks an inch. Enough to drag out a loose purse, sodden but full."),
+         ("gold:7000", "A foot. The coffer slides free: old dwarven coin, stamped with a king long dead."),
+         ("gold:12000,item:858", "Halfway over. Under the coffer, a soldier's kit: more coin and a healing draught in a "
+                                 "steel flask."),
+         ("abil:STR", "The statue rolls clear and crashes into the reeds. Your arms shake for an hour - and when they stop, "
+                      "they're stronger than they've ever been. Some burdens leave you more than they took."),
+     ]}},
+    # evidence for the slime pools (dialogue_wetlands.py 53)
+    {"id": 328, "anchor": "camp:10780", "tell": "chest", "kind": "active", "skill": "History", "dc": 12,
+     "success": "A gentleman's travelling desk, dropped in a hurry and half sunk in the mud. Inside, in oilcloth: a "
+                "journal in a neat, cramped hand. Most of it is chemistry. The last page is a recipe headed 'Should the "
+                "subjects need to be dissolved' - salt, ash, and silver, into the water. Under it, underlined twice: "
+                "'Not until D has been studied.' And in the desk's drawer, his travelling money.",
+     "fail": "A sodden wooden box full of mud and pulp. Whatever was written in it, the marsh has read it first.",
+     "money": 1200, "flag": "alchemist_journal"},
 ]
 
 REMOVE_CREATURES = []

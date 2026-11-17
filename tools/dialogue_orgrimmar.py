@@ -372,3 +372,60 @@ DIALOGUE.update({
         ("(Go on.)", "", 0, _P26, _P26, ""),
     ], {"speaker": 1, "story": "runthak_heard"}),
 })
+
+
+# ======================================================================================================================
+# Crime and justice.
+from dialogue_defs import (AMBUSH, BOW, END, EXCLAIM, FIGHT, KNEEL, LAUGH, NO, ONCE, PEACE, POINT, QUESTION,  # noqa: E402
+                           ROAR, RUDE, SHY, SOUR, TALK, YES, need, story_on)
+
+assert 24201 not in DIALOGUE
+SETTINGS.update({242: {"patience": 3, "snap": 24290, "meter": "Their Temper"}})
+START.update({242: (24201, "The alley is empty. A broken chair, and a dark stain someone has tried to scrub away.")})
+
+
+def drag_hub():
+    return [
+        ("What did he do?", "", 0, 24202, 24202, "", ONCE),
+        ("(Watch the thugs while the peon screams.)", "Insight", 13, 24203, 24204, "", ONCE),
+        ("(Look at the peon's hands.)", "Medicine", 12, 24205, 24204, "", ONCE),
+        ("The Kor'kron are on their way down the Drag. Somebody tipped them off. Again.", "Deception", 14, 24206, 24204,
+         "", ONCE),
+        ("Your informer isn't in that chair. He's the one holding the pliers.", "", 0, 24207, 24207, "",
+         need("informer", once=True)),
+        ("(Step between them and the chair.)", "Intimidation", 14, 24208, 24204, "", ONCE),
+        ("Attack.", "", 0, FIGHT, FIGHT, ""),
+        ("(This isn't your business.)", "", 0, END, END, ""),
+    ]
+
+
+DIALOGUE.update({
+    24201: ("In a back alley off the Drag, a peon is tied to a chair. Two Burning Blade thugs are taking turns at him, "
+            "and their bruiser leans on the wall, watching. One thug has pliers. \"Last time, rat,\" says the bruiser. "
+            "\"Who've you been talking to?\" The peon sobs that he doesn't know, doesn't know. The bruiser notices you. "
+            "\"Keep walking, stranger. Family business.\"", drag_hub(), {"emote": RUDE}),
+    24202: ('"Somebody\'s been telling the Kor\'kron where we meet. Three raids in a month. This one sweeps the floor '
+            'in our hall. Who else hears everything?" The bruiser shrugs. "He\'ll tell us. Or he won\'t, and the '
+            'next one will."', drag_hub(), {"emote": TALK}),
+    24203: ("The thug with the pliers is working hardest of all - too hard, shouting every question, never giving the "
+            "peon time to answer one. And every time the bruiser says 'Kor'kron' he sweats. A man who's terrified of being "
+            "found out makes very sure somebody else gets the blame.", drag_hub(), {"speaker": 0, "sets": "informer"}),
+    24204: ('"I said keep walking." The bruiser pushes off the wall.', drag_hub(), {"patience": -1}),
+    24205: ("Cracked nails and calluses - a sweeper's hands, a peon's. And on the thug's hands, holding the pliers: ink. "
+            "Fresh ink, the kind on a Kor'kron dispatch tablet. Somebody in this alley writes letters, and it isn't the "
+            "peon.", drag_hub(), {"speaker": 0, "sets": "informer"}),
+    24206: ("The bruiser swears and is moving before you've finished - and the thugs after him - and the peon is left "
+            "tied to his chair, weeping with relief. You cut him loose. He's gone before you can say a word.",
+            [("(Go.)", "", 0, PEACE, PEACE, "")], {"speaker": 0, "leaves": "0"}),
+    24207: ("The bruiser turns, slowly, and looks at the thug with the pliers. Looks at the ink on his hands. The thug "
+            "drops the pliers and runs, and the bruiser and the other thug go after him like dogs after a hare. Nobody "
+            "remembers the peon. You cut him free; he kisses your hand and runs the other way.",
+            [("(Go.)", "", 0, PEACE, PEACE, "")], {"speaker": 0, "leaves": "0"}),
+    24208: ("You step in front of the chair and don't move. The thugs look at the bruiser. The bruiser looks at you for "
+            "a long time, and decides a peon isn't worth it tonight. They go. The peon doesn't stop shaking until you've "
+            "cut every rope.", [("(It's over.)", "", 0, PEACE, PEACE, "")], {"speaker": 0, "leaves": "0"}),
+    24290: ('"Fine." The bruiser cracks his knuckles. "Two chairs, then."', [("(Fight.)", "", 0, FIGHT, FIGHT, "")],
+            {"emote": ROAR}),
+})
+story_on(DIALOGUE, 24207, "lean+1")                              # the real informer named
+story_on(DIALOGUE, 24208, "lean+1")

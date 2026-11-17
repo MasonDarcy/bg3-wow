@@ -311,6 +311,7 @@ def build():
             assert not t.get("grant") or t["grant"] in SKILLS, f"treat {t['id']}: unknown skill {t.get('grant')}"
             assert t["skill"] in SKILLS, f"treat {t['id']}: unknown skill {t['skill']}"
             assert t.get("game") != "song" or t.get("hint"), f"treat {t['id']}: a song needs the flag that teaches it"
+            trial, trial_rewards, trial_texts = trial_columns(t)
             x, y, z, o, _ = anchors[t["anchor"]]
             guid = GUID_BASE + t["id"]
             entry = TELL_BASE + kinds.index(t["tell"])
@@ -323,7 +324,7 @@ def build():
                 f"'{q(t.get('flag', ''))}', '{q(t.get('look', ''))}', '{q(t.get('found', ''))}', "
                 f"'{q(t.get('success', ''))}', '{q(t.get('fail', ''))}', '{q(t.get('claim', ''))}', "
                 f"'{q(t.get('free_text', ''))}', '{q(t.get('game', ''))}', '{q(t.get('hint', ''))}', "
-                f"'{q(t.get('grant', ''))}')")
+                f"'{q(t.get('grant', ''))}', '{q(trial)}', '{q(trial_rewards)}', '{q(trial_texts)}')")
     # every hint is a flag some treat gives
     flags = {t.get("flag") for _, _, mod, _ in ZONES for t in mod.TREATS}
     for _, _, mod, _ in ZONES:
@@ -351,6 +352,9 @@ CREATE TABLE `dnd_treat` (
   `game` VARCHAR(16) NOT NULL DEFAULT '',
   `hint` VARCHAR(32) NOT NULL DEFAULT '',
   `grant_skill` VARCHAR(32) NOT NULL DEFAULT '',
+  `trial` VARCHAR(64) NOT NULL DEFAULT '',
+  `trial_rewards` VARCHAR(512) NOT NULL DEFAULT '',
+  `trial_texts` TEXT,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 INSERT INTO `dnd_treat` VALUES
@@ -368,6 +372,34 @@ INSERT INTO `gameobject` (`guid`, `id`, `map`, `spawnMask`, `phaseMask`, `positi
 -- the stock quest givers whose spots the treats took
 DELETE FROM `creature` WHERE `guid` IN ({", ".join(str(g) for g in remove) or "0"});
 """
+
+
+ABILITIES = {"STR", "DEX", "CON", "INT", "WIS", "CHA"}
+DAMAGE_TYPES = {"Slashing", "Piercing", "Bludgeoning", "Fire", "Cold", "Lightning", "Thunder", "Acid", "Poison", "Necrotic",
+                "Radiant", "Psychic", "Force"}
+
+
+def trial_columns(t):
+    """A trial (a press-your-luck find, DndTreats.cpp): {"check": "Wisdom save" or a skill, "dcs": [...],
+    "rungs": [(reward, text), ...]} - a reward is pieces joined by ',': gold:<copper>, item:<id>[x<n>], skill:<name>,
+    abil:<STR..CHA> (+1 for good), resist:<type> (for good); the text is what you read on passing that rung."""
+    tr = t.get("trial")
+    if not tr:
+        return "", "", ""
+    tid = t["id"]
+    check, dcs, rungs = tr["check"], tr["dcs"], tr["rungs"]
+    assert check in SKILLS or (check.endswith(" save") and check[:3].upper() in ABILITIES), f"treat {tid}: trial check {check}"
+    assert len(dcs) == len(rungs) >= 2, f"treat {tid}: a DC for every rung, two rungs at least"
+    assert not t.get("game") and not t.get("money") and not t.get("item") and not t.get("grant"),         f"treat {tid}: a trial pays from its rungs (no game, money, item or grant of its own)"
+    for reward, text in rungs:
+        assert "|" not in text and "^" not in text and "|" not in reward and "^" not in reward, f"treat {tid}: '|' / '^' in a rung"
+        for piece in reward.split(","):
+            k, _, v = piece.partition(":")
+            assert k in ("gold", "item", "skill", "abil", "resist"), f"treat {tid}: unknown reward {piece}"
+            assert k != "abil" or v in ABILITIES, f"treat {tid}: unknown ability {v}"
+            assert k != "resist" or v in DAMAGE_TYPES, f"treat {tid}: unknown damage type {v}"
+            assert k != "skill" or v in SKILLS, f"treat {tid}: unknown skill {v}"
+    return (f"{check}:{','.join(str(d) for d in dcs)}", "|".join(r for r, _ in rungs), "|".join(x for _, x in rungs))
 
 
 def main():

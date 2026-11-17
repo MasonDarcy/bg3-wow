@@ -100,18 +100,18 @@ local SPELLS = {
     ["Hex"]                      = { cost = "bonus",  slot = 1, range = 18, combat = true },
     ["Armor of Agathys"]         = { cost = "action", slot = 1 },
     ["Hellish Rebuke"]           = { cost = "free",   slot = 1, combat = true },
-    ["Arms of Hadar"]            = { cost = "action", slot = 1 },
+    ["Arms of Hadar"]            = { cost = "action", slot = 1, aoe = 3 },
     ["Dissonant Whispers"]       = { cost = "action", slot = 1, range = 18 },
     ["Faerie Fire"]              = { cost = "action", slot = 1, range = 18 },
     ["Vampiric Touch"]           = { cost = "action", slot = 3, range = 0 },
-    ["Fey Presence"]             = { cost = "action", res = "Fey Presence" },
+    ["Fey Presence"]             = { cost = "action", res = "Fey Presence", aoe = 3 },
     ["Dark One's Own Luck"]      = { cost = "free",   combat = true, res = "Dark One's Own Luck" },
     -- bard
     ["Vicious Mockery"]          = { cost = "action", range = 18 },
     ["Bardic Inspiration"]       = { cost = "bonus",  range = 18, res = "Bardic Inspiration" },
     ["Healing Word"]             = { cost = "bonus",  slot = 1, range = 18 },
     ["Cure Wounds"]              = { cost = "action", slot = 1, range = 0 },
-    ["Thunderwave"]              = { cost = "action", slot = 1 },
+    ["Thunderwave"]              = { cost = "action", slot = 1, aoe = 4.5 },
     ["Hypnotic Pattern"]         = { cost = "action", slot = 3, range = 18 },
     -- druid
     ["Produce Flame"]            = { cost = "action", range = 18 },
@@ -149,18 +149,18 @@ local SPELLS = {
     ["Shield of Faith"]          = { cost = "bonus",  slot = 1, range = 18 },
     ["Aid"]                      = { cost = "action", slot = 2, range = 18 },
     ["Lesser Restoration"]       = { cost = "action", slot = 2, range = 0 },
-    ["Prayer of Healing"]        = { cost = "action", slot = 2, rest = true },
-    ["Spirit Guardians"]         = { cost = "action", slot = 3 },
-    ["Mass Healing Word"]        = { cost = "bonus",  slot = 3 },
-    ["Channel Divinity: Turn Undead"] = { cost = "action", combat = true, res = "Channel Divinity" },
-    ["Channel Divinity: Preserve Life"] = { cost = "action", res = "Channel Divinity" },
+    ["Prayer of Healing"]        = { cost = "action", slot = 2, rest = true, aoe = 9 },
+    ["Spirit Guardians"]         = { cost = "action", slot = 3, aoe = 4.5 },
+    ["Mass Healing Word"]        = { cost = "bonus",  slot = 3, aoe = 18 },
+    ["Channel Divinity: Turn Undead"] = { cost = "action", combat = true, res = "Channel Divinity", aoe = 9 },
+    ["Channel Divinity: Preserve Life"] = { cost = "action", res = "Channel Divinity", aoe = 9 },
     ["Channel Divinity: Destructive Wrath"] = { cost = "free", combat = true, res = "Channel Divinity" },
     -- the third batch of 5e spells
     ["Thorn Whip"]               = { cost = "action", range = 9 },
     ["Frostbite"]                = { cost = "action", range = 18 },
     ["Mind Sliver"]              = { cost = "action", range = 18 },
-    ["Word of Radiance"]         = { cost = "action" },
-    ["Thunderclap"]              = { cost = "action" },
+    ["Word of Radiance"]         = { cost = "action", aoe = 2 },
+    ["Thunderclap"]              = { cost = "action", aoe = 2 },
     ["Infestation"]              = { cost = "action", range = 9 },
     ["Primal Savagery"]          = { cost = "action", range = 0 },
     ["Blade Ward"]               = { cost = "action", combat = true },
@@ -168,7 +168,7 @@ local SPELLS = {
     ["Command"]                  = { cost = "action", slot = 1, range = 18 },
     ["Hideous Laughter"]         = { cost = "action", slot = 1, range = 18 },
     ["Bane"]                     = { cost = "action", slot = 1, range = 18 },
-    ["Earth Tremor"]             = { cost = "action", slot = 1 },
+    ["Earth Tremor"]             = { cost = "action", slot = 1, aoe = 3 },
     ["Catapult"]                 = { cost = "action", slot = 1, range = 18 },
     ["Chaos Bolt"]               = { cost = "action", slot = 1, range = 18 },
     ["Sanctuary"]                = { cost = "bonus",  slot = 1, range = 9, combat = true },
@@ -297,7 +297,7 @@ DnD_SFX_CATEGORIES = {
     { "games", "Treat minigames", "game_rock_break" },
     { "spells", "Class action sounds", "spell_power" },
 }
-local CAT = { heartbeat = "heartbeat", heartbeat_fast = "heartbeat", level_up = "fanfare", tav_bet = "games", d20_roll = "dice", dice_small = "dice", dmg_dice = "dice",
+local CAT = { heartbeat = "heartbeat", level_up = "fanfare", tav_bet = "games", d20_roll = "dice", dice_small = "dice", dmg_dice = "dice",
     save_ok = "stings", save_fail = "stings", crit_hit = "stings", crit_miss = "stings", evade_sting = "stings",
     evade = "impacts", knocked_prone = "impacts", enemy_down = "impacts", loot = "impacts",
     combat_start = "combat", combat_drums = "combat", your_turn = "combat", enemy_turn = "combat", threatened = "combat",
@@ -310,7 +310,8 @@ local function Category(cue)
     if cue:find("babble$") then return "babble" end
     if cue:find("^game_") then return "games" end
     if cue:find("^spell_") then return "spells" end
-    return "voices"                                  -- <voice>_what / _pissed / _attack / _yes, me_pissed
+    if cue:find("^sting_") or cue:find("^motif_") then return "fanfare" end
+    return "voices"                                 -- <voice>_what / _pissed / _attack / _yes, me_pissed
 end
 function Sfx(cue, gap, force)
     local n = DnDSounds and DnDSounds[cue]
@@ -430,7 +431,7 @@ local function Sound(kind)
     elseif kind == "victory" then
         if not Sfx("victory") then PlaySound("LEVELUPSOUND") end
     elseif kind == "resolved" then
-        if not Sfx("resolved") then PlaySound("LEVELUPSOUND") end
+        if not (DnD_ResolveMotif and DnD_ResolveMotif(S.resolvedBy)) and not Sfx("resolved") then PlaySound("LEVELUPSOUND") end
     elseif kind == "cleared" then
         if not Sfx("cleared") then PlaySound("LEVELUPSOUND") end
     elseif kind == "defeat" then
@@ -554,13 +555,12 @@ do
         DnDSaved.DnDLog = { p, rp, x, y, log:GetWidth(), log:GetHeight() }
         DnDSaved.logOpenH = log:GetHeight()
     end)
-    PanelHeader(log, "Dice Log", "Interface\\Buttons\\UI-GroupLoot-Dice-Up", "logFolded", function(f, folded)
+    PanelHeader(log, "Log", "Interface\\Buttons\\UI-GroupLoot-Dice-Up", "logFolded", function(f, folded)
         if folded then
             if f:GetHeight() > 40 then DnDSaved.logOpenH = f:GetHeight() end
             f:SetHeight(28)
             logText:Hide() grip:Hide() down:Hide() body:Hide()
             for _, t in pairs(log.tabs or {}) do t:Hide() end
-            if DnD_DockRolls then DnD_DockRolls(false) end
             f.headerSub:Show()
         else
             f:SetHeight(math.max(120, DnDSaved.logOpenH or (DnDSaved.DnDLog and DnDSaved.DnDLog[6]) or 220))
@@ -571,7 +571,8 @@ do
             Arrow()
         end
     end)
-    -- tabs: All, Rolls (the dice lines), Finds (what treats taught you, by zone - kept between sessions)
+    -- tabs: All, Finds (what treats taught you, by zone - kept between sessions). The roll cards have their own panel
+    -- (top left: the feed)
     local entries, tab, lastLog, lastCat = {}, "all", nil, nil
     local function Shows(e)
         return tab == "all" or (tab == "rolls" and e.cat == "roll") or (tab == "finds" and e.cat == "find")
@@ -598,8 +599,6 @@ do
         end
     end
     local function Refill()
-        if DnD_DockRolls then DnD_DockRolls(tab == "rolls" and not DnDSaved.logFolded) end
-        if tab == "rolls" then logText:Hide() return end
         logText:Show()
         if tab == "finds" then FindsPage() return end
         logText:Clear()
@@ -629,8 +628,7 @@ do
     log.tabs = tabs
     log.Refill = function() Refill() end
     Tab("finds", "Finds", -26)
-    Tab("rolls", "Rolls", -78)
-    Tab("all", "All", -130)
+    Tab("all", "All", -78)
     for k, t in pairs(tabs) do
         t.text:SetTextColor(k == "all" and 1 or 0.6, k == "all" and 0.82 or 0.55, k == "all" and 0 or 0.45)
         if DnDSaved and DnDSaved.logFolded then t:Hide() end
@@ -805,7 +803,8 @@ local FALLBACK = {
     [1] = "Interface\\Icons\\Ability_Hunter_Pet_Wolf",       -- beast
     [7] = "Interface\\Icons\\Ability_Warrior_Charge",        -- humanoid
 }
-local TOKENS = { "player", "target", "mouseover", "targettarget", "focus", "party1", "party2", "party3", "party4" }
+local TOKENS = { "player", "target", "mouseover", "targettarget", "focus", "party1", "party2", "party3", "party4",
+    "boss1", "boss2", "boss3", "boss4" }
 
 local function NewSlot(guid)
     local s = CreateFrame("Frame", nil, order)
@@ -856,7 +855,9 @@ local function NewSlot(guid)
     s.glow:Hide()
     -- click to target (secure: attributes can only change outside WoW combat lockdown)
     s.click = CreateFrame("Button", nil, s, "SecureActionButtonTemplate")
-    s.click:SetAllPoints(s.ring)
+    s.click:SetAllPoints(s)                  -- (the whole slot: anchored to the ring - a texture - it came out 0 x 0)
+    s.click:EnableMouse(true)
+    s.click:SetFrameLevel(s:GetFrameLevel() + 10)  -- above the slot's own bar and anything else in it
     s.click:RegisterForClicks("AnyUp")
     s.click:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
@@ -864,10 +865,37 @@ local function NewSlot(guid)
         if s.data then
             GameTooltip:AddLine(string.format("HP %d / %d   Initiative %s", s.data.hp, s.data.max, s.data.init), 1, 1, 1)
             GameTooltip:AddLine("Click to target", 0.6, 0.6, 0.6)
+            local same = 0
+            for _, o in pairs(slotByGuid) do
+                if o:IsShown() and o.data and o.data.name == s.data.name then same = same + 1 end
+            end
+            if same > 1 and not s.unit then
+                GameTooltip:AddLine(string.format("%d share this name: a click takes the nearest - click again for the next.", same),
+                    1, 0.82, 0.2, true)
+            end
         end
         GameTooltip:Show()
     end)
     s.click:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    s.click:SetScript("PostClick", function(self, button)
+        -- several with this name: the click took the nearest - if that isn't this one, say so (another click moves on)
+        local tg = UnitGUID("target")
+        if s.data and tg and s.guid and tg:upper() ~= s.guid:upper() and UnitName("target") == s.data.name then
+            UIErrorsFrame:AddMessage("That's another " .. s.data.name .. " - click again for the next one.", 1, 0.82, 0.2)
+        end
+        if DnD_PortraitDebug then
+            DEFAULT_CHAT_FRAME:AddMessage(string.format("|cffffd100[portrait]|r %s click; macro %q; lockdown %s; target now: %s",
+                tostring(button), tostring(self:GetAttribute("macrotext")), tostring(InCombatLockdown()), tostring(UnitName("target"))))
+        end
+    end)
+    -- lit while the creature it stands for is under the mouse in the world
+    s.hover = s:CreateTexture(nil, "OVERLAY")
+    s.hover:SetTexture("Interface\\Buttons\\ButtonHilight-Square")
+    s.hover:SetBlendMode("ADD")
+    s.hover:SetPoint("CENTER", s.ring, "CENTER")
+    s.hover:SetWidth(66)
+    s.hover:SetHeight(66)
+    s.hover:Hide()
     s.guid = guid
     slotByGuid[guid] = s
     return s
@@ -952,8 +980,20 @@ local function RenderOrder()
         end
         s:SetAlpha(c.alive and 1 or 0.55)
         if not InCombatLockdown() then
-            s.click:SetAttribute("type", "macro")
-            s.click:SetAttribute("macrotext", "/targetexact " .. c.name)
+            -- the server engages the fight's creatures as "boss1".."boss4" (SyncBossUnits in DndCombat.cpp): a unit id
+            -- targets exactly that creature, where a name takes the nearest of the ones that share it
+            s.unit = nil
+            for b = 1, 4 do
+                local bg = UnitGUID("boss" .. b)
+                if bg and c.guid and bg:upper() == c.guid:upper() then s.unit = "boss" .. b end
+            end
+            if s.unit then
+                s.click:SetAttribute("type", "target")
+                s.click:SetAttribute("unit", s.unit)
+            else
+                s.click:SetAttribute("type", "macro")
+                s.click:SetAttribute("macrotext", "/targetexact " .. c.name)
+            end
         else
             secureDirty = true
         end
@@ -1411,8 +1451,8 @@ local function HoveredSpellRange()
     if not GameTooltip:IsShown() then return nil end
     local name = GameTooltip:GetSpell()
     local sp = name and SPELLS[name]
-    if not sp or sp.range == nil then return nil end
-    local r = sp.range
+    if not sp or (sp.range == nil and sp.aoe == nil) then return nil end
+    local r = sp.range or sp.aoe                  -- (a spell all round you: its reach, centred on you)
     if r == 0 then r = MELEE end
     if sp.jump and UnitBuff("player", "Enhanced Leap") then r = r + 8 end
     return r
@@ -1594,7 +1634,7 @@ local function RenderSheet()
     end
     if S.skills and DnDSkillOrder then
         table.insert(lines, " ")
-        table.insert(lines, "|cffffd100Background|r  " .. (S.background or "?") .. (S.created and "" or "  |cff9a8a70(/dnd create)|r"))
+        table.insert(lines, "|cffffd100Background|r  " .. (S.background or "?") .. (S.created and "" or "  |cff9a8a70(/bg3 create)|r"))
         for _, name in ipairs(DnDSkillOrder) do
             if S.skills[name] then
                 local m = math.floor((sh.abil[DnDSkillAbility[name]] - 10) / 2) + sh.prof
@@ -2115,7 +2155,7 @@ do
     end)
     b:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-        GameTooltip:AddLine("Dice Log", 1, 0.82, 0)
+        GameTooltip:AddLine("Log", 1, 0.82, 0)
         GameTooltip:AddLine("Left-click: show / hide", 1, 1, 1)
         GameTooltip:AddLine("Right-click: reset its position and size", 1, 1, 1)
         GameTooltip:AddLine("Drag to move", 0.6, 0.6, 0.6)
@@ -2368,6 +2408,8 @@ end
 local function FinishDice()
     if D.playing then D.t0 = GetTime() - (DICE_TOTAL - 0.25) end    -- jump to the verdict, then fade
 end
+-- (for DnDTrials.lua: the next rung waits until this roll's verdict has been seen)
+function DnD_DiceBusy() return D.playing and GetTime() - D.t0 < DICE_TOTAL end
 
 dice:EnableMouse(true)
 dice:SetScript("OnMouseUp", FinishDice)
@@ -2498,7 +2540,7 @@ end)
 -- RS^target^ability^what^d20^bonus^dc^saved^adv^targetIsPlayer
 -- RD^caster^target^what^sides^bonus^r1,r2,...^total^type^halved^targetIsPlayer     (damage after a saving throw)
 -- Enemy attacks are rolled before the blow lands, so their card plays out while the enemy winds up.
-local FEED_W, FEED_MAX = 300, 20
+local FEED_W, FEED_MAX = 300, 40   -- (the history the wheel goes back through)
 local CARD_H, DMG_ROW = 46, 28  -- a card, and the damage dice row under it
 local FEED_TUMBLE = 0.75        -- seconds of tumbling before the d20 shows its number
 local FEED_VERDICT = 0.95       -- when the total and HIT / MISS appear
@@ -2513,7 +2555,7 @@ local DMG_COLORS = {
 local SMALL_DICE = { [4] = true, [6] = true, [8] = true, [10] = true, [12] = true }
 
 local feed = MakePanel("DnDRolls", FEED_W, 26, nil)
-feed:SetBackdropColor(0.05, 0.04, 0.03, 0.8)
+feed:SetBackdropColor(0.05, 0.04, 0.03, 0.96)   -- (nearly opaque: the player frame behind it showed through)
 feed.freeDrag = false
 feed:Hide()
 local feedTitle = feed:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -2550,9 +2592,11 @@ local function NewCard()
     c.num:SetFont("Fonts\\MORPHEUS.TTF", 15, "OUTLINE")
     c.line1 = c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     c.line1:SetWidth(FEED_W - 70)
+    c.line1:SetHeight(12)                         -- one line: a long attack name ends in "..." instead of wrapping onto line 2
     c.line1:SetJustifyH("LEFT")
     c.line2 = c:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     c.line2:SetWidth(FEED_W - 70)
+    c.line2:SetHeight(12)
     c.line2:SetJustifyH("LEFT")
     -- damage dice row
     c.dmg = {}
@@ -2584,18 +2628,6 @@ local function SmallDie(t, sides, i)
 end
 
 local function LayoutFeed()
-    if feed.docked then
-        -- inside the dice log (its Rolls tab): newest on top, as many as fit
-        local y, room = -4, feed:GetHeight()
-        for _, c in ipairs(cards) do
-            c:ClearAllPoints()
-            c:SetPoint("TOPLEFT", feed, "TOPLEFT", 4, y)
-            c:SetHeight(c.h - 4)
-            Shown(c, -y + c.h <= room + 4)
-            y = y - c.h
-        end
-        return
-    end
     local folded = DnDSaved.rollsFolded
     if folded then
         feedFold:SetNormalTexture("Interface\\Buttons\\UI-PlusButton-Up")
@@ -2604,17 +2636,59 @@ local function LayoutFeed()
         feedFold:SetNormalTexture("Interface\\Buttons\\UI-MinusButton-Up")
         feedFold:SetPushedTexture("Interface\\Buttons\\UI-MinusButton-Down")
     end
-    local y = -24
-    for _, c in ipairs(cards) do
+    -- a panel of its own height (drag the grip): the newest card on top, the wheel to go back through older ones
+    local h = math.max(100, DnDSaved.feedH or 250)
+    feed.scroll = math.max(0, math.min(feed.scroll or 0, #cards - 1))
+    local y, full = -24, false
+    for i, c in ipairs(cards) do
         c:ClearAllPoints()
-        c:SetPoint("TOPLEFT", feed, "TOPLEFT", 6, y)
-        c:SetHeight(c.h - 4)
-        y = y - c.h
-        Shown(c, not folded)
+        local fits = not folded and not full and i > feed.scroll and (-y + c.h) <= h - 4
+        if not folded and i > feed.scroll and not fits then full = true end
+        if fits then
+            c:SetPoint("TOPLEFT", feed, "TOPLEFT", 6, y)
+            c:SetHeight(c.h - 4)
+            y = y - c.h
+        end
+        Shown(c, fits)
     end
-    feed:SetHeight(folded and 26 or (4 - y))
+    feedTitle:SetText(feed.scroll > 0 and string.format("Rolls  |cff9a8a70(+%d newer - wheel up)|r", feed.scroll) or "Rolls")
+    if not feed.sizing then feed:SetHeight(folded and 26 or h) end
     Shown(feedLast, folded)
+    if feed.grip then Shown(feed.grip, not folded) end
 end
+
+-- the wheel goes back through older rolls (and forward again); the grip at the bottom right sets the panel's height
+feed:EnableMouseWheel(true)
+feed:SetScript("OnMouseWheel", function(_, delta)
+    feed.scroll = math.max(0, (feed.scroll or 0) - delta)
+    LayoutFeed()
+end)
+feed:SetResizable(true)
+feed:SetMinResize(FEED_W, 100)
+feed:SetMaxResize(FEED_W, 900)
+feed.grip = CreateFrame("Button", nil, feed)
+feed.grip:SetWidth(16)
+feed.grip:SetHeight(16)
+feed.grip:SetPoint("BOTTOMRIGHT", -3, 3)
+feed.grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+feed.grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+feed.grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
+feed.grip:SetScript("OnMouseDown", function()
+    feed.sizing = true
+    feed:StartSizing("BOTTOM")
+end)
+feed.grip:SetScript("OnMouseUp", function()
+    feed:StopMovingOrSizing()
+    feed.sizing = false
+    DnDSaved.feedH = math.floor(feed:GetHeight())
+    LayoutFeed()
+end)
+feed:SetScript("OnSizeChanged", function()
+    if feed.sizing then
+        DnDSaved.feedH = math.floor(feed:GetHeight())
+        LayoutFeed()
+    end
+end)
 
 feedFold:SetScript("OnClick", function()
     DnDSaved.rollsFolded = not DnDSaved.rollsFolded
@@ -2679,29 +2753,13 @@ local function AddRollCard(r)
         c.stripe:SetVertexColor(1, 0.6, 0.2)
     end
     table.insert(cards, 1, c)
+    if (feed.scroll or 0) > 0 then feed.scroll = feed.scroll + 1 end
     while #cards > FEED_MAX do
         local old = table.remove(cards)
         old:Hide()
         tinsert(cardPool, old)
     end
-    LayoutFeed()                                 -- (shown in the dice log's Rolls tab: DnD_DockRolls)
-end
-
--- the roll cards live in the dice log, under its Rolls tab (the log's text stands aside while they show)
-function DnD_DockRolls(on)
-    feed.docked = on and true or false
-    if not on then feed:Hide() return end
-    feed:SetParent(log)
-    feed:SetFrameLevel(log:GetFrameLevel() + 4)
-    feed:ClearAllPoints()
-    feed:SetPoint("TOPLEFT", logText, "TOPLEFT", -2, 2)
-    feed:SetPoint("BOTTOMRIGHT", logText, "BOTTOMRIGHT", 2, -2)
-    feed:SetBackdropColor(0, 0, 0, 0)
-    feed:SetBackdropBorderColor(0, 0, 0, 0)
-    feedTitle:Hide()
-    feedFold:Hide()
-    feedLast:Hide()
-    feed:Show()
+    feed:Show()                                  -- (the roll cards' own panel, top left)
     LayoutFeed()
 end
 
@@ -2915,6 +2973,7 @@ do
     close:SetPoint("BOTTOM", 0, 26)
     close:SetText("Continue")
     close:SetScript("OnClick", function() up:Hide() end)
+    up:HookScript("OnHide", function() up.levelCard = nil end)   -- (the next card starts as choices only)
     local buttons = {}
     local function Button(i)
         local b = buttons[i]
@@ -3251,6 +3310,7 @@ do
         if spells ~= "" then table.insert(lines, "|cffffd100New spells|r  " .. spells .. "  |cff9a8a70(on your lower bars)|r") end
         for f in string.gmatch(features, "[^|]+") do table.insert(lines, "- " .. f) end
         body:SetText(table.concat(lines, "\n"))
+        up.levelCard = true                  -- (a level's news: it stays up for Continue after its choices)
         Layout()
         up:Show()
         Sfx("cleared", 1)
@@ -3259,7 +3319,9 @@ do
         if (choice or "") ~= pending then page, featSel, split = nil, nil, {} end
         pending = choice or ""
         if pending ~= "" then
-            if not up:IsShown() then
+            -- a card that is only choices (a new character's subrace, then feat) is retitled for each one; a level's card
+            -- keeps its news
+            if not up:IsShown() or not up.levelCard then
                 title:SetText(pending == "feat1" and "A Talent" or (pending == "subrace" and "Your Blood" or "A choice awaits"))
                 body:SetText(pending == "feat1" and "Every adventurer has a knack of their own. Choose a feat to start with - it's yours on top of your race's gifts."
                     or (pending == "subrace" and "Where do your people come from? Your race gives you its gifts; your kin add their own."
@@ -3268,7 +3330,11 @@ do
             Layout()
             up:Show()
         elseif up:IsShown() then
-            Layout()
+            if up.levelCard then
+                Layout()                     -- the level's news, with Continue
+            else
+                up:Hide()                    -- nothing more to choose and nothing to read: no empty card
+            end
         end
     end
 end
@@ -4059,12 +4125,29 @@ end)
 -- a new turn order came in (old = the previous one by guid): war cries, enemy turns, kills
 local function CombatSounds(old)
     local curC, firstFoe
+    if DnD_AskInstrument then                -- (whoever fights beside you: what they play, if not known yet)
+        for _, c in ipairs(S.order) do if c.player and not c.me and c.name then DnD_AskInstrument(c.name) end end
+    end
     for _, c in ipairs(S.order) do
         if c.cur then curC = c end
         if not c.player and c.alive and not firstFoe then firstFoe = c end
         local o = c.guid and old[c.guid]
         if o and o.alive and not c.alive and not c.player then
             After(0.35, function() Sfx("enemy_down", 0.4) end)
+            -- it fell on your turn: your instrument's sting (DnDInstruments.lua)
+            -- it fell on a player's turn (the one who had it before this update, or has it now): their instrument's
+            -- sting, on every client in the fight (DnDInstruments.lua shares who plays what)
+            if DnD_KillSting then
+                local killer
+                for _, m in ipairs(S.order) do
+                    if m.guid and old[m.guid] and old[m.guid].cur then killer = m end
+                end
+                if not killer then for _, m in ipairs(S.order) do if m.cur then killer = m end end end
+                if killer and killer.player then
+                    local who = killer.me and UnitName("player") or killer.name
+                    After(0.6, function() DnD_KillSting(who) end)
+                end
+            end
             After(0.85, function() Sfx("loot", 0.4) end)              -- a rupee for your trouble
         end
         if o and not o.prone and c.prone and c.alive then Sfx("knocked_prone", 0.3) end
@@ -4085,6 +4168,14 @@ end
 
 local function OnMessage(msg)
     local kind = msg:sub(1, 1)
+    if msg:sub(1, 3) == "TT^" or msg == "TTX" then
+        if DnD_Trial then DnD_Trial(msg) end     -- a trial's ladder (DnDTrials.lua)
+        return
+    end
+    if msg:sub(1, 3) == "RZ^" then
+        S.resolvedBy = msg:sub(4)            -- who settled the talk (their instrument plays with the RESOLVED banner)
+        return
+    end
     -- levelling (before "L", the log): LU = the level-up popup, LP = a choice still to make
     if msg:sub(1, 3) == "LU^" then
         local _, lvl, hp, maxhp, slots, spells, features = strsplit("^", msg)
@@ -4263,6 +4354,7 @@ DnD:RegisterEvent("ADDON_LOADED")
 DnD:RegisterEvent("PLAYER_TARGET_CHANGED")
 DnD:RegisterEvent("UPDATE_MOUSEOVER_UNIT")
 DnD:RegisterEvent("PLAYER_REGEN_ENABLED")
+DnD:RegisterEvent("INSTANCE_ENCOUNTER_ENGAGE_UNIT")
 DnD:SetScript("OnEvent", function(self, event, prefix, msg)
     if event == "CHAT_MSG_ADDON" then
         if prefix == PREFIX_IN then
@@ -4292,6 +4384,8 @@ DnD:SetScript("OnEvent", function(self, event, prefix, msg)
     elseif event == "PLAYER_TARGET_CHANGED" or event == "UPDATE_MOUSEOVER_UNIT" then
         TryPortraits()
         if event == "PLAYER_TARGET_CHANGED" and S.inCombat then RenderOrder() end   -- (the target's portrait is marked)
+    elseif event == "INSTANCE_ENCOUNTER_ENGAGE_UNIT" then
+        if order:IsShown() then RenderOrder() end
     elseif event == "PLAYER_REGEN_ENABLED" then
         if secureDirty then RenderOrder() end
     end
@@ -4319,8 +4413,11 @@ DnD:SetScript("OnUpdate", function(self, elapsed)
     end
     if order:IsShown() then
         local a = 0.55 + 0.45 * math.sin(GetTime() * 5)
-        for _, sl in pairs(slotByGuid) do
+        local mg = UnitGUID("mouseover")
+        mg = mg and mg:upper()
+        for g, sl in pairs(slotByGuid) do
             if sl.glow:IsShown() then sl.glow:SetAlpha(a) end
+            if sl.hover then Shown(sl.hover, mg ~= nil and g:upper() == mg) end
         end
     end
     if S.inCombat then
@@ -4344,15 +4441,33 @@ function DnD_ToggleSheet()
     if sheet:IsShown() then sheet:Hide() else sheet:Show() end
 end
 
-SLASH_DND1 = "/dnd"
-SlashCmdList["DND"] = function(arg)
+-- (not "DND": that key is WoW's own Do Not Disturb - the chat box sets you Busy for anything registered under it, and
+-- /dnd itself belongs to it)
+SLASH_BGTHREE1 = "/bg3"
+SLASH_BGTHREE2 = "/d20"
+SlashCmdList["BGTHREE"] = function(arg)
     arg = (arg or ""):lower()
     if arg == "log" then
         if log:IsShown() then log:Hide() else log:Show() end
     elseif arg == "end" or arg == "endturn" then
         Send("endturn")
+    elseif arg == "instrument" then
+        if DnD_InstrumentPicker then DnD_InstrumentPicker() end
     elseif arg == "map" then
         if map:IsShown() then map:Hide() else map:Show() end
+    elseif arg == "portraits" then
+        -- what each turn-bar portrait's click-to-target button holds (and, from now on, what each click did)
+        DnD_PortraitDebug = not DnD_PortraitDebug
+        AddLog("Portrait click reports " .. (DnD_PortraitDebug and "|cff60ff60on|r" or "|cffff6060off|r") ..
+            string.format(" - combat lockdown: %s", tostring(InCombatLockdown())))
+        for g, sl in pairs(slotByGuid) do
+            local c = sl.click
+            local focus = GetMouseFocus()
+            DEFAULT_CHAT_FRAME:AddMessage(string.format("|cffffd100[portrait]|r %s: shown %s visible %s mouse %s type %s unit %s macro %q w %d h %d",
+                sl.data and sl.data.name or g, tostring(c:IsShown()), tostring(c:IsVisible()), tostring(c:IsMouseEnabled()),
+                tostring(c:GetAttribute("type")), tostring(c:GetAttribute("unit")), tostring(c:GetAttribute("macrotext")),
+                math.floor(c:GetWidth()), math.floor(c:GetHeight())))
+        end
     elseif arg == "create" then
         DnD_OpenCreate()
     elseif arg == "sound" or arg == "sounds" then
@@ -4374,7 +4489,7 @@ SlashCmdList["DND"] = function(arg)
         RestorePos(talk, { "BOTTOM", UIParent, "BOTTOM", 0, 210 })
         RestorePos(feed, { "TOPLEFT", UIParent, "TOPLEFT", 20, -150 })
     elseif arg == "help" then
-        AddLog("/dnd  sheet  |  /dnd log  |  /dnd map  |  /dnd rolls (fold the roll feed)  |  /dnd sound (sound menu)  |  /dnd mute  |  /dnd create  |  /dnd reset (window positions)  |  /endturn")
+        AddLog("/bg3  sheet  |  /bg3 log  |  /bg3 map  |  /bg3 rolls (fold the roll feed)  |  /bg3 sound (sound menu)  |  /bg3 mute  |  /bg3 create  |  /bg3 portraits  |  /bg3 reset (window positions)  |  /endturn")
         AddLog("Drag the log and tactical map anywhere; Alt-drag the action HUD.")
     else
         DnD_ToggleSheet()
@@ -4391,7 +4506,11 @@ do
         ["Quickened Spell"] = "spell_charge", ["Twinned Spell"] = "spell_charge", ["Heightened Spell"] = "spell_charge",
         ["Empowered Spell"] = "spell_charge", ["Font of Magic: Create Slot"] = "spell_charge",
         ["Font of Magic: Gather Points"] = "spell_charge", ["Cloak of Shadows"] = "spell_poof", ["Shadow Step"] = "spell_poof",
-        ["Step of the Wind"] = "spell_wind", ["Cunning Action: Dash"] = "spell_wind", ["Tides of Chaos"] = "spell_dark",
+        ["Step of the Wind"] = "spell_wind", ["Cunning Action: Dash"] = "act_dash", ["Tides of Chaos"] = "spell_dark",
+        ["Dash"] = "act_dash", ["Disengage"] = "act_disengage", ["Cunning Action: Disengage"] = "act_disengage",
+        ["Jump"] = "act_jump", ["Shove"] = "act_shove", ["Help"] = "act_help", ["Hide"] = "act_hide",
+        ["Cunning Action: Hide"] = "act_hide", ["Throw"] = "act_throw", ["Short Rest"] = "act_rest",
+        ["End Turn"] = "act_end_turn",
         ["Dark One's Own Luck"] = "spell_dark", ["Bend Luck"] = "spell_luck",
     }
     local f = CreateFrame("Frame")
@@ -4402,5 +4521,5 @@ do
 end
 
 -- for DnDGames.lua (its own file: this chunk is at Lua's 200-local limit)
-DnD_API = { Sfx = function(cue) return Sfx(cue, 0.04) end,
+DnD_API = { Sfx = function(cue) return Sfx(cue, 0.04) end, SfxAny = function(cue, gap, force) return Sfx(cue, gap, force) end,
     Muted = function() return DnDSaved and (DnDSaved.mute or (DnDSaved.sfxOff and DnDSaved.sfxOff.games)) end }

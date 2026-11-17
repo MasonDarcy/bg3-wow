@@ -11,6 +11,7 @@
 Treats in tools/treats_undercity.py feed in as "found:<flag>" clues: bethor_journal (206), plague_orders (208),
 ravenholdt_coin (209), dreadlord_letter (212), census_page (214), human_locket (217), plague_formula (218),
 quel_thalas_ribbon (221). Clearing 212 or 218, either way, takes a piece of the queen's lair away (undercity.LAIR).
+ 219 The Cages            an apothecary testing a plague inoculation on the living (talk)
 """
 from dialogue_defs import (BOW, END, EXCLAIM, FIGHT, LAUGH, NO, ONCE, PEACE, POINT, ROAR, RUDE, SHY, TALK, YES, need)
 
@@ -452,3 +453,69 @@ DIALOGUE.update({
         ("(Leave them to talk.)", "", 0, _P27, _P27, ""),
     ], {"speaker": 0, "story": "plague_stopped,zygand_at_vats"}),
 })
+
+
+# ======================================================================================================================
+# The dilemmas.
+from dialogue_defs import (AMBUSH, BOW, END, EXCLAIM, FIGHT, KNEEL, NO, ONCE, PEACE, POINT, QUESTION, ROAR,  # noqa: E402
+                           RUDE, SHY, SOUR, TALK, YES, need, story_on)
+
+assert 21901 not in DIALOGUE
+SETTINGS.update({219: {"patience": 3, "snap": 21990, "meter": "His Patience"}})
+START.update({219: (21901, "The cages stand open. The bench is cleared, and the ledgers are gone.")})
+
+
+def cages_hub():
+    return [
+        ("What are you testing?", "", 0, 21902, 21902, "", ONCE),
+        ("(Look at the subjects' sores.)", "Medicine", 13, 21903, 21904, "", ONCE),
+        ("(Read the ledgers on his bench.)", "Investigation", 12, 21905, 21904, "", ONCE),
+        ("Ask for volunteers. Pay them. Tell them the truth.", "Persuasion", 13, 21906, 21904, "",
+         need("ledger", once=True)),
+        ("Open the cages. Now.", "Intimidation", 14, 21907, 21904, "", ONCE),
+        ("Then finish it. If it saves a kingdom, finish it.", "", 0, 21908, 21908, "", need("ledger", once=True)),
+        ("This isn't a cure. You're making a better plague.", "", 0, 21909, 21909, "", need("weapon", once=True)),
+        ("Attack.", "", 0, FIGHT, FIGHT, ""),
+        ("(Leave him to his work.)", "", 0, END, END, ""),
+    ]
+
+
+DIALOGUE.update({
+    21901: ("Twelve cages along a dripping wall, and in them the living: Scarlet zealots, a farmer, a Gilnean woman and "
+            "her son. At a bench of glassware an apothecary in a stained apron turns, a dripping syringe in his bone "
+            "fingers, and behind him something vast and stitched shifts its weight. \"A visitor. Good. You can be a "
+            "witness to history. This batch may protect every living soul in Lordaeron from the plague. Or it kills "
+            "these twelve. Twelve, against millions.\"", cages_hub(), {"emote": TALK}),
+    21902: ('"An inoculation. The living die of the plague, and the Queen has living allies she would rather keep. So: '
+            'a weakened strain, a resistance, a test." He taps the syringe. "Living tissue is the only honest test. '
+            'Animals lie. Volunteers lie about their health. These cannot lie."', cages_hub(), {"sets": "inoculation"}),
+    21903: ("The sores are in the wrong places. A weakened strain would raise a mild rash on the arm where it went in; "
+            "these are spreading from the lungs. The farmer is coughing blood. Whatever this is, it isn't making them "
+            "resistant to anything.", cages_hub(), {"speaker": 0, "sets": "weapon"}),
+    21904: ('"Mm." The apothecary returns to his glassware. Behind him the monstrosity shifts and drips.', cages_hub(),
+            {"patience": -1}),
+    21905: ("The ledgers are meticulous. Batch one: all subjects dead. Batch four: two survived the fever and never caught "
+            "the plague after, in a cellar full of it. Batch seven, the one in his syringe, is a refinement of four. "
+            "It might really work. It might really save thousands. And forty-one people are already dead in these "
+            "pages getting this far.", cages_hub(), {"speaker": 0, "sets": "ledger"}),
+    21906: ('He laughs - a dry, rattling sound. Then he looks at the ledger in your hand, and at batch four, and stops '
+            'laughing. "...Volunteers. Paid. Told." He writes something down. "Slower. Much slower. But the Queen did '
+            'say living allies." He unlocks the woman and her son, and the farmer. "These three may go. The zealots '
+            'volunteered for nothing; they stay."', [("(That will have to do.)", "", 0, PEACE, PEACE, "")],
+            {"emote": TALK}),
+    21907: ("Something in your voice makes the monstrosity stop shifting. The apothecary looks at it, then at you, and "
+            "very slowly sets down the syringe and takes the keys from his apron. \"Batch seven will be delayed a year,\" "
+            "he says, unlocking the cages. \"Remember that, when the plague comes north.\"",
+            [("(Open them all.)", "", 0, PEACE, PEACE, "")], {"emote": NO}),
+    21908: ("He inclines his head, almost respectfully. \"A witness with a head on their shoulders.\" He turns to the "
+            "first cage. You make yourself watch. You make yourself stay until it's done, because if it works, you'll "
+            "want to have been sure.", [("(Leave.)", "", 0, PEACE, PEACE, "")], {"emote": BOW}),
+    21909: ('The apothecary sets down the syringe. "...Clever. The Queen\'s allies are not the only ones who will want '
+            'this, when it is finished." He doesn\'t raise his voice. He doesn\'t need to. The monstrosity comes forward.',
+            [("(Then it ends here.)", "", 0, FIGHT, FIGHT, "")], {"emote": RUDE}),
+    21990: ('"Enough interruptions." The apothecary nods to the stitched thing behind him. "Subject thirteen."',
+            [("(Fight.)", "", 0, FIGHT, FIGHT, "")], {"emote": POINT}),
+})
+story_on(DIALOGUE, 21906, "lean+1")                             # volunteers, paid and told
+story_on(DIALOGUE, 21907, "lean+1")                             # every cage opened
+story_on(DIALOGUE, 21908, "lean-2")                             # twelve against millions

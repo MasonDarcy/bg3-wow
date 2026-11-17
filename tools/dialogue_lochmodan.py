@@ -2,8 +2,12 @@
 
  31 Candlelight           tunnel rat kobolds round a candle stub (talk)
  32 The Mo'grosh Toll     two ogres collecting "Chok'sul's toll" on the road (talk)
+ 33 Chok'sul's Court      the ogre chieftain tries a captured miner for "stealing the road" (talk)
  34 Powder by the Dam     Dark Iron saboteurs packing charges near the dam (talk)
-Treats in tools/treats_lochmodan.py feed in as "found:<flag>" clues: candle, ogre_toll, dam_orders.
+ 41 Webs in the Woods     a body in the webs that the spiders didn't kill (talk)
+ 42 The Storm Circle      a trogg seer speaking with a voice from under the world (talk)
+Treats in tools/treats_lochmodan.py feed in as "found:<flag>" clues: candle, ogre_toll, dam_orders, toll_tally,
+coalskin_pamphlet, earthen_idol.
 """
 from dialogue_defs import (AMBUSH, BOW, END, EXCLAIM, FIGHT, LAUGH, NO, ONCE, PEACE, POINT, QUESTION, ROAR, RUDE,
                            SHY, need)
@@ -166,3 +170,302 @@ DIALOGUE.update({
 from dialogue_defs import story_on as _story12  # noqa: E402
 for _n in (3404, 3406, 3407, 3408):
     _story12(DIALOGUE, _n, "dam_saved,rep:ironforge+1")
+
+
+# ======================================================================================================================
+# The darker scenes (a court, a body in the webs, a voice under the stones). Finds: toll_tally (33), coalskin_pamphlet
+# (41), earthen_idol (42) in tools/treats_lochmodan.py.
+from dialogue_defs import (AMBUSH, BOW, END, EXCLAIM, FIGHT, KNEEL, LAUGH, NO, ONCE, PEACE, POINT, QUESTION,  # noqa: E402
+                           ROAR, RUDE, SHOUT, SHY, TALK, YES, need, story_on)
+
+SETTINGS.update({
+    33: {"patience": 3, "snap": 3390, "meter": "Court's Patience"},
+    41: {"patience": 3, "snap": 4190, "meter": "Time"},
+    42: {"patience": 3, "snap": 4290, "meter": "Nerve"},
+})
+START.update({
+    33: (3301, "The ring of stones is empty. A cold cooking pot lies on its side in the grass."),
+    41: (4101, "The web hangs empty between the pines, torn where the body was."),
+    42: (4201, "The standing stones are only stones now, and the air between them is still."),
+})
+
+
+# ---------------------------------------------------------------------------------------------------- 33 Chok'sul's court
+def court_hub():
+    return [
+        ("What is he charged with?", "", 0, 3302, 3302, "", ONCE),
+        ("Every accused gets someone to speak for him. I'll speak for this one.", "Persuasion", 13, 3303, 3304, "", ONCE),
+        ("(Watch the shaman while the chieftain talks.)", "Insight", 12, 3305, 3304, "", ONCE),
+        ("Ogre custom has an old way to settle a charge like this.", "History", 12, 3306, 3304, "", ONCE),
+        ("(Hold up the tally stick from the midden: the toll, notched as paid - in the shaman's mark.)", "", 0, 3310, 3310,
+         "", need("found:toll_tally", once=True)),
+        ("Attack.", "", 0, FIGHT, FIGHT, ""),
+        ("This isn't my business. (Walk away.)", "", 0, END, END, ""),
+    ]
+
+
+def defence():
+    return [
+        ("He paid. Ask your shaman where the toll went.", "Intimidation", 14, 3311, 3312, "",
+         need("shaman_took", adv="found:toll_tally", once=True)),
+        ("Then put me in the pot instead. Let him go.", "", 0, 3313, 3313, "", ONCE),
+        ("(Pay the old gift-price for his life.)", "", 0, 3307, 3307, "coin:1500", need("gift_price", once=True)),
+        ("Attack.", "", 0, FIGHT, FIGHT, ""),
+    ]
+
+
+DIALOGUE.update({
+    3301: ("A ring of rough stones, a fire, and a cooking pot big enough to bathe in. Chok'sul sits on a boulder like a "
+           "throne. Beside him his shaman holds a rope, and on the end of the rope, trussed and gagged, is a dwarf miner "
+           "with Thelsamar's badge on his coat. \"Small thing come to Chok'sul court!\" the chieftain booms. \"Good. "
+           "Small thing watch justice. Then small thing watch supper.\"", court_hub(), {"emote": LAUGH}),
+    3302: ('"Thief!" Chok\'sul points a finger like a sausage at the dwarf. "Walk Mo\'grosh road. No pay toll. Road '
+           'is Chok\'sul road - walk road, steal road. Small things all thieves. Everybody know." The shaman nods '
+           'gravely. "Small things born thieves," he agrees. "Is in their blood. Pot is mercy."', court_hub(),
+           {"emote": POINT, "sets": "the_charge"}),
+    3303: ("Chok'sul blinks. Nobody has ever asked to speak at his court before, and he likes the sound of it - a proper "
+           "court, like the big chieftains have. \"Small thing speak,\" he decides, settling back. \"Chok'sul is WISE. "
+           "Chok'sul listen.\" The shaman's grip tightens on the rope.", defence(), {"emote": YES, "sets": "advocate"}),
+    3304: ('"Small thing talk too much," the shaman hisses, and Chok\'sul grunts, unimpressed. The pot bubbles.',
+           court_hub(), {"emote": RUDE, "patience": -1}),
+    3305: ("While Chok'sul rants, you watch his shaman. He keeps touching a pouch on his belt - a fat one that clinks - "
+           "and every time the dwarf tries to speak round his gag, the shaman yanks the rope. He doesn't want the "
+           "prisoner heard. Whatever the miner paid, it didn't reach the chieftain.", court_hub() + defence()[:1],
+           {"speaker": 0, "sets": "shaman_took"}),
+    3306: ("You remember the old stories from the border forts: an ogre chieftain's judgement can always be bought off "
+           "with a gift-price - shiny paid into the chief's own hand, before witnesses, so no one can say he was "
+           "cheated. It makes the chief look generous and rich at once. Ogres love it.", court_hub() + defence()[2:3],
+           {"speaker": 0, "sets": "gift_price"}),
+    3307: ("You count the coin into Chok'sul's palm, slowly, so everyone can see. The chieftain swells with pride. "
+           "\"Chok'sul GENEROUS,\" he announces to nobody in particular, and waves at the shaman, who cuts the rope with "
+           "very bad grace. The miner stumbles off down the road without looking back.",
+           [("Justice is served.", "", 0, PEACE, PEACE, "")], {"emote": BOW, "leaves": "0"}),
+    3310: ("Chok'sul squints at the tally stick: the toll notched off as paid, and beside the notches, the shaman's own "
+           "rune. He looks at the stick. He looks at the shaman's fat pouch. The shaman starts to back away. \"Chok'sul "
+           "court,\" the chieftain rumbles, very slowly, \"have NEW thief.\" The miner is forgotten; he takes his "
+           "chance and runs. The last you see of the ogres, Chok'sul is chasing his shaman into the hills.",
+           [("Court is adjourned.", "", 0, PEACE, PEACE, "")], {"speaker": 0, "leaves": "0"}),
+    3311: ("\"Where is it?\" you ask the shaman, loudly, and step close. \"The toll he paid. Show your chieftain.\" The "
+           "shaman's hand goes to his pouch before he can stop it. Chok'sul sees. There is a long, dangerous silence - "
+           "then the chieftain roars and lunges for his shaman, and the miner, forgotten, wriggles free and bolts. The "
+           "two ogres are still crashing about in the bracken when you leave.", [("Fair trial.", "", 0, PEACE, PEACE, "")],
+           {"speaker": 0, "leaves": "0"}),
+    3312: ('"Small thing call shaman THIEF?" Chok\'sul heaves himself up off his throne. "In Chok\'sul COURT?"',
+           [("I did.", "", 0, FIGHT, FIGHT, "")], {"emote": ROAR}),
+    3313: ("The court goes silent. Chok'sul stares at you for a long time. \"Small thing... want pot?\" he asks at last, "
+           "baffled. \"For other small thing?\" He waves, and the shaman cuts the miner loose - the dwarf throws you one "
+           "look you won't forget and runs. Then the ogres turn to you, licking their lips. The shaman reaches for the "
+           "rope. They're close, and they're not expecting a fight from something that offered itself for supper.",
+           [("(Strike first.)", "", 0, AMBUSH, AMBUSH, "")], {"emote": QUESTION}),
+    3390: ('"ENOUGH!" Chok\'sul smashes his fist into the throne. "Court say: small thing ALSO thief! Two in pot!"',
+           [("Not today.", "", 0, FIGHT, FIGHT, "")], {"emote": ROAR}),
+
+    # ---------------------------------------------------------------------------------------------- 41 Webs in the Woods
+    4101: ("Between two pines hangs a web as wide as a cart, torn through the middle, and under it lies a body, still "
+           "wrapped to the shoulders in grey silk. Three lurkers pick their way over the web above it, clicking softly. The dead man's boots are good dwarven "
+           "work, iron-shod - Dark Iron work - and his face, turned towards you, is the colour of old coal.",
+           [
+               ("(Study the body from where you stand.)", "Perception", 11, 4102, 4103, "", ONCE),
+               ("(Read the body properly: how long dead, and what killed him.)", "Medicine", 12, 4104, 4103, "", ONCE),
+               ("(Watch the spiders. Are they hunting, or feeding?)", "Nature", 12, 4105, 4103, "", ONCE),
+               ("(Slip in while they feed and drag him clear.)", "Stealth", 13, 4106, 4107, "", ONCE),
+               ("(Send a lick of flame up the web.)", "", 0, 4110, 4110, "spell:Fire Bolt"),
+               ("Attack.", "", 0, FIGHT, FIGHT, ""),
+               ("Leave him.", "", 0, END, END, ""),
+           ], {"speaker": 0}),
+    4102: ("Under the silk at his chest the web is stained dark, and something juts out of it: the snapped-off shaft of "
+           "a crossbow bolt, fletched in red. The spiders didn't kill him. Somebody shot him, and the lurkers found what "
+           "was left.", "web_hub", {"speaker": 0, "sets": "bolt_wound"}),
+    4103: ("A lurker turns towards the sound you made and comes a few steps down the web, forelegs raised, tasting the "
+           "air.", "web_hub", {"speaker": 0, "patience": -1}),
+    4104: ("Dead three days at least - before the webbing, not under it: the silk is wound over a wound that had "
+           "stopped bleeding. Shot once, from behind, with a crossbow; the bolt broke on a rib. His hands are a smith's, "
+           "burned and scarred - and on the back of one is a fresh Ironforge citizen's brand. He'd left the Dark Irons. "
+           "He'd been made welcome. And somebody here hadn't welcomed him at all.", "web_hub",
+           {"speaker": 0, "sets": "bolt_wound,exile"}),
+    4105: ("They aren't hunting. They're bloated and slow, feeding at leisure. A lurker this full won't chase anything "
+           "that doesn't come at it - which means whatever killed this man wasn't a spider, and that you could take him, "
+           "if you're careful.", "web_hub", {"speaker": 0, "sets": "fed"}),
+    4106: ("Moving when they move, still when they stop, you get under the web, cut the silk away and drag him clear. The "
+           "lurkers hiss and draw back into the pines; they've eaten well enough. You carry him out of the trees. He'll "
+           "be buried as what he chose to be - one of Ironforge's.",
+           [("Somebody will answer for this.", "", 0, PEACE, PEACE, "")], {"speaker": 0, "leaves": "0"}),
+    4107: ("A strand of silk catches on your sleeve and the whole web shivers. Three sets of eyes turn your way.",
+           [("Here they come.", "", 0, FIGHT, FIGHT, "")], {"speaker": 0}),
+    4108: ("The red fletching on the bolt in his chest is the same red as the bolts in the crate you found, under the "
+           "pamphlets: THELSAMAR FOR BRONZEBEARDS. COAL-SKINS GO HOME. Somebody in Thelsamar meant every word. You know "
+           "whose crossbow this was, now - and the lurkers, sated and slow, are no reason to leave him here.",
+           [
+               ("(Cut him free and carry him out.)", "Athletics", 13, 4109, 4107, "", {"adv": "fed"}),
+               ("Attack.", "", 0, FIGHT, FIGHT, ""),
+           ], {"speaker": 0, "sets": "killer_known"}),
+    4109: ("You haul him out from under the web and away through the pines while the lurkers sulk in the branches. You'll take him to "
+           "Thelsamar, and the pamphlets with him, and the crossbow's owner can explain to the Mountaineers why a "
+           "citizen of Ironforge died with one of his bolts in his back.",
+           [("Let them explain.", "", 0, PEACE, PEACE, "")], {"speaker": 0, "leaves": "0"}),
+    4110: ("Flame races up the silk. The lurkers shriek and scatter into the pines, and the silk round the body burns "
+           "away. Under the burned silk: a crossbow bolt, fletched in red, in his back. You take him with you.",
+           [("Rest, smith.", "", 0, PEACE, PEACE, "")], {"speaker": 0, "leaves": "0"}),
+    4190: ("The lurkers have finished with the body. Now they're looking at you.",
+           [("Then come on.", "", 0, FIGHT, FIGHT, "")], {"speaker": 0}),
+
+    # ---------------------------------------------------------------------------------------------- 42 The Storm Circle
+    4201: ("Seven standing stones, and the air between them hums like a struck bell. Two trogg shamans sway at the edge "
+           "of the ring, eyes rolled back to the whites. In the middle squats the seer - and as you come close its jaw "
+           "falls open, wider than a jaw should, and a voice comes out that is not a trogg's. It is calm. It is many. "
+           "\"Little flesh. Little forgetting thing. Come closer. We remember what you were.\"", "storm_hub",
+           {"speaker": 3}),
+    4202: ('"We are the ones who dream beneath. We made the stone-folk soft, and they forgot. We made these from what was '
+           'left, and they forgot again." The seer\'s head tilts, too far. "You forget too, little flesh. Every night, a '
+           'little. We are very patient."', "storm_hub", {"speaker": 3, "sets": "dreamer", "patience": -1}),
+    4203: ("You make yourself look away from the seer, at the shamans. They're shaking. One has bitten through its lip. "
+           "Their hands are clenched so hard the claws have gone into the palms. They aren't worshipping. They're "
+           "holding on. Whatever is speaking is making them do this.", "storm_hub", {"speaker": 0, "sets": "afraid"}),
+    4204: ("The voice is not in the seer's mouth any more. It's behind your eyes, patient and warm, telling you about "
+           "the dark under the mountains and how restful it is. You shake your head. It doesn't quite go.", "storm_hub",
+           {"speaker": 0, "patience": -1}),
+    4205: ("You name it aloud - the old powers under the world, the ones the makers chained in the deep places. The hum "
+           "falters. The seer's mouth works, soundless, as if the name were a stone in its throat. \"...Clever,\" it "
+           "says at last, thinner now. \"Clever flesh. Names do not keep the door shut.\"", "storm_hub",
+           {"speaker": 3, "sets": "named"}),
+    4206: ("One stone hums lower than the rest, a note under the note, and the sound runs from it into the others like "
+           "water through a channel. You put your hand on it - it's warm - and break the line of the ring. Every stone "
+           "goes silent at once. The seer folds up like a dropped coat. The shamans scream, scoop it up and run, and "
+           "do not stop running.", [("(Breathe.)", "", 0, PEACE, PEACE, "")], {"speaker": 0, "leaves": "0"}),
+    4207: ("\"It isn't yours,\" you tell the shamans, slowly, as if to frightened children. \"The voice. You don't have "
+           "to hold it.\" One of them whimpers. Then both let go of the ring at once - and the seer chokes, and the voice "
+           "is gone, and the shamans drag their seer out of the circle and away into the hills.",
+           [("Go home.", "", 0, PEACE, PEACE, "")], {"speaker": 0, "leaves": "0"}),
+    4208: ("You hold up the little stone figure: a dwarf with skin of granite, the old earthen, the stone-folk the "
+           "voice spoke of. The shamans stare. One reaches out, very slowly, and touches its own grey hide, and then the "
+           "figurine, and makes a sound you will remember for a long time. The voice screams - an ugly, thin, furious "
+           "sound - and is gone. The troggs carry their seer away without a backward look.",
+           [("(Let them go.)", "", 0, PEACE, PEACE, "")], {"speaker": 0, "leaves": "0"}),
+    4209: ("\"Yes,\" you say. \"I hear you. I'm listening.\" The voice purrs, pleased, and for a moment the dark under "
+           "the mountains opens in front of you like a door - and in it, very clearly, you see which stone the ring "
+           "turns on: the lowest, the warmest, the one the others hum to. Then the door closes, and you're standing in "
+           "the circle with your heart going like a hammer. You did not like how easy that was.", "storm_hub",
+           {"speaker": 0, "sets": "vision", "patience": -1}),
+    4290: ('The voice stops being calm. "ENOUGH." Every stone shrieks, and the troggs come at you with the whites of '
+           'their eyes showing and the voice still pouring out of the seer\'s mouth.',
+           [("(Fight it.)", "", 0, FIGHT, FIGHT, "")], {"speaker": 3}),
+})
+
+
+def _storm_hub():
+    return [
+        ("Who's speaking?", "", 0, 4202, 4202, "", ONCE),
+        ("(Don't listen to the voice. Watch the troggs.)", "Insight", 12, 4203, 4204, "", ONCE),
+        ("(Name what's speaking.)", "Religion", 13, 4205, 4204, "", ONCE),
+        ("(Find the stone the whole ring hangs on, and break the circle.)", "Arcana", 14, 4206, 4204, "",
+         {"adv": "vision", "once": True}),
+        ("(To the shamans:) You don't have to hold it. Let go.", "Persuasion", 13, 4207, 4204, "",
+         need("afraid", adv="named", once=True)),
+        ("(Hold up the stone figurine: what the troggs were, before.)", "", 0, 4208, 4208, "",
+         need("found:earthen_idol", once=True)),
+        ("(Play along with it:) I hear you. Show me.", "Deception", 14, 4209, 4204, "", need("dreamer", once=True)),
+        ("Attack.", "", 0, FIGHT, FIGHT, ""),
+        ("(Back away from the circle.)", "", 0, END, END, ""),
+    ]
+
+
+def _web_hub():
+    return [
+        ("(Read the body properly: how long dead, and what killed him.)", "Medicine", 12, 4104, 4103, "", ONCE),
+        ("(Watch the spiders. Are they hunting, or feeding?)", "Nature", 12, 4105, 4103, "", ONCE),
+        ("(Match the red fletching to the crossbow bolts you found under those pamphlets.)", "", 0, 4108, 4108, "",
+         need("bolt_wound,found:coalskin_pamphlet", once=True)),
+        ("(Slip in while they feed and drag him clear.)", "Stealth", 13, 4106, 4107, "", {"adv": "fed", "once": True}),
+        ("(Send a lick of flame up the web.)", "", 0, 4110, 4110, "spell:Fire Bolt"),
+        ("Attack.", "", 0, FIGHT, FIGHT, ""),
+        ("Leave him.", "", 0, END, END, ""),
+    ]
+
+
+# (the hubs above are named: fill them in)
+for _nid, _node in list(DIALOGUE.items()):
+    if _node[1] == "storm_hub":
+        DIALOGUE[_nid] = (_node[0], _storm_hub()) + tuple(_node[2:])
+    elif _node[1] == "web_hub":
+        DIALOGUE[_nid] = (_node[0], _web_hub()) + tuple(_node[2:])
+
+# the story: what these scenes do to the shared world
+for _n in (3307, 3310, 3311):
+    story_on(DIALOGUE, _n, "rep:ironforge+1,lean+1")          # the miner walks home
+story_on(DIALOGUE, 3313, "rep:ironforge+1,lean+1")             # offered yourself for him
+for _n in (4106, 4109, 4110):
+    story_on(DIALOGUE, _n, "lean+1")                           # the exile is carried home
+story_on(DIALOGUE, 4109, "rep:darkiron+1")                     # ...and someone will answer for him
+
+
+# ======================================================================================================================
+# Crime and justice.
+from dialogue_defs import (AMBUSH, BOW, END, EXCLAIM, FIGHT, KNEEL, LAUGH, NO, ONCE, PEACE, POINT, QUESTION,  # noqa: E402
+                           ROAR, RUDE, SHY, SOUR, TALK, YES, need, story_on)
+
+assert 4001 not in DIALOGUE
+SETTINGS.update({40: {"patience": 3, "snap": 4090, "meter": "The Birds", "sour": 4091}})
+START.update({40: (4001, "Only flattened grass where the body lay, and the buzzards are gone.")})
+
+
+def scene_hub():
+    return [
+        ("(Look at the wound.)", "Medicine", 12, 4002, 4003, "", ONCE),
+        ("(Search the satchel and his pockets.)", "Investigation", 12, 4004, 4003, "", ONCE),
+        ("(Read the ground around him.)", "Survival", 12, 4005, 4003, "", ONCE),
+        ("(Something here doesn't fit. Stand back and look at the whole scene.)", "Perception", 13, 4006, 4003, "", ONCE),
+        ("(Think it through: who would do this, and why.)", "", 0, 4010, 4010, "", need("page,coins", once=True)),
+        ("(Wave the buzzards off.)", "", 0, FIGHT, FIGHT, ""),
+        ("(Leave him for the birds.)", "", 0, END, END, ""),
+    ]
+
+
+DIALOGUE.update({
+    4001: ("Three buzzards circle low over the meadow, and one has already landed - on a body lying face-down in the "
+           "grass. A dwarf in a good coat, a satchel beside him, a collector's brass badge on his collar. The buzzard "
+           "on the ground hops back from you, wings half open, and waits. The others keep circling.", scene_hub(),
+           {"speaker": 0}),
+    4002: ("One blow, to the back of the head, from something heavy and narrow-faced: a mason's hammer, or a miner's. "
+           "Struck from his left. Whoever did it swung left-handed - and he never saw it coming. There's no other mark "
+           "on him. He didn't fight.", scene_hub(), {"speaker": 0, "sets": "lefty"}),
+    4003: ("A buzzard drops onto the body with a thump and tears at the coat before you can stop it.", scene_hub(),
+           {"speaker": 0, "patience": -1}),
+    4004: ("His purse is still on his belt, fat with the day's collections. Not a robbery, then. In the satchel, a "
+           "debt-ledger - and one page has been torn out, roughly, from the back. The stub of it still shows the top "
+           "line: 'Partnership accounts - Hamm Stonebrow & self.' Inside the cover, three names with debts against "
+           "them: the widow Brassmoor, a few coppers; a miner called Gorrin Pike, a great deal; and his own partner.",
+           scene_hub(), {"speaker": 0, "sets": "page,coins,suspects"}),
+    4005: ("Two sets of boots came down the path together, side by side, unhurried - he walked here with someone he knew. "
+           "Only one set goes back: hobnailed, heavy, with a drag to the left foot. Gorrin Pike walks with a limp; "
+           "everyone in Thelsamar knows it. But a limp drags the bad foot, and these prints drag the left - and the "
+           "stride is long and easy. Someone was faking.", scene_hub(), {"speaker": 0, "sets": "fake_limp"}),
+    4006: ("The purse left behind. The single page torn out. The fake limp, if you've seen it - all of it says the same "
+           "thing: whoever did this wanted it to look like a desperate debtor, and didn't want anyone reading the "
+           "partnership accounts.", scene_hub(), {"speaker": 0, "sets": "staged"}),
+    4010: ("You go over it. A friend, walked here side by side. A hammer, left-handed. The purse untouched. The one page "
+           "anyone would want gone: the partnership accounts. Who did this?", [
+               ("The miner, Gorrin Pike. He owed the most, and those are his boots.", "", 0, 4011, 4011, ""),
+               ("The widow Brassmoor. Nobody suspects a widow.", "", 0, 4012, 4012, ""),
+               ("His partner, Hamm Stonebrow. The torn page was their accounts - and somebody faked a limp.", "", 0,
+                4013, 4013, "", need("fake_limp")),
+               ("His partner. The torn page was their accounts.", "Insight", 13, 4013, 4014, "", need("!fake_limp")),
+           ], {"speaker": 0}),
+    4011: ("You'll take it to the Mountaineers in Thelsamar: Gorrin Pike, the debts, the boots. They'll hang him. "
+           "Somewhere at the back of your mind something keeps not fitting, and you tell it to be quiet.",
+           [("(Case closed.)", "", 0, SOUR, SOUR, "")], {"speaker": 0, "leaves": "0"}),
+    4012: ("You say it, and it sounds foolish even to you. A widow, a few coppers, a mason's hammer? You'll tell the "
+           "Mountaineers what you saw and let them make of it what they will.", [("(Enough.)", "", 0, SOUR, SOUR, "")],
+           {"speaker": 0, "leaves": "0"}),
+    4013: ("Hamm Stonebrow: the man who walked here beside him, the man who stood to have the whole business, the only "
+           "man who'd want those accounts gone - and who'd know Gorrin Pike's boots and his limp well enough to fake "
+           "them. You'll take the ledger and the stub to the Mountaineers. Somewhere in Thelsamar, a left-handed dwarf "
+           "is about to have a very bad day.", [("(Case closed.)", "", 0, PEACE, PEACE, "")], {"speaker": 0, "leaves": "0"}),
+    4014: ("It feels right. But a feeling isn't proof, and you don't have the proof. You'll tell the Mountaineers your "
+           "suspicion; whether they listen is up to them.", [("(It'll have to do.)", "", 0, SOUR, SOUR, "")],
+           {"speaker": 0, "leaves": "0"}),
+    4090: ("The buzzards stop waiting. They come down on the body all at once, and on you.",
+           [("(Drive them off.)", "", 0, FIGHT, FIGHT, "")], {"speaker": 0}),
+    4091: ("The buzzards have done their work while you worked; there's not much left of the scene to read. You take the "
+           "satchel and go.", [("(Go.)", "", 0, SOUR, SOUR, "")], {"speaker": 0, "leaves": "0"}),
+})
+story_on(DIALOGUE, 4013, "rep:ironforge+1")                     # the right man named

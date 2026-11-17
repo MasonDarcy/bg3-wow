@@ -9,6 +9,8 @@
  85 The Cresting Exile          a water elemental bound in a failing circle, begging to be let go (talk; free way out)
 Treats in tools/treats_arathi.py feed in as "found:<flag>" clues: fetish (75), tin_crown (77), syndicate_letter (78),
 wanted_poster (79), trollbane_signet (81), echo_horn (82), binding_rune (85).
+  80 Looters of Stromgarde  a ward on a chapel full of refugees, and the man who knows the word (talk)
+  84 The Burning Exiles     two bound fires: one wants to go out, one doesn't (talk)
 """
 from dialogue_defs import (AMBUSH, BOW, END, EXCLAIM, FIGHT, LAUGH, NO, ONCE, PEACE, POINT, QUESTION, ROAR, RUDE,
                            SHY, YES, need)
@@ -401,3 +403,119 @@ _opts = list(DIALOGUE[7908][1])
 _opts.insert(len(_opts) - 2, ("She was right to go. It's a good day to give up the road.", "", 0, 7909, 7909, "",
                               _need25("story:magus_quit", once=True)))
 DIALOGUE[7908] = (DIALOGUE[7908][0], _opts) + tuple(DIALOGUE[7908][2:])
+
+
+# ======================================================================================================================
+# The dilemmas (a man who knows when the chapel burns; two fires on a mage's chain).
+from dialogue_defs import (AMBUSH, BOW, END, EXCLAIM, FIGHT, KNEEL, NO, ONCE, PEACE, POINT, QUESTION, ROAR,  # noqa: E402
+                           RUDE, SHY, SOUR, TALK, YES, need, story_on)
+
+for _k in (8001, 8401):
+    assert _k not in DIALOGUE, _k
+SETTINGS.update({
+    80: {"patience": 3, "snap": 8090, "meter": "Daylight", "sour": 8091},
+    84: {"patience": 3, "snap": 8490, "meter": "Their Flame"},
+})
+START.update({
+    80: (8001, "Ashes of a campfire, and boot-prints leading off towards the Stromgarde road."),
+    84: (8401, "A broken binding circle, scorched black. Nothing burns in it now."),
+})
+
+
+def chapel_hub():
+    return [
+        ("Why the chapel?", "", 0, 8002, 8002, "", ONCE),
+        ("(Make him talk. Whatever it takes.)", "Intimidation", 13, 8003, 8004, "", ONCE),
+        ("(Watch his crew while he gloats.)", "Insight", 12, 8005, 8004, "", ONCE),
+        ("(To the thief:) Your sister's in that chapel, isn't she?", "Persuasion", 13, 8006, 8004, "",
+         need("sister", once=True)),
+        ("(Read the ward-glyph scrawled in his notebook.)", "Arcana", 13, 8007, 8004, "", ONCE),
+        ("Give me the word and you can walk away. All of you.", "", 0, 8008, 8008, "", ONCE),
+        ("(You have the word. Ride for the chapel; let them be.)", "", 0, 8091, 8091, "", need("word", once=True)),
+        ("Attack.", "", 0, FIGHT, FIGHT, ""),
+        ("(Leave them.)", "", 0, END, END, ""),
+    ]
+
+
+def exile_hub():
+    return [
+        ("What are you?", "", 0, 8402, 8402, "", ONCE),
+        ("(Read the binding.)", "Arcana", 13, 8403, 8404, "", ONCE),
+        ("(Is it the pain talking?)", "Insight", 12, 8405, 8404, "", ONCE),
+        ("Do you truly want to go out?", "", 0, 8406, 8406, "", need("bound", once=True)),
+        ("(To the second flame:) If I break only the first link, only your sibling goes out.", "Persuasion", 13, 8407,
+         8404, "", need("disagree,lattice", once=True)),
+        ("(Break the circle. Let them both go out.)", "", 0, 8408, 8408, "", need("bound,lucid", once=True)),
+        ("(Feed them: dry heather and peat from the moor.)", "Nature", 12, 8409, 8404, "", ONCE),
+        ("Attack.", "", 0, FIGHT, FIGHT, ""),
+        ("(Leave them burning.)", "", 0, END, END, ""),
+    ]
+
+
+DIALOGUE.update({
+    # --------------------------------------------------------------------------------------------- 80 Looters of Stromgarde
+    8001: ("Three Syndicate looters round a campfire, splitting a sack of Stromgarde candlesticks. The one in the "
+           "hedge-mage's coat sees you and doesn't bother to stand. \"You'll want to hurry, friend, if you're heading "
+           "for the old chapel on the hill. Forty Stromgarde rats sleeping in it. And a little ward of mine on the door, "
+           "that goes up at sundown.\" He smiles. \"Unless somebody says the word.\"", chapel_hub(),
+           {"speaker": 3, "emote": TALK}),
+    8002: ('"They informed on us. Told the militia where we camped. Lost three good lads on the gallows." He shrugs. '
+           '"Rats in a nest. One spark."', chapel_hub(), {"speaker": 3, "emote": RUDE, "sets": "motive"}),
+    8003: ("You do what it takes. It doesn't take long, and you'll remember all of it. When it's over the hedge-mage "
+           "is weeping and telling you the word, again and again, and his crew are staring at you as if you're the "
+           "monster at this fire. They don't stop you. They back away into the dark and go.",
+           [("(Ride for the chapel.)", "", 0, PEACE, PEACE, "")], {"speaker": 0, "leaves": "0"}),
+    8004: ('"Clock\'s ticking, friend." The hedge-mage glances at the sinking sun and grins.', chapel_hub(),
+           {"speaker": 3, "patience": -1}),
+    8005: ("The thief hasn't touched her share of the candlesticks. She keeps looking at the chapel road, and every time "
+           "the hedge-mage says 'sundown' her jaw tightens. Somebody she loves is up that hill.", chapel_hub(),
+           {"speaker": 0, "sets": "sister"}),
+    8006: ("The thief goes white. Then she's on her feet with a knife at the hedge-mage's throat. \"The word,\" she says. "
+           "He tells her. She tells you - and then she's running for the chapel road herself, and the other two are "
+           "running the other way.", [("(Follow her.)", "", 0, PEACE, PEACE, "")], {"speaker": 1, "leaves": "0"}),
+    8007: ("A ward keyed to a word leaves an echo of it in the glyph, if you know how to listen. You do. The word is "
+           "'Thoradin' - the old Arathi king. You could ride for the chapel and break it yourself, and leave these three "
+           "to their candlesticks.", chapel_hub(), {"speaker": 0, "sets": "word"}),
+    8008: ('"Deal." He says it at once, and you can see he\'d have sold it for less. "Thoradin. Pleasure doing business." '
+           "They pick up their loot and stroll off down the road, laughing.", [("(Ride.)", "", 0, SOUR, SOUR, "")],
+           {"speaker": 3, "leaves": "0"}),
+    8090: ('The sun touches the hills. The hedge-mage stands, brushing off his coat. "There. Too late now. Shall we?"',
+           [("(Make him pay for it.)", "", 0, FIGHT, FIGHT, "")], {"speaker": 3, "emote": RUDE}),
+    8091: ("You don't wait to see what they do. You ride, and you reach the chapel with the sun on the hill, and you say "
+           "the word to the door, and the ward goes out like a pinched candle. Nobody inside even woke.",
+           [("(Enough.)", "", 0, SOUR, SOUR, "")], {"speaker": 0, "leaves": "0"}),
+
+    # ----------------------------------------------------------------------------------------------- 84 The Burning Exiles
+    8401: ("A ring of rune-cut stones in the heather, and in it two fires that should have gone out long ago: elementals, "
+           "guttering blue at the edges, chained to the stones by threads of light. One turns toward you with a sound "
+           "like a log settling. \"Traveller. Unmake us. We are fire with nothing left to burn, and the mage's chain "
+           "will not let us go out.\"", exile_hub(), {"emote": TALK}),
+    8402: ('"A magister of Dalaran called us, and bound us, to study how fire thinks. He has not come back in nine winters. '
+           'The circle feeds us just enough to burn. Not enough to be fire."', exile_hub(), {"sets": "bound"}),
+    8403: ("A good binding - a lattice, each elemental anchored by its own link. Break the whole circle and both go out. "
+           "Break one link, carefully, and only that one does. There is no way to set either free and burning: the "
+           "circle is all that's keeping them alight.", exile_hub(), {"speaker": 0, "sets": "lattice"}),
+    8404: ('The fires sink lower. "You waste our burning," the first one hisses.', exile_hub(), {"patience": -1}),
+    8405: ("It's lucid. It has been asking every traveller on this moor the same question, the same way, for nine years, "
+           "and every one of them has walked past.", exile_hub(), {"speaker": 0, "sets": "lucid"}),
+    8406: ('"Yes," says the first. Then the second flame speaks for the first time, low and small. "...No. Not yet. I '
+           'have not finished thinking." The first turns on it with a crackle. "Thinking. On a chain."', exile_hub(),
+           {"speaker": 2, "sets": "disagree"}),
+    8407: ("You find the first link and work it loose, gently, while the second fire watches. The first elemental flares "
+           "once, very bright - something like a sigh - and goes out. The second burns on in its circle, alone, thinking. "
+           "\"...Thank you,\" it says at last. You're not sure which of you it means.",
+           [("(Leave it to its thinking.)", "", 0, PEACE, PEACE, "")], {"speaker": 0, "leaves": "0"}),
+    8408: ("You break the circle. Both fires flare - and the second one cries out, a thin crackling 'wait' - and then "
+           "there is only smoke rising off the heather, and the smell of ash.", [("(It's done.)", "", 0, PEACE, PEACE, "")],
+           {"speaker": 0, "leaves": "0"}),
+    8409: ("You heap dry heather and peat into the circle, and the fires take it hungrily, and flare, and flare - and "
+           "the binding was never meant to hold fire this strong. The threads of light snap. Two free elementals rise "
+           "roaring off the moor and away east, towards the farms.", [("(...What have I done.)", "", 0, SOUR, SOUR, "")],
+           {"speaker": 0, "leaves": "0"}),
+    8490: ('The fires roar up, desperate. "If you will not unmake us, you will burn with us!"',
+           [("(Put them out.)", "", 0, FIGHT, FIGHT, "")], {"emote": ROAR}),
+})
+story_on(DIALOGUE, 8003, "lean-2")                              # the word, the hard way
+story_on(DIALOGUE, 8006, "lean+1")                              # the thief saves her sister
+story_on(DIALOGUE, 8407, "lean+1")                              # one goes out, one goes on
+story_on(DIALOGUE, 8409, "lean-1")                              # life at any cost

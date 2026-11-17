@@ -78,7 +78,9 @@ a level when the road branches (the Wetlands and the Badlands both lead off Loch
    encounters (`treat_anchors.anchors(box, town_radius=50)`, dry ground only). About half get a minigame, as many
    different kinds as the finds suit (41 kinds, listed in `README.md`; no kind twice in a zone where it can be
    helped), and the find's texts fit its game (a dial's strongbox, a pry's nailed lid).
-   Mix easy ones (DC 10 - 11) with a couple of hard ones (DC 15). Each talking encounter should have a find somewhere
+   Mix easy ones (DC 10 - 11) with a couple of hard ones (DC 15). A zone may have one trial (`trial`: a press-your-luck
+   ladder of rolls on one stat; its top rung can give +1 to an ability or a resistance for good, so they stay rare - see
+   `README.md`), or none. Each talking encounter should have a find somewhere
    that opens a new option in it (`flag` -> `need("found:<flag>")` or `adv`). Put a song pair in (one find teaches an
    air, another's `song` puzzle wants it), a skill or two taught (`grant`), and three or four magic items across
    slots (`MAGIC` in `make_treats_sql.py`: stock items rewritten; a 5th field lists effects - save_all, save, skill,

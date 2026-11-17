@@ -379,3 +379,61 @@ DIALOGUE.update({
             "That was you.\" Her bony fingers drum on her knee. \"I should have you poisoned. I may yet.\"",
             list(DIALOGUE[23201][1]), {"emote": RUDE}),
 })
+
+
+# ======================================================================================================================
+# Crime and justice.
+from dialogue_defs import (AMBUSH, BOW, END, EXCLAIM, FIGHT, KNEEL, LAUGH, NO, ONCE, PEACE, POINT, QUESTION,  # noqa: E402
+                           ROAR, RUDE, SHY, SOUR, TALK, YES, need, story_on)
+
+assert 23101 not in DIALOGUE
+SETTINGS.update({231: {"patience": 3, "snap": 23190, "meter": "Their Suspicion"}})
+START.update({231: (23101, "The spot behind the well is empty. Someone has scrubbed the stones.")})
+
+
+def plot_hub():
+    return [
+        ("Long way from Camp Mojache, aren't you?", "", 0, 23102, 23102, "", ONCE),
+        ("(Lift the little stoppered gourd off the shaman's belt.)", "Sleight of Hand", 13, 23103, 23104, "", ONCE),
+        ("(Look at the stains on the shaman's fingers.)", "Nature", 12, 23105, 23104, "", ONCE),
+        ("(Watch the brutes while the shaman talks.)", "Insight", 12, 23106, 23104, "", ONCE),
+        ("(To the younger brute:) Cairne fed your family through the bad winter. Did Magatha?", "Persuasion", 13, 23107,
+         23104, "", need("doubter", once=True)),
+        ("I know what's in the gourd. The Bluffwatch will know by sundown.", "Intimidation", 14, 23108, 23104, "",
+         need("poison", once=True)),
+        ("Attack.", "", 0, FIGHT, FIGHT, ""),
+        ("(Leave.)", "", 0, END, END, ""),
+    ]
+
+
+DIALOGUE.update({
+    23101: ("Behind the well on the high rise, three Grimtotem keep their voices low - a shaman with a stoppered gourd on "
+            "his belt, and two big clansmen watching the path. They stop talking when you come round the corner. \"The "
+            "well is for the Bloodhoof's people,\" the shaman says, too pleasantly. \"Fetch your water elsewhere.\"",
+            plot_hub(), {"emote": TALK}),
+    23102: ('"Magatha wished us to admire the High Chieftain\'s city." He smiles. "We admire it. We are admiring it now. '
+            'You are in the way of our admiring."', plot_hub(), {"emote": RUDE}),
+    23103: ("Your hand is in and out before he finishes his sentence. The gourd is warm, and sloshes, and when you thumb "
+            "the stopper the smell hits the back of your throat: bitter, green, wrong. Nobody puts that in a well by "
+            "accident.", plot_hub(), {"speaker": 0, "sets": "poison,gourd"}),
+    23104: ('"Something on your mind, outsider?" The brutes step closer.', plot_hub(), {"patience": -1}),
+    23105: ("His fingertips are stained a dull yellow-green, the way a gatherer's are after a day with deathcap mushrooms "
+            "and nightshade root - boiled down together, that's a poison that sickens slowly, a little more every day, "
+            "like an old bull failing. Like the High Chieftain failing, everyone would say.", plot_hub(),
+            {"speaker": 0, "sets": "poison"}),
+    23106: ("The older brute watches the path like a soldier. The younger one keeps looking down at the well, then at the "
+            "lodges below, and his jaw is tight. He doesn't like this. He doesn't like it at all.", plot_hub(),
+            {"speaker": 0, "sets": "doubter"}),
+    23107: ("The young brute's head comes up. \"...He did.\" He looks at the shaman, at the gourd. \"You said it was a "
+            "blessing for the water.\" The shaman starts to answer and the brute knocks the gourd out of his hand into the "
+            "dirt. \"I will tell the Bluffwatch myself.\" The other two are gone before he's finished saying it.",
+            [("(Go with him.)", "", 0, PEACE, PEACE, "")], {"speaker": 3, "leaves": "0"}),
+    23108: ("The shaman's smile slides off. He looks at you, at the path down to the Bluffwatch post, and decides that "
+            "Magatha can be disappointed. All three of them walk, quickly, toward the lift - and the gourd stays behind on "
+            "the well's rim, where you can take it to the Bluffwatch.", [("(Take it.)", "", 0, PEACE, PEACE, "")],
+            {"speaker": 0, "leaves": "0"}),
+    23190: ('"Enough." The shaman nods to his clansmen. "The outsider fell down the well. Tragic."',
+            [("(Fight.)", "", 0, FIGHT, FIGHT, "")], {"emote": ROAR}),
+})
+story_on(DIALOGUE, 23107, "lean+1,rep:horde+1")                  # a clansman turns
+story_on(DIALOGUE, 23108, "rep:horde+1")                         # the gourd to the Bluffwatch

@@ -172,6 +172,23 @@ TREATS = [
      "claim": "A clockwork beetle, the size of your thumb, that walks in circles and then sits up and beeps. Utterly "
               "useless, utterly delightful.",
      "money": 800},
+    # a trial (press your luck, DndTreats.cpp): read on, page after page, Wisdom saves against the book's pull
+    {"id": 129, "anchor": "camp:4111", "tell": "chest", "kind": "passive", "skill": "Perception", "dc": 13,
+     "look": "A battered chest, half-buried in a drift, its lid frozen shut at one corner.",
+     "found": "Through the gap under the lid: the corner of a book, bound in grey hide, its pages stirring in no wind.",
+     "claim": "A grimoire, cold as the snow around it. The first page is blank until you look at it - then the ink "
+              "crawls up out of the paper to meet your eye. It wants to be read. Every page you take in pulls at your mind "
+              "a little harder than the last.",
+     "trial": {"check": "Wisdom save", "dcs": [11, 13, 15, 17], "rungs": [
+         ("gold:1500", "The first page gives up a frost-mage's household notes - and a list of what the mage's things would "
+                       "fetch. You copy it out: a dealer in Ironforge pays for this kind of thing."),
+         ("item:1180", "The second page is a working: you feel it settle into a scroll you didn't know you were holding. "
+                       "A blessing, ready to read aloud."),
+         ("skill:Arcana", "Three pages in, the book stops showing you spells and starts showing you why they work. "
+                          "You'll never look at magic the same way."),
+         ("abil:WIS", "The last page is a mirror. You hold your own gaze until the book gives up - and close it knowing "
+                      "something about yourself you can't put into words. You are wiser for it, for good."),
+     ]}},
 ]
 
 REMOVE_CREATURES = []

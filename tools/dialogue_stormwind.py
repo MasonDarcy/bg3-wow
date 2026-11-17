@@ -530,3 +530,62 @@ _opts = list(DIALOGUE[17308][1])
 _opts.insert(len(_opts) - 2, ("He'll listen. Bring your ledger - we're going to the Keep, not the architect.", "", 0,
                               17309, 17309, "", _need22("story:lady_gone,!story:masons_paid", once=True)))
 DIALOGUE[17308] = (DIALOGUE[17308][0], _opts) + tuple(DIALOGUE[17308][2:])
+
+
+# ======================================================================================================================
+# Crime and justice.
+from dialogue_defs import (AMBUSH, BOW, END, EXCLAIM, FIGHT, KNEEL, LAUGH, NO, ONCE, PEACE, POINT, QUESTION,  # noqa: E402
+                           ROAR, RUDE, SHY, SOUR, TALK, YES, need, story_on)
+
+assert 17401 not in DIALOGUE
+SETTINGS.update({174: {"patience": 3, "snap": 17490, "meter": "Before the Guards Come"}})
+START.update({174: (17401, "The cell block is quiet again; every door is locked.")})
+
+
+def cell_hub():
+    return [
+        ("Who's the boy?", "", 0, 17402, 17402, "", ONCE),
+        ("(Watch Targorr when the boy's crime comes up.)", "Insight", 13, 17403, 17404, "", ONCE),
+        ("Back in your cells. All of you.", "Intimidation", 15, 17405, 17404, "", ONCE),
+        ("(Read the charge sheet pinned to the boy's cell door.)", "Investigation", 12, 17406, 17404, "", ONCE),
+        ("You killed the Ashford woman, Targorr. Confess it, and he lives.", "Persuasion", 13, 17407, 17404, "",
+         need("targorr_did", once=True)),
+        ("Confess in writing and I'll look the other way while you walk.", "", 0, 17408, 17408, "",
+         need("targorr_did", once=True)),
+        ("Attack.", "", 0, FIGHT, FIGHT, ""),
+        ("(Back away.)", "", 0, END, END, ""),
+    ]
+
+
+DIALOGUE.update({
+    17401: ("Cell doors hang open. A huge scarred man with a guard's keys in his fist - Targorr the Dread, who hangs at "
+            "dawn - and two loose prisoners behind him: a hard-faced Defias, and a thin boy who looks as if he'd rather "
+            "be back in his cell. Targorr grins at you. \"Turn around, and you never saw us. That's the best offer you'll "
+            "get tonight.\"", cell_hub(), {"emote": RUDE}),
+    17402: ('"Pell? Pell hangs tomorrow too. Killed a woman in Ashford, the magistrate said. Slit her throat for a purse." '
+            'Targorr laughs. The boy says, very quietly, "I never. I found her. I was getting help."', cell_hub(),
+            {"speaker": 3, "sets": "pell"}),
+    17403: ("When the boy says 'I found her', Targorr's grin goes still for half a heartbeat - and his hand drifts to his "
+            "belt, where a long knife used to hang before they took it. He knows exactly what happened in Ashford. He was "
+            "there.", cell_hub(), {"speaker": 0, "sets": "targorr_did"}),
+    17404: ('"Clock\'s running," Targorr says. Somewhere above, a door bangs.', cell_hub(), {"patience": -1}),
+    17405: ("Targorr measures you. Then, with a great show of boredom, he tosses the keys at your feet. \"Another night, "
+            "then.\" They go back into their cells, and you turn the keys on all three - and you notice the boy goes "
+            "into his like a man going to his grave.", [("(Lock them in.)", "", 0, PEACE, PEACE, "")],
+            {"emote": NO, "leaves": "0"}),
+    17406: ("'Pell Ashby, 16. Murder of Ilsa Vane, Ashford, the 3rd. Witness: one T. Gorr, saw the accused flee the house.' "
+            "T. Gorr. Targorr gave the evidence that's hanging the boy.", cell_hub(), {"speaker": 0, "sets": "targorr_did"}),
+    17407: ("You lay it out: the witness who was the killer, the knife, the purse. Targorr's grin goes away entirely. "
+            "\"...And if I say it, they hang me twice?\" He looks at the boy, and something old and almost human crosses "
+            "his face. \"I hang at dawn anyway. Fine. Fetch a priest and a quill.\" Pell sits down in the corridor and "
+            "cries. The guards, when they come, find Targorr dictating.", [("(Justice, of a kind.)", "", 0, PEACE, PEACE, "")],
+            {"leaves": "0"}),
+    17408: ("Targorr writes it out in a big careful hand on the back of the charge sheet - Ashford, the woman, the purse - "
+            "and signs it. Then he walks out of the Stockade with the Defias at his heels. The boy holds the confession "
+            "like it's made of glass. Somewhere out there tonight, a murderer is free, and a boy will live.",
+            [("(Was that right?)", "", 0, SOUR, SOUR, "")], {"leaves": "0"}),
+    17490: ('Boots on the stairs. "Guards!" Targorr roars, and swings the key ring like a mace. "Through them, lads!"',
+            [("(Fight.)", "", 0, FIGHT, FIGHT, "")], {"emote": ROAR}),
+})
+story_on(DIALOGUE, 17407, "lean+1,rep:stormwind+1")             # the true confession
+story_on(DIALOGUE, 17408, "lean+1,rep:stormwind-1")             # the boy saved, the killer loose

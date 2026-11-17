@@ -8,6 +8,7 @@
 204 Garrick Padfoot            a Defias holding Northshire's vineyard - and its vintner's daughter's wages (talk)
 Treats in tools/treats_elwynn.py feed in as "found:<flag>" clues: big_candle (191), riverpaw_totem (193),
 murloc_charm (196), defias_orders (197), azora_seal (199), vineyard_deed (204).
+ 198 Thuros's Ambush       a bailiff on a Defias rope (talk)
 """
 from dialogue_defs import (BOW, END, EXCLAIM, FIGHT, LAUGH, NO, ONCE, PEACE, POINT, ROAR, RUDE, SHY, YES, need)
 
@@ -321,3 +322,127 @@ _story23(DIALOGUE, 19907, "wizards_impressed")
 _story23(DIALOGUE, 19104, "narg_deal")
 _story23(DIALOGUE, 19106, "narg_friend,narg_deal,lean+1")
 _story23(DIALOGUE, 19107, "narg_fled")
+
+
+# ======================================================================================================================
+# The dilemmas.
+from dialogue_defs import (AMBUSH, BOW, END, EXCLAIM, FIGHT, KNEEL, NO, ONCE, PEACE, POINT, QUESTION, ROAR,  # noqa: E402
+                           RUDE, SHY, SOUR, TALK, YES, need, story_on)
+
+assert 19801 not in DIALOGUE
+SETTINGS.update({198: {"patience": 3, "snap": 19890, "meter": "Their Patience"}})
+START.update({198: (19801, "A rope over the branch of an oak, cut, and nobody under it.")})
+
+
+def rope_hub():
+    return [
+        ("What did he do?", "", 0, 19802, 19802, "", ONCE),
+        ("(Watch the bailiff while he begs.)", "Insight", 12, 19803, 19804, "", ONCE),
+        ("Hang him and you're the murderers Stormwind says you are. Let me take him to the magistrate.", "Persuasion",
+         13, 19805, 19804, "", ONCE),
+        ("(Lie:) I'm with the Watch. There's a warrant for him - he'll hang properly, in Stormwind.", "Deception", 14,
+         19806, 19804, "", ONCE),
+        ("(Turn away. Let them do it.)", "", 0, 19807, 19807, "", need("bribes", once=True)),
+        ("(Cut him down.)", "", 0, FIGHT, FIGHT, ""),
+        ("(Leave.)", "", 0, END, END, ""),
+    ]
+
+
+DIALOGUE.update({
+    19801: ("A rope over an oak branch, and on a horse beneath it a man in a Stormwind bailiff's coat, hands tied, noose "
+            "round his neck. Three Defias stand round the horse. Their captain - a wiry Westfall man - looks up at you "
+            "without much interest. \"Keep walking, friend. This is justice. The King's never came, so ours did.\" The "
+            "bailiff twists toward you. \"Please - I only followed orders - please, tell them -\"", rope_hub(),
+            {"emote": POINT}),
+    19802: ('"Signed the eviction papers. Half of Westfall. My mother\'s farm, his name at the bottom. Thrown off our own '
+            'land with the harvest in the barn, so a lord in Stormwind could graze sheep on it." He spits. "Petitioned '
+            'the King. Petitioned the magistrates. Nothing. So." He pats the horse.', rope_hub(),
+            {"emote": RUDE, "sets": "evictions"}),
+    19803: ("'Only followed orders.' He says it too fast and too often, and his eyes slide away every time. There's a "
+            "purse on his belt the Defias haven't found yet, too fat for a bailiff's wage. He took money for every one of "
+            "those signatures - from the lords who wanted the land.", rope_hub(), {"speaker": 0, "sets": "bribes"}),
+    19804: ('"Walk on," the Defias captain says, colder now. One of his men slaps the horse\'s flank, not quite hard '
+            'enough.', rope_hub(), {"patience": -1}),
+    19805: ("The captain looks at the bailiff for a long moment. Then at the rope. \"...They'll let him go,\" he says. "
+            "\"Magistrates look after their own.\" But he takes the noose off. \"Take him, then. And when they let him go, "
+            "you'll know what we know.\" The Defias melt into the trees.", [("(Take the bailiff.)", "", 0, PEACE, PEACE, "")],
+            {"emote": NO, "leaves": "0"}),
+    19806: ("The lie comes out smooth. The captain studies you - the Watch don't usually travel alone - and then shrugs. "
+            "\"Hang him high, then.\" They leave him on the horse and go. The bailiff weeps with relief all the way down "
+            "the road. You haven't decided yet what you'll do with him.", [("(Lead him away.)", "", 0, PEACE, PEACE, "")],
+            {"speaker": 0, "leaves": "0"}),
+    19807: ("You turn your back. You hear the slap of a hand on a horse's flank, and the creak of the branch, and then "
+            "nothing. When you look again the Defias are gone, and the bailiff is still turning slowly on the rope, and "
+            "the fat purse is gone from his belt. You don't know what you feel about that.",
+            [("(Walk on.)", "", 0, PEACE, PEACE, "")], {"speaker": 0, "leaves": "0"}),
+    19890: ('"Enough." The captain draws his knife. "You want to stand with the lords? Then you can hang with them."',
+            [("(Fight.)", "", 0, FIGHT, FIGHT, "")], {"emote": ROAR}),
+})
+story_on(DIALOGUE, 19805, "lean+1,rep:stormwind+1")             # to the magistrate
+story_on(DIALOGUE, 19807, "lean-1,rep:syndicate+1")             # Westfall's justice
+
+
+# ======================================================================================================================
+# Crime and justice.
+from dialogue_defs import (AMBUSH, BOW, END, EXCLAIM, FIGHT, KNEEL, LAUGH, NO, ONCE, PEACE, POINT, QUESTION,  # noqa: E402
+                           ROAR, RUDE, SHY, SOUR, TALK, YES, need, story_on)
+
+assert 20201 not in DIALOGUE
+SETTINGS.update({202: {"patience": 3, "snap": 20290, "meter": "Princess's Temper"}})
+START.update({202: (20201, "The pumpkin patch is mended, more or less, and Princess is nowhere to be seen.")})
+
+
+def sow_hub():
+    return [
+        ("What happened here?", "", 0, 20202, 20202, "", ONCE),
+        ("(Look at the broken fence.)", "Investigation", 12, 20203, 20204, "", ONCE),
+        ("(Watch the young people at the back of each family.)", "Insight", 12, 20205, 20204, "", ONCE),
+        ("Under the Goldshire grazing charter, a beast that breaks a fence is the fence-keeper's loss.", "History", 12,
+         20206, 20204, "", ONCE),
+        ("Split it. Two piglets from the next litter for the pumpkins, and the Maclures mend the fence.", "Persuasion",
+         13, 20207, 20204, "", {"adv": "charter", "once": True}),
+        ("That fence was cut. And I think both of you know who cut it.", "", 0, 20208, 20208, "",
+         need("cut,sweethearts", once=True)),
+        ("(Grab the sow by the ear and settle this yourself.)", "Animal Handling", 13, 20209, 20210, "", ONCE),
+        ("(Draw your weapon on the pig.)", "", 0, FIGHT, FIGHT, ""),
+        ("(Leave them to it.)", "", 0, END, END, ""),
+    ]
+
+
+DIALOGUE.update({
+    20201: ("A pumpkin patch trampled flat, a broken fence, and in the middle of the wreckage the biggest sow you have ever "
+            "seen, placidly eating a prize pumpkin, attended by two piglets. On one side of the fence: a red-faced farmer "
+            "and his whole family, shouting that she'll be bacon by sundown. On the other: another family, shouting that "
+            "she won't. Both turn to you at once. \"YOU. You look official. Tell him!\"", sow_hub(), {"speaker": 0}),
+    20202: ("\"The Maclure pumpkins,\" the red-faced man splutters, \"for the Brackwell fair! Grown from my grandfather's "
+            "seed! And THEIR sow -\" \"Your FENCE,\" bellows the other farmer, \"which you were meant to keep up, Maclure, "
+            "and you know it!\" Princess eats another pumpkin.", sow_hub(), {"speaker": 0, "sets": "dispute"}),
+    20203: ("The rails didn't break. They were sawn - neat cuts, most of the way through, so the next shove would bring "
+            "them down. And the shove came from the Maclure side: the stumps lean outward. Someone opened this fence "
+            "from the pumpkin side, on purpose.", sow_hub(), {"speaker": 0, "sets": "cut"}),
+    20204: ("Both farmers start shouting at you instead of each other. Princess lifts her head and grunts, unhappily.",
+            sow_hub(), {"speaker": 0, "patience": -1}),
+    20205: ("At the back of the Maclure family a girl is studying her boots very hard. At the back of the other family a "
+            "boy is doing exactly the same thing. Every so often they look at each other. Then they look at the fence. "
+            "Then very hard at their boots again.", sow_hub(), {"speaker": 0, "sets": "sweethearts"}),
+    20206: ("You quote the charter - every Elwynn farmer's child learns it - and the Maclure patriarch goes purple, because "
+            "you're right, and the fence on that line is his to keep. The other family whoop.", sow_hub(),
+            {"speaker": 0, "sets": "charter"}),
+    20207: ("They grumble. They haggle - over which litter, over whose piglets, over what a prize pumpkin is worth. But "
+            "they shake on it in the end, glaring, and Princess is led home in disgrace to her sty.",
+            [("(Justice.)", "", 0, PEACE, PEACE, "")], {"speaker": 0, "leaves": "0"}),
+    20208: ("Silence. Then the Maclure girl bursts into tears and the boy steps forward, scarlet. \"It was me. I cut it. So "
+            "Maybell could come through to - to see me. Nobody was meant to - the pig wasn't meant to -\" Both fathers "
+            "stare at their children, and then, slowly, at each other. Something very old and very silly goes out of "
+            "the feud. Princess is quietly led away while they shout about something else entirely.",
+            [("(Leave them to it.)", "", 0, PEACE, PEACE, "")], {"speaker": 0, "leaves": "0"}),
+    20209: ("You take the great sow by the ear, firmly, and walk her - complaining loudly - back through the gap and into "
+            "her own field. Both families fall silent, impressed despite themselves. \"Mend the fence between you,\" you "
+            "tell them, \"and grow more pumpkins.\" For once, nobody argues.", [("(Done.)", "", 0, PEACE, PEACE, "")],
+            {"speaker": 0, "leaves": "0"}),
+    20210: ("Princess does not care for being grabbed. She squeals like a kettle and turns on you, and her piglets with "
+            "her.", [("(Oh no.)", "", 0, FIGHT, FIGHT, "")], {"speaker": 0}),
+    20290: ("Enough shouting has gone on over Princess's head. She lowers it, snorts, and charges - straight at you.",
+            [("(Brace.)", "", 0, FIGHT, FIGHT, "")], {"speaker": 0}),
+})
+story_on(DIALOGUE, 20208, "lean+1")                             # the feud's real cause out in the open

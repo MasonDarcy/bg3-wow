@@ -48,6 +48,10 @@ STARTS = {}
 ABSENT = {}
 WORLD = []
 WORLD_SPAWNS = []
+# bodies for the crime scenes and autopsies: lying dead where the scene is, never clickable or attackable, shown by a
+# WORLD condition like any story spawn (usually "!resolved:<encounter>": gone once someone has dealt with it)
+CORPSES = {}                    # entry (9100160..9100189): (creature it looks like, name, display id)
+CORPSE_RANGE = (9100160, 9100189)
 RUMORS = []
 
 # ================================================================== the Coppervein claim (Coldridge, Dun Morogh -> Ironforge)
@@ -663,4 +667,17 @@ RUMORS += [
                                      "hour. Best show in Orgrimmar.\""),
     (17, "story:deathstalkers_know", "\"The Deathstalkers went down to the Apothecarium in force last night. Nobody's "
                                      "saying what for.\""),
+]
+
+
+# ================================================================== bodies at the crime scenes (Loch Modan)
+CORPSES[9100160] = (1169, "Dead Smith", 3456)               # the Dark Iron exile in the webs (encounter 41)
+CORPSES[9100161] = (853, "Murdered Collector", 1598)        # the body the buzzards found (encounter 40)
+WORLD_SPAWNS += [
+    (9004010, 9100160, 0, -5348.0, -2814.5, 349.0, 1.2),
+    (9004011, 9100161, 0, -5559.0, -4119.5, 372.1, 4.0),
+]
+WORLD += [
+    (9004010, "!resolved:41"),                                  # carried home once the scene is dealt with
+    (9004011, "!resolved:40"),
 ]

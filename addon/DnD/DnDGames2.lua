@@ -15,7 +15,7 @@
 --   pour     fill each vial to its mark - the stream keeps running a moment after you let go
 --   fish     reel it in: keep the line's tension in the band while it fights
 --   cipher   a clasp of letter wheels that turn their neighbours too: spell the word
---   tracks   follow the trail: at each step pick the print that matches the one you're following
+--   tracks   read a trail across a field of crossing tracks, print by print (another of its kind crossed it)
 --   shells   keep your eye on the cup with the find under it
 --   forge    work the bellows to hold the metal at the right heat until the seal gives
 -- Each game registers itself with DnD_RegisterGame; the server only knows which are payoffs (DndTreats.cpp).
@@ -434,7 +434,14 @@ local function StartDial()
     end
     local readout = Label(cx, cy, "", 22, 1, 0.95, 0.8)
     local wiggle = 0
-    DnDGame_State = { combo = combo, hx = hx, hy = hy, cx = cx, cy = cy }
+    -- a real safe: right to the first number, left to the second, right to the third...; a gate only catches when
+    -- you come to it turning the right way, and the notches beside it click too (hard: just like it - only the real
+    -- one makes the dial shiver)
+    local dir, lastDir = {}, 0
+    for i = 1, n do dir[i] = (i % 2 == 1) and 1 or -1 end
+    local way = Label(cx, cy + size / 2 + 16, "", 14, 0.9, 0.8, 0.55)
+    local function Way() way:SetText(step <= n and (dir[step] > 0 and "turn right  >>" or "<<  turn left") or "") end
+    DnDGame_State = { combo = combo, hx = hx, hy = hy, cx = cx, cy = cy, dir = dir }
     function DnDGame_State.pos() return pos end
     function DnDGame_State.step() return step end
     local function Status()
@@ -447,21 +454,28 @@ local function StartDial()
     local function Turn(d)
         if Cur().done then return end
         pos = (pos + d) % 40
+        lastDir = d
         Show()
-        if pos == combo[step] then
+        local off = math.abs(pos - (combo[step] or -99))
+        off = math.min(off, 40 - off)
+        if d == dir[step] and off == 0 then
             Sfx("game_tumbler", "igMainMenuOptionCheckBoxOn")
             wiggle = 1
+        elseif d == dir[step] and off <= (Hard() and 2 or 1) then
+            if Hard() then Sfx("game_tumbler", "igMainMenuOptionCheckBoxOn") else Sfx("game_pin", nil) end   -- a near miss
         else
             Sfx("game_dial", nil)
         end
     end
     local function Pull()
         if Cur().done then return end
-        if pos == combo[step] then
+        if pos == combo[step] and lastDir == dir[step] then
             tumblers[step]:SetVertexColor(1, 0.85, 0.4)
             Burst(4, 270 + (step - 1) * 40 - (n - 3) * 20, 34, 3, 60, { col = 1, add = true, size = 20, g = 0, up = 0 })
             Sfx("game_pin", "igMainMenuOptionCheckBoxOn")
             step = step + 1
+            lastDir = 0                                  -- (the next number is dialled the other way)
+            Way()
             if step > n then
                 Sfx("game_unlock", "igQuestListComplete")
                 Win("The door swings open.", hx - 60, hy)
@@ -474,11 +488,13 @@ local function StartDial()
         if Hard() then                                  -- the hard ones drop every tumbler on a wrong pull
             step = 1
             for _, t in ipairs(tumblers) do t:SetVertexColor(0.4, 0.4, 0.45) end
+            Way()
         end
         Status()
         if tries <= 0 then Lose("The bolts hold. You won't get further with it.") end
     end
     DnDGame_State.Turn, DnDGame_State.Pull = Turn, Pull
+    Way()
     stage:EnableMouseWheel(true)
     stage:SetScript("OnMouseWheel", function(_, delta) Turn(delta > 0 and 1 or -1) end)
     local dragA
@@ -507,7 +523,9 @@ local function StartDial()
     end
     Show()
     Status()
-    hint:SetText("|cffc8b890Turn the dial (wheel or drag) until a tumbler clicks, then Pull. " .. n .. " numbers.|r")
+    hint:SetText("|cffc8b890" .. n .. " numbers, each dialled the other way from the last (wheel up turns right). A gate only "
+        .. "catches turning the right way, and the notches beside it click too" .. (Hard() and " - just like it: the real one makes the dial shiver" or "")
+        .. ". Pull on the gate.|r")
 end
 
 -- ================================================================== slide: the torn map
@@ -1335,97 +1353,150 @@ local function StartCipher()
         (Hard() and "Each wheel turns both its neighbours too." or "Each wheel turns the one to its right too."))
 end
 
--- ================================================================== tracks: follow the right prints
-local PRINT_FAMILY = { [21] = 1, [22] = 1, [23] = 1, [24] = 2, [25] = 2, [20] = 3, [27] = 3, [26] = 4 }  -- paws, hooves, feet, the bird
+-- ================================================================== tracks: read the trail
+-- A snowfield crossed by several trails, each print turned the way its beast was heading. Start at the marked print and
+-- click the next one, step by step, to wherever it leads. Another beast of the same kind crossed the trail: the picture
+-- won't tell them apart - its stride (and, easy, its size) and the way the prints point will.
 local function StartTracks()
-    local kinds = { 20, 21, 22, 23, 24, 25, 26, 27 }
-    local quarry
-    repeat quarry = kinds[math.random(#kinds)] until not Hard() or quarry ~= 26
-    local steps = Hard() and 7 or 5
-    local choices = Hard() and 4 or 3
+    local kinds = { 20, 21, 22, 23, 24, 25, 27 }                       -- (not the bird: a bird's trail is a few hops)
+    local quarry = kinds[math.random(#kinds)]
+    local steps = Hard() and 8 or 6
     local tries = Hard() and 2 or 3
-    Box(40, 44, 70, 78, 0.95, 0.97, 1, 0.35, "BORDER")      -- the print being followed, top left
-    At(Kit4(quarry, "ARTWORK"), 40, 38, 84)
-    Label(40, 86, "follow", 13, 0.2, 0.24, 0.34)
-    local step, offered = 1, {}
-    local trail = {}
-    local function Status() status:SetText("|cff9a8a70step " .. step .. " of " .. steps .. "   tries: " .. Pips(tries) .. "|r") end
-    local function Offer()
-        for _, o in ipairs(offered) do o.t:Hide() end
-        offered = {}
-        local pool = {}
-        for _, k in ipairs(kinds) do
-            if k ~= quarry and (not Hard() or PRINT_FAMILY[k] == PRINT_FAMILY[quarry] or math.random() < 0.3) then tinsert(pool, k) end
-        end
-        for i = #pool, 2, -1 do local j = math.random(i) pool[i], pool[j] = pool[j], pool[i] end
-        local set = { quarry }
-        for i = 1, choices - 1 do set[#set + 1] = pool[(i - 1) % #pool + 1] end
-        for i = #set, 2, -1 do local j = math.random(i) set[i], set[j] = set[j], set[i] end
-        local y = 70 + (steps - step) / steps * 20
-        for i, k in ipairs(set) do
-            local x = 80 + (i - 0.5) * (W - 110) / choices
-            local t = Kit4(k, "ARTWORK")
-            local size = 86 + math.random(-6, 6)
-            At(t, x, y + math.random(-12, 12), size)
-            do                                                       -- (a print is never quite square to you)
-                local a, cu, cv, hw = math.random(-25, 25) / 100, (k % 8 + 0.5) / 8, (math.floor(k / 8) + 0.5) / 8, 1 / 16
-                local c, sn = math.cos(a), math.sin(a)
-                local function P(px, py) return cu + (px * c + py * sn) * hw, cv + (-px * sn + py * c) * hw end
-                local ulx, uly = P(-1, -1)
-                local llx, lly = P(-1, 1)
-                local urx, ury = P(1, -1)
-                local lrx, lry = P(1, 1)
-                t:SetTexCoord(ulx, uly, llx, lly, urx, ury, lrx, lry)
+    local stride = 40
+    local twinStride = Hard() and 52 or 60                             -- the other beast of the same kind: longer legs
+    local printSize, twinSize = 26, Hard() and 28 or 32
+    local prints                                                       -- every print on the field
+    local function Clear(x, y)
+        if x < 22 or x > W - 22 or y < 22 or y > H - 22 then return false end
+        for _, p in ipairs(prints) do if (p.x - x) ^ 2 + (p.y - y) ^ 2 < 20 * 20 then return false end end
+        return true
+    end
+    -- a trail from (x, y) heading a, n prints a stride apart, weaving a little and steering off the edges
+    -- (the quarry's trail must be whole; another's just loses the prints that fall off the field or crowd one already
+    -- there - the snow's been walked on)
+    local function Walk(x, y, a, n, len, kind, size, trail, wander)
+        local out = {}
+        for i = 1, n do
+            local side = (i % 2 == 0) and 7 or -7                      -- left foot, right foot
+            local px, py = x + math.cos(a + math.pi / 2) * side, y + math.sin(a + math.pi / 2) * side
+            if Clear(px, py) then
+                local p = { x = px, y = py, a = a, kind = kind, size = size, trail = trail, i = i }
+                tinsert(prints, p)
+                tinsert(out, p)
+            elseif trail == "quarry" then
+                return nil
             end
-            local v = 0.85 + math.random() * 0.15
-            t:SetVertexColor(v, v, v)
-            offered[i] = { t = t, kind = k, x = x, y = y }
+            local cx, cy = W / 2 - x, H / 2 - y                        -- (the middle of the field pulls a little)
+            local toward = math.atan2(cy, cx) - a
+            while toward > math.pi do toward = toward - 2 * math.pi end
+            while toward < -math.pi do toward = toward + 2 * math.pi end
+            a = a + (math.random() - 0.5) * wander + toward * 0.12
+            x, y = x + math.cos(a) * len, y + math.sin(a) * len
         end
+        return out
+    end
+    local quarryTrail
+    for _ = 1, 200 do
+        prints = {}
+        local sx, sy = math.random(40, 90), math.random(70, H - 70)    -- in from the left
+        quarryTrail = Walk(sx, sy, (math.random() - 0.5) * 0.8, steps, stride, quarry, printSize, "quarry", 0.9)
+        local ok = quarryTrail ~= nil
+        -- the twin crosses the quarry's trail near its middle, at a slant
+        if ok then
+            local mid = quarryTrail[math.floor(steps / 2) + 1]
+            local a = mid.a + (math.random(2) == 1 and 1 or -1) * (math.pi / 2 + (math.random() - 0.5) * 0.9)
+            local back = 3
+            local tx, ty = mid.x - math.cos(a) * twinStride * back, mid.y - math.sin(a) * twinStride * back
+            local twin = Walk(tx, ty, a, back * 2 + 1, twinStride, quarry, twinSize, "twin", 0.4)
+            ok = #twin >= 4                                            -- (enough of it to be a trail, near the crossing)
+        end
+        -- the others: other beasts wandering across
+        for _ = 1, (Hard() and 2 or 1) do
+            if ok then
+                local k
+                repeat k = kinds[math.random(#kinds)] until k ~= quarry
+                local fromTop = math.random(2) == 1
+                local ox = math.random(110, W - 60)
+                Walk(ox, fromTop and 30 or H - 30, fromTop and math.pi / 2 or -math.pi / 2, 6, 36, k, printSize, "other", 0.7)
+            end
+        end
+        if ok then break end
+    end
+    -- draw them all (a print is turned to its heading: the toes point the way it went)
+    local function Draw(p)
+        local t = Kit4(p.kind, "ARTWORK")
+        At(t, p.x, p.y, p.size)
+        local a = p.a + math.pi / 2                                     -- (the sprite's toes point up)
+        local cu, cv, hw = (p.kind % 8 + 0.5) / 8, (math.floor(p.kind / 8) + 0.5) / 8, 1 / 16
+        local c, sn = math.cos(a), math.sin(a)
+        local function P(px, py) return cu + (px * c + py * sn) * hw, cv + (-px * sn + py * c) * hw end
+        local ulx, uly = P(-1, -1)
+        local llx, lly = P(-1, 1)
+        local urx, ury = P(1, -1)
+        local lrx, lry = P(1, 1)
+        t:SetTexCoord(ulx, uly, llx, lly, urx, ury, lrx, lry)
+        local v = 0.8 + math.random() * 0.15
+        t:SetVertexColor(v, v, v, 0.92)
+        p.t = t
+    end
+    for _, p in ipairs(prints) do Draw(p) end
+    local step = 1                                                      -- the last print you've followed
+    local ring = Box(0, 0, 30, 30, 1, 0.85, 0.35, 0.35, "BORDER")
+    local function Mark()
+        local p = quarryTrail[step]
+        ring:ClearAllPoints()
+        At(ring, p.x, p.y, 30, 30)
+        p.t:SetVertexColor(1, 0.85, 0.45, 1)
+    end
+    local function Status()
+        status:SetText("|cff9a8a70print " .. step .. " of " .. steps .. "   tries: " .. Pips(tries) .. "|r")
     end
     DnDGame_State = { quarry = quarry }
-    function DnDGame_State.offered() return offered end
-    Offer()
+    function DnDGame_State.next() return quarryTrail[step + 1] end
+    function DnDGame_State.prints() return prints end
+    function DnDGame_State.step() return step end
+    Mark()
     Status()
     stage:SetScript("OnMouseDown", function()
         if Cur().done then return end
         local mx, my = Cursor()
-        for _, o in ipairs(offered) do
-            if math.abs(mx - o.x) < 30 and math.abs(my - o.y) < 40 then
-                if o.kind == quarry then
-                    Sfx("game_step", "igMainMenuOptionCheckBoxOn")
-                    local t = Kit4(quarry, "BORDER")                     -- the trail so far, walking down the screen
-                    At(t, W / 2 + (step % 2 == 0 and 18 or -18), H - 30 - step * 26, 46)
-                    t:SetAlpha(0.75)
-                    tinsert(trail, t)
-                    step = step + 1
-                    if step > steps then
-                        for _, q in ipairs(offered) do q.t:Hide() end
-                        Win("The trail ends - and there it is.")
-                        return
-                    end
-                    Offer()
-                    Status()
-                else
-                    tries = tries - 1
-                    Sfx("game_wrong", "igQuestFailed")
-                    Shake(0.6, 0.2)
-                    o.t:SetVertexColor(1, 0.3, 0.2)
-                    Status()
-                    if tries <= 0 then Lose("The trail goes cold.") end
-                end
+        local best, bd = nil, 18 * 18
+        for _, p in ipairs(prints) do
+            local d = (p.x - mx) ^ 2 + (p.y - my) ^ 2
+            if d < bd then best, bd = p, d end
+        end
+        if not best or best == quarryTrail[step] or best.done then return end
+        if best == quarryTrail[step + 1] then
+            Sfx("game_step", "igMainMenuOptionCheckBoxOn")
+            quarryTrail[step].t:SetVertexColor(0.55, 0.45, 0.3, 0.9)  -- (followed)
+            quarryTrail[step].done = true
+            step = step + 1
+            if step >= steps then
+                Mark()
+                Win("The trail ends in a hollow under the snow - and there it is.", best.x, best.y)
                 return
             end
+            Mark()
+            Status()
+        else
+            tries = tries - 1
+            Sfx("game_wrong", "igQuestFailed")
+            Shake(0.6, 0.2)
+            best.t:SetVertexColor(1, 0.3, 0.2, 1)
+            Status()
+            if tries <= 0 then Lose("You've lost the trail.") end
         end
     end)
-    hint:SetText("|cffc8b890Click the print that matches the one you're following (top left).|r")
+    hint:SetText("|cffc8b890Follow the trail from the marked print: click the next one each time. Another beast crossed it - "
+        .. "mind the stride and the way the prints point.|r")
 end
 
 -- ================================================================== shells: watch the cup
 local function StartShells()
     local n = Hard() and 4 or 3
-    local swaps = Hard() and 11 or 6
-    local speed = Hard() and 0.34 or 0.55
-    local tries = Hard() and 1 or 2
+    local swaps = Hard() and 11 or 7
+    local speed = Hard() and 0.34 or 0.46
+    local tries = 1                                       -- (two guesses at three cups was a coin toss after a miss)
     local y = H / 2 + 30
     local function X(slot) return W / 2 + (slot - (n + 1) / 2) * (Hard() and 86 or 110) end
     local cups = {}

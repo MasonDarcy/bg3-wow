@@ -105,6 +105,23 @@ CREATE TABLE `dnd_story_rumor` (`id` INT UNSIGNED NOT NULL, `zone` INT UNSIGNED 
         assert len(text) <= 500, f"rumor {i} is too long"
         rows.append(f"({i}, {zone}, '{q(cond)}', '{q(text)}')")
     insert("dnd_story_rumor", ["id", "zone", "cond", "text"], rows)
+    # the bodies: a stock creature's look, lying dead (stand state 7, the dead flag), not selectable, not attackable,
+    # no script and nothing to say
+    clo, chi = story.CORPSE_RANGE
+    out.append(f"DELETE FROM `creature_template` WHERE `entry` BETWEEN {clo} AND {chi};")
+    out.append(f"DELETE FROM `creature_template_model` WHERE `CreatureID` BETWEEN {clo} AND {chi};")
+    out.append(f"DELETE FROM `creature_template_addon` WHERE `entry` BETWEEN {clo} AND {chi};")
+    for entry, (src, name, display) in story.CORPSES.items():
+        assert clo <= entry <= chi, f"corpse {entry} outside {clo}..{chi}"
+        out.append(f"""CREATE TEMPORARY TABLE `dnd_tmp_corpse` SELECT * FROM `creature_template` WHERE `entry` = {src};
+UPDATE `dnd_tmp_corpse` SET `entry` = {entry}, `name` = '{q(name)}', `subname` = NULL, `faction` = 35, `npcflag` = 0,
+  `unit_flags` = 33554434, `dynamicflags` = 32, `gossip_menu_id` = 0, `minlevel` = 1, `maxlevel` = 1, `AIName` = '',
+  `ScriptName` = '', `MovementType` = 0, `lootid` = 0, `mingold` = 0, `maxgold` = 0, `RegenHealth` = 0;
+INSERT INTO `creature_template` SELECT * FROM `dnd_tmp_corpse`;
+DROP TEMPORARY TABLE `dnd_tmp_corpse`;
+INSERT INTO `creature_template_model` (`CreatureID`, `Idx`, `CreatureDisplayID`, `DisplayScale`, `Probability`, `VerifiedBuild`)
+  VALUES ({entry}, 0, {display}, 1, 1, 0);
+INSERT INTO `creature_template_addon` (`entry`, `bytes1`) VALUES ({entry}, 7);""")
     lo, hi = story.STORY_GUID_BASE + 1, story.STORY_GUID_BASE + story.STORY_GUID_SPAN
     out.append(f"DELETE FROM `creature` WHERE `guid` BETWEEN {lo} AND {hi};")
     rows = []

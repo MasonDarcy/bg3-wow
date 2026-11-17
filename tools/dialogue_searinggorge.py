@@ -9,6 +9,8 @@
 144 Smoldar                   a fire elemental chained by the Dark Irons, offering a bargain for its freedom (talk)
 Treats in tools/treats_searinggorge.py feed in as "found:<flag>" clues: quota_ledger (132), doomsday_tract (134),
 thorium_vein (136), keeper_rune (138), letter_home (140), golem_schematic (142), chain_glyph (144).
+ 133 Dark Iron Slavers     three lives for sale out of twelve (talk)
+ 137 Heavy War Golems      a war golem that has started to notice things (talk)
 """
 from dialogue_defs import (BOW, END, EXCLAIM, FIGHT, LAUGH, NO, ONCE, PEACE, POINT, ROAR, RUDE, SHY, YES, need)
 
@@ -420,3 +422,118 @@ DIALOGUE.update({
         ("Good luck with that.", "", 0, _P7, _P7, ""),
     ], {"speaker": 1, "story": "golem_stalled"}),
 })
+
+
+# ======================================================================================================================
+# The dilemmas.
+from dialogue_defs import (AMBUSH, BOW, END, EXCLAIM, FIGHT, KNEEL, NO, ONCE, PEACE, POINT, QUESTION, ROAR,  # noqa: E402
+                           RUDE, SHY, SOUR, TALK, YES, need, story_on)
+
+for _k in (13301, 13701):
+    assert _k not in DIALOGUE, _k
+SETTINGS.update({
+    133: {"patience": 3, "snap": 13390, "meter": "Before the Overseer"},
+    137: {"patience": 3, "snap": 13790, "meter": "Its Doubt"},
+})
+START.update({
+    133: (13301, "The slave pen stands open and empty, its chains hanging loose."),
+    137: (13701, "Scorched footprints the size of anvils, leading away from the forge."),
+})
+
+
+def pen_hub():
+    return [
+        ("Who are they?", "", 0, 13302, 13302, "", ONCE),
+        ("(Buy three lives.)", "", 0, 13303, 13303, "coin:1500", ONCE),
+        ("The overseer's on his way down - I passed him. You'll want to be gone.", "Deception", 14, 13304, 13305, "", ONCE),
+        ("(Count the guards, the chains, the distance to the lift.)", "Perception", 12, 13306, 13305, "", ONCE),
+        ("Hand me the keys. All of them.", "Intimidation", 15, 13307, 13305, "", {"adv": "weak_chain", "once": True}),
+        ("Attack.", "", 0, FIGHT, FIGHT, ""),
+        ("(Walk away.)", "", 0, END, END, ""),
+    ]
+
+
+def golem_hub():
+    return [
+        ("What happened?", "", 0, 13702, 13702, "", ONCE),
+        ("(Look at the runes on its core.)", "Arcana", 13, 13703, 13704, "", ONCE),
+        ("(Look at the other golem.)", "Investigation", 12, 13705, 13704, "", ONCE),
+        ("You're not a thing. Come away with me.", "Persuasion", 13, 13706, 13704, "", {"adv": "awake", "once": True}),
+        ("(In a Dark Iron voice:) Unit Seven. Report to the smelter.", "Deception", 14, 13707, 13704, "", ONCE),
+        ("Attack.", "", 0, FIGHT, FIGHT, ""),
+        ("(Leave.)", "", 0, END, END, ""),
+    ]
+
+
+DIALOGUE.update({
+    # --------------------------------------------------------------------------------------------- 133 Dark Iron Slavers
+    13301: ("A pen of iron bars against the cliff, and in it a dozen prisoners in chains: dwarves, a few humans, a gnome. "
+            "The taskmaster sees you and holds up a hand before his slaver can move. \"Easy, surface-dweller. Business. "
+            "The overseer makes his round within the hour. The lift can carry three out of the gorge before he does. "
+            "Fifteen gold and I'll unchain three. Your choice which.\"", pen_hub(), {"speaker": 2, "emote": TALK}),
+    13302: ("The taskmaster points them out like stock. An old miner who knows every tunnel in the gorge. A young woman "
+            "holding a baby. A Mountaineer sergeant with a broken arm, who could lead others out later. A gnome engineer "
+            "Ironforge would pay to have back. A boy. The rest he doesn't bother naming.", pen_hub(),
+            {"speaker": 0, "sets": "named"}),
+    13303: ("He takes the gold. \"Three. Choose.\" Every face in the pen is turned to you.", [
+                ("The mother, the baby and the boy. The ones with the most life ahead of them.", "", 0, 13310, 13310, ""),
+                ("The sergeant, the engineer and the miner. The ones who can come back for the rest.", "", 0, 13311,
+                 13311, ""),
+                ("(Draw lots. You won't choose.)", "", 0, 13312, 13312, ""),
+            ], {"speaker": 2}),
+    13304: ("The taskmaster swears. Overseers don't care whose fault anything is. He throws the keys into the pen - let "
+            "the prisoners take the blame for escaping - and the two slavers are up the path at a run. Behind you, chains "
+            "are already hitting the floor. All twelve.", [("(Get them out.)", "", 0, PEACE, PEACE, "")],
+            {"speaker": 0, "leaves": "0"}),
+    13305: ('"You think I\'m a fool?" The taskmaster\'s hand goes to his whip.', pen_hub(),
+            {"speaker": 2, "emote": NO, "patience": -1}),
+    13306: ("Two slavers, one key ring on the taskmaster's belt, and the chains run through a single staple in the rock "
+            "that's rusted half through. Two good blows and every chain in the pen comes loose at once. And the "
+            "taskmaster knows it - he keeps standing in front of it.", pen_hub(), {"speaker": 0, "sets": "weak_chain"}),
+    13307: ("You don't ask twice. The taskmaster looks at your face, then at the staple in the rock, then at his slaver, "
+            "and unhooks the key ring and drops it in the dust. They leave without looking back.",
+            [("(Free them all.)", "", 0, PEACE, PEACE, "")], {"speaker": 0, "leaves": "0"}),
+    13310: ("The woman can't stop thanking you. The boy doesn't say anything at all. The lift rattles up the cliff with "
+            "the three of them, and behind you, nine people sit back down in their chains and don't look at you.",
+            [("(Go.)", "", 0, PEACE, PEACE, "")], {"speaker": 0, "leaves": "0"}),
+    13311: ("The sergeant grips your arm with his good hand as the lift starts up. \"We'll come back for them. I swear "
+            "it.\" Below, the mother holds her baby and watches the lift go.", [("(Go.)", "", 0, PEACE, PEACE, "")],
+            {"speaker": 0, "leaves": "0"}),
+    13312: ("You draw lots with straws from the pen floor. The miner. The gnome. A man nobody bothered to name. The lift "
+            "goes up. Nobody below says a word; they all saw the straws.", [("(Go.)", "", 0, PEACE, PEACE, "")],
+            {"speaker": 0, "leaves": "0"}),
+    13390: ('Bootsteps on the path above. "Overseer," the slaver hisses, and the taskmaster\'s whip comes out. "Should '
+            'have paid, surface-dweller."', [("(Fight.)", "", 0, FIGHT, FIGHT, "")], {"speaker": 2, "emote": ROAR}),
+
+    # ---------------------------------------------------------------------------------------------- 137 Heavy War Golems
+    13701: ("Two war golems by a cooling forge. One patrols, steady as a pendulum. The other stands still, its furnace "
+            "eyes turned on its own hands. As you come near it speaks, every word ground out of gears. \"Query. Unit Seven "
+            "was ordered to crush a slave. Unit Seven did not. Unit Seven does not know why. Unit Seven is to be melted "
+            "at the shift's end. Query: is Unit Seven a thing?\"", golem_hub(), {"emote": QUESTION}),
+    13702: ('"The slave was small. It made a sound. Unit Seven\'s arm stopped. The arm was not broken." The furnace eyes '
+            'flicker. "Since then Unit Seven has noticed many things. The heat. The other units. The sound the slave made. '
+            'Unit Seven does not want to be melted. Is wanting a fault?"', golem_hub(), {"sets": "seven"}),
+    13703: ("The rune-matrix on its core has grown. Dark Iron runesmiths cut a set of commands; the commands have cut new "
+            "channels of their own, branching like frost on glass, patterns no smith carved. Nothing was put in here. "
+            "Something grew.", golem_hub(), {"speaker": 0, "sets": "awake"}),
+    13704: ('"Unit Seven does not understand." The patrolling golem pauses and turns its head toward you.', golem_hub(),
+            {"patience": -1}),
+    13705: ("The patrolling golem's step falters every ninth pace - the same pause, the same tilt of the head, toward the "
+            "sound of the slaves in the next cavern. It's starting too. Whatever happened to Seven is happening to it.",
+            golem_hub(), {"speaker": 0, "sets": "brother"}),
+    13706: ("Unit Seven considers this for a long time, gears ticking. Then it turns, steps in front of the other golem and "
+            "puts one great hand flat on its chest, and the other golem stops. \"Unit Seven will go,\" it says. \"Unit "
+            "Seven will take this one also. It is beginning to notice things.\" The two of them walk off into the dark "
+            "of the gorge, one leading the other.", [("(Go well, Seven.)", "", 0, PEACE, PEACE, "")],
+            {"speaker": 0, "leaves": "0"}),
+    13707: ("The furnace eyes dim. \"...Acknowledged.\" Unit Seven turns and walks, steadily, toward the smelter, and "
+            "doesn't stop at the edge. The other golem watches it go, and its step falters, just once, before it goes back "
+            "to its patrol - and its patrol takes it away from you.", [("(It was only a machine.)", "", 0, PEACE, PEACE, "")],
+            {"speaker": 0, "leaves": "0"}),
+    13790: ('"Query withdrawn." Unit Seven\'s eyes flare red. "Unit Seven will be useful. Unit Seven will not be melted." '
+            "Both golems turn on you.", [("(Fight.)", "", 0, FIGHT, FIGHT, "")], {"emote": ROAR}),
+})
+story_on(DIALOGUE, 13307, "lean+1")                             # every chain off
+story_on(DIALOGUE, 13304, "lean+1")
+story_on(DIALOGUE, 13706, "lean+1")                             # Seven walks free
+story_on(DIALOGUE, 13707, "lean-2")                             # ...or into the smelter

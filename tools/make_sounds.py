@@ -25,6 +25,7 @@ on a full restart; changed files with the same names reload on /reload).
 """
 import glob
 import math
+import re
 import shutil
 import struct
 import subprocess
@@ -71,6 +72,11 @@ def wow(path, trim=None):
     return ("wow", path, trim)
 
 
+def pk(path, trim=None, fade=None):
+    """Any clip by its path under sounds-src/ (the newer packs: ww, ssb, kirby, smw, yoshi, mm, tatl, dos2)."""
+    return ("pack", path, trim, fade)
+
+
 def sfx(name, trim=None):
     """a clip from the named SFX pack, file name without .wav"""
     return ("sfx", name, trim)
@@ -93,40 +99,41 @@ def bk(name, trim=None):
 #   83.7-91.2            a soft swelling diminished chord
 CUES = {
     # the big d20 (skill checks): the roll is started so its landing boom hits as the die lands (DICE_LEAD in DnD.lua)
-    "d20_roll": (DICE, [bg3(42.12, 46.3, 1.2), bg3(49.00, 53.2, 1.2), bg3(55.85, 60.0, 1.2), bg3(62.87, 67.0, 1.2),
-                        bg3(69.28, 73.4, 1.2), bg3(76.56, 80.7, 1.2)]),
+    # - the clatter and the boom only: the ring after the boom is in a minor key and sounded like a failure before
+    # the result was shown
+    "d20_roll": (DICE, [bg3(42.12, 43.6, 0.6), bg3(49.00, 50.5, 0.6), bg3(55.85, 57.35, 0.6), bg3(62.87, 64.37, 0.6),
+                        bg3(69.28, 70.78, 0.6), bg3(76.56, 78.06, 0.6)]),
     # a different little lick each time (never the same twice running - Sfx skips a repeat)
     "check_success": (STING, [wc3(r"Sound\Interface\QuestCompleted.wav", (0, 3.2)),
                               oot("Fanfare/OOT_Fanfare_SmallItem"), oot("Weapons & Items/OOT_Get_SmallItem1"),
                               oot("Weapons & Items/OOT_GoldSkulltula_Token"),
                               wc3(r"Abilities\Spells\Other\Levelup\Levelupcaster.wav", (0, 2.2)),
-                              wc3(r"Sound\Interface\Rescue.wav", (0, 2.6))]),
+                              wc3(r"Sound\Interface\Rescue.wav", (0, 2.6)),
+                              oot("Weapons & Items/OOT_Get_SmallItem2"), pk("kirby/044-item.wav"),
+                              pk("kirby/134-gettreasure.wav", (0, 2.4)), pk("smw/keyhole.wav")]),
     # (the BG3 swell at 83.7 s started too softly to hear under the dialogue; the WC3 sting lands at once)
     "check_failure": (STING, [wc3(r"Sound\Interface\QuestFailed.wav", (0, 3.2))]),
-    "check_crit_success": (STING, [bg3(12.52 + 5.6, 12.52 + 9.4, 1.5), wc3(r"Sound\Interface\SecretFound.wav"),
-                                   ]),
-    "check_crit_failure": (STING, [bg3(0.64 + 4.0, 0.64 + 8.2, 1.5)]),
+    # (the two long BG3 swells: by ear the one at 0.6 s is the triumphant one, the one at 12.5 s the doom)
+    "check_crit_success": (STING, [bg3(0.64 + 4.0, 0.64 + 8.2, 1.5), wc3(r"Sound\Interface\SecretFound.wav")]),
+    "check_crit_failure": (STING, [bg3(12.52 + 5.6, 12.52 + 9.4, 1.5)]),
     # little dice: the roll feed's d20s and the damage dice
     "dice_small": (DICE, [bg3(24.38, 26.08), bg3(26.56, 28.14), bg3(28.94, 30.32), bg3(31.21, 32.48),
                           bg3(33.32, 35.12), bg3(35.59, 37.21), bg3(37.68, 39.5)]),
     "dmg_dice": (TICK, [bg3(24.38, 25.4, 0.3), bg3(28.94, 29.8, 0.3), bg3(31.21, 32.0, 0.3), bg3(35.59, 36.5, 0.3)]),
     # attack results
-    "crit_hit": (STING, [wc3(r"Abilities\Spells\Human\Thunderclap\ThunderclapCaster.wav", (0, 1.6)),
-                         wc2("Bldexpl3.ogg")]),
-    "crit_miss": (STING, [wc2("Pigpissd.ogg"), wc3(r"Sound\Interface\Error.wav")]),
+    "crit_hit": (STING, [pk("ssb/Smash Hit.wav"), pk("ssb/Home Run Bat Hit.wav"), oot("Bosses/OOT_Ganon_Smash")]),
+    "crit_miss": (STING, [wc3(r"Sound\Interface\Error.wav"), pk("ssb/Strong Whiff.wav")]),
     # an enemy misses you: a deflect, then a little fanfare
-    "evade": (IMPACT, [wc3(r"Abilities\Spells\Items\SpellShieldAmulet\SpellShieldImpact1.wav"),
-                       wc3(r"Abilities\Spells\Human\Defend\DefendCaster.wav", (0, 1.2)),
-                       wc3(r"Abilities\Spells\NightElf\Blink\BlinkArrival1.wav", (0, 1.2)),
-                       oot("MiscLink/OOT_Link_Roll"), sfx("tear block")]),
-    "evade_sting": (BARK, [wc3(r"Sound\Interface\GoodJob.wav", (0, 2.2)),
-                           wc3(r"Sound\Interface\ItemReceived.wav", (0, 1.6)),
-                           oot("Menus/OOT_Song_Correct")]),
+    "evade": (IMPACT, [oot("Enemies/OOT_Poe_Vanish"), wc3(r"Abilities\Spells\NightElf\FaerieDragonInvis\PhaseShift1.wav"),
+                       pk("ssb/Whoosher.wav"), pk("ssb/Link - Whoosh.wav")]),
+    "evade_sting": (BARK, [oot("Weapons & Items/OOT_Sword_Clang1"), oot("Weapons & Items/OOT_Sword_Clang2"),
+                           oot("Bosses/OOT_Ganondorf_Deflect"), wc3(r"Sound\Units\Combat\MetalHeavySliceMetal1.wav")]),
     "save_ok": (TICK, [wc3(r"Abilities\Spells\Human\DispelMagic\DispelMagicTarget.wav", (0, 1.2))]),
-    "save_fail": (TICK, [wc3(r"Abilities\Spells\Human\Slow\SlowTarget.wav", (0, 1.2))]),
+    "save_fail": (TICK, [wc3(r"Abilities\Spells\Human\Slow\SlowTarget.wav", (0, 2.4)),
+                         wc3(r"Abilities\Spells\Undead\Curse\CurseTarget1.wav")]),
     # damage landing, by damage type
     "hit_fire": (IMPACT, [wc2("Firehit.ogg"), wc3(r"Abilities\Weapons\FireBallMissile\FireBallMissileDeath.wav", (0, 1.5)),
-                          oot("Weapons & Items/OOT_Arrow_Hit_Fire"), sfx("fire rush")]),
+                          oot("Weapons & Items/OOT_Arrow_Hit_Fire")]),
     "hit_cold": (IMPACT, [wc3(r"Abilities\Spells\Other\FrostBolt\FrostBoltHit1.wav", (0, 1.5)),
                           wc3(r"Abilities\Spells\Other\FrostArrows\FrostArrowHit1.wav", (0, 1.5)),
                           oot("Weapons & Items/OOT_Arrow_Hit_Ice")]),
@@ -134,35 +141,38 @@ CUES = {
                                sfx("red lightning zap1"), sfx("red lightning zap 2"), sfx("red lightning zap 3")]),
     "hit_thunder": (IMPACT, [wc3(r"Abilities\Spells\Human\Thunderclap\ThunderclapCaster.wav", (0, 1.5)),
                              sf2("NAT THUNDER", (0, 2.0))]),
-    "hit_acid": (IMPACT, [wc3(r"Abilities\Weapons\ChimaeraAcidMissile\ChimaeraAlternateMissileHit?.wav"),
-                          sfx("goo attach 1"), sfx("goo attach 2")]),
+    "hit_acid": (IMPACT, [pk("ssb/Acid Burn.wav"), wc3(r"Abilities\Spells\Other\AcidBomb\AlchemistAcidBurnMissileDeath1.wav"),
+                          sfx("firedeath hiss"), wc3(r"Abilities\Spells\NightElf\CorrosiveBreath\CorrosiveBreathMissileTarget1.wav")]),
     # (new) the warlock's damage types
-    "hit_necrotic": (IMPACT, [sfx("leech"), sfx("leech 2")]),
+    "hit_necrotic": (IMPACT, [wc3(r"Abilities\Spells\Undead\DeathCoil\DeathCoilSpecialArt1.wav"),
+                              wc3(r"Abilities\Spells\Undead\DeathandDecay\DeathAndDecayTarget1.wav"),
+                              wc3(r"Abilities\Weapons\BansheeMissile\BansheeMissileHit1.wav"),
+                              wc3(r"Abilities\Spells\Other\Drain\LifeDrain.wav", (0, 1.3))]),
     "hit_psychic": (IMPACT, [sfx("ghost shoot 1"), sfx("ghost shoot 2")]),
     "hit_poison": (IMPACT, [wc3(r"Abilities\Weapons\PoisonArrow\PoisonArrowHit1.wav")]),
     "hit_force": (IMPACT, [wc3(r"Sound\Units\Combat\EtherealHeavyHit?.wav"), oot("Weapons & Items/OOT_Arrow_Hit_Light")]),
-    "hit_slashing": (IMPACT, [wc3(r"Sound\Units\Combat\MetalHeavySliceFlesh?.wav"), wc2("Axe.ogg"),
+    "hit_slashing": (IMPACT, [wc3(r"Sound\Units\Combat\MetalHeavySliceFlesh?.wav"),
                               oot("Weapons & Items/OOT_Sword_Cut1"), oot("Weapons & Items/OOT_Sword_Cut2"),
                               sf2("AMB SWORD HIT 1")]),
     "hit_piercing": (IMPACT, [wc3(r"Sound\Units\Combat\MetalMediumChopFlesh?.wav"), wc2("Bowhit.ogg"),
                               oot("Weapons & Items/OOT_Arrow_HitEnemy"), sf2("AMB ARROW HIT")]),
     "hit_bludgeoning": (IMPACT, [wc3(r"Sound\Units\Combat\MetalHeavyBashFlesh?.wav"),
                                 wc3(r"Sound\Units\Combat\WoodHeavyBashFlesh?.wav"),
-                                oot("Weapons & Items/OOT_MegatonHammer_Hit"), sfx("meat impact"), sfx("meat impacts 2"),
-                                sfx("meat impacts 3")]),
+                                oot("Weapons & Items/OOT_MegatonHammer_Hit")]),
     # combat flow
     "combat_start": (STING, [wow(r"Sound\Doodad\DwarfHorn.wav", (0, 4.5))]),
     "combat_drums": (BARK, [wow(r"Sound\Doodad\TrollDrumLoop1.wav", (0, 3.5)),
                             wc3(r"Units\Orc\KotoBeast\KodoDrum?.wav")]),
     "your_turn": (TICK, [wc3(r"Sound\Interface\Hint.wav", (0, 1.6))]),
     "enemy_turn": (TICK, [wc3(r"Units\Orc\KotoBeast\KodoDrum1.wav")]),
-    "threatened": (BARK, [oot(f"Navi/OOT_Navi_WatchOut{i}") for i in range(1, 6)]),       # "Watch out!"
+    "threatened": (BARK, [oot("Navi/OOT_Navi_WatchOut1"), oot("Navi/OOT_Navi_WatchOut3"),     # "Watch out!" / "Hey!"
+                          pk("tatl/MM_Tatl_Hey.wav"), pk("tatl/MM_Tatl_HeyFly.wav"), pk("tatl/MM_Tatl_Alarm.wav"),
+                          pk("tatl/MM_TatlTael_Alarm.wav")]),
     "enemy_down": (TICK, [oot(f"Enemies/OOT_Enemy_Poof{i}") for i in range(1, 4)] +
                    [sfx("death burst small"), sfx("death burst small 2"), sfx("death burst small 3")]),
     "loot": (TICK, [oot("Weapons & Items/OOT_Get_Rupee"), sfx("penny pickup 1"), sfx("nickel pickup"),
                     sfx("dime pick up")]),                                                   # after a kill
-    "knocked_prone": (IMPACT, [oot("MiscLink/OOT_Link_FallDown_Dirt"), oot("Other Sounds/OOT_Darunia_Fall"),
-                               sfx("fetus land"), sfx("fetus land 1")]),
+    "knocked_prone": (IMPACT, [oot("MiscLink/OOT_Link_FallDown_Dirt"), oot("Other Sounds/OOT_Darunia_Fall")]),
     "level_up": (STING, [sfx("power up1"), sfx("power up 3"), sfx("power up 4"), sfx("power up 7")]),
     # class actions that had no sound of their own (generic self-cast clones), by feel - DnD.lua's SPELL_SOUNDS
     "spell_power": (IMPACT, [wc3(r"Abilities\Spells\Orc\Bloodlust\BloodlustTarget.wav", (0, 1.6))]),   # Rage, Action Surge
@@ -173,12 +183,21 @@ CUES = {
     "spell_wind": (IMPACT, [sfx("bird flap"), sfx("bird flap 2"), sfx("bird flap 3")]),   # Step of the Wind, Cunning Dash
     "spell_dark": (IMPACT, [sfx("hell portal"), sfx("hell portal 2"), sfx("summonsound")]),  # Tides, Dark One's Luck
     "spell_luck": (IMPACT, [sfx("shell game 0"), sfx("shell game 1")]),                   # Bend Luck
-    "victory": (STING, [wc3(r"Sound\Music\mp3Music\HeroicVictory.mp3", (0, 9))]),
+    # the common actions (DnD.lua's SPELL_SOUNDS, on the cast)
+    "act_dash": (IMPACT, [pk("kirby/008-dash.wav"), pk("ssb/Pikachu - Speed Jump Begin.wav"), pk("ssb/Small Whoosh.wav")]),
+    "act_disengage": (IMPACT, [oot("MiscLink/OOT_Link_Roll"), pk("ssb/Mario - Whoosher.wav")]),   # a step back
+    "act_jump": (IMPACT, [pk("smw/jump.wav"), pk("yoshi/Jump.wav"), pk("ssb/Jump.wav"), pk("kirby/045-jump.wav")]),
+    "act_shove": (IMPACT, [pk("ssb/Strong Whoof.wav"), pk("ssb/Moderate Whoof.wav"), pk("ssb/Grabbing.wav")]),
+    "act_help": (IMPACT, [oot("Weapons & Items/OOT_Get_Heart"), pk("kirby/184-sleepwakeup.wav")]),  # an ally back up
+    "act_hide": (TICK, [wc3(r"Abilities\Spells\NightElf\ShadowMeld\ShadowMeld1.wav"), pk("kirby/211-chameleocamo.wav")]),
+    "act_throw": (IMPACT, [pk("ssb/Item Throw.wav"), pk("ssb/Throw.wav"), oot("MiscLink/OOT_Link_Item_Throw")]),
+    "act_rest": (TICK, [pk("kirby/118-kirbysigh.wav")]),                                  # Short Rest: a long sigh
+    "act_end_turn": (TICK, [pk("yoshi/Message Closed.wav")]),
+    "victory": (STING, [pk("kirby/217-milkywayclear.wav"), pk("yoshi/World Complete.wav")]),         # short
     "resolved": (STING, [oot("Fanfare/OOT_Fanfare_Item")]),                                 # item-get fanfare
     "defeat": (STING, [wc3(r"Sound\Music\mp3Music\HumanDefeat.mp3", (0, 9))]),
     "cleared": (STING, [oot("Fanfare/OOT_Fanfare_HeartContainer")]),                       # a whole zone done
     "heartbeat": (DICE, [sfx("heartbeat faster")]),                                       # badly hurt: lub-dub
-    "heartbeat_fast": (DICE, [sfx("heartbeat fastest")]),                                 # near death
     "clue": (STING, [oot("Other Sounds/OOT_Secret")]),                                     # da-na-na-naaa
     # conversation
     "talk_open": (TICK, [oot("Menus/OOT_Dialogue_Next")]),
@@ -424,6 +443,33 @@ def apply_bk_picks():
         CUES[cue] = (loud, clips if cue in replace else sources + clips)
 
 
+STING_PICKS = ROOT / "data" / "sting_picks.json"   # instrument -> clips (data/sting_picker.html)
+STING_LEN = 4.0                                     # a kill sting is the clip's opening (faded out)
+STING_MAX = 8.0                                     # clips shorter than this are kill stings; longer ones are motifs
+MOTIF_LEN, MOTIF_FADE = 8.0, 2.0                    # a motif (a talk ending in peace): a longer phrase, a slow fade
+
+
+def sting_cue(instrument, kind="sting"):
+    """'Bansuri' -> 'sting_bansuri' / 'motif_bansuri' (the addon's DnDInstruments.lua names them the same way)"""
+    return kind + "_" + "".join(ch for ch in instrument.lower() if ch.isalnum())
+
+
+def apply_sting_picks():
+    """merge data/sting_picks.json into CUES: per instrument, the short clips (by the length in their names,
+    "_5.9s") are its kill stings and the long ones its motifs"""
+    import json
+    if not STING_PICKS.exists():
+        return
+    for inst, files in json.loads(STING_PICKS.read_text(encoding="utf-8")).items():
+        secs = {f: float(re.search(r"_([\d.]+)s\.wav$", f).group(1)) for f in files}
+        short = [f for f in files if secs[f] < STING_MAX]
+        long_ = [f for f in files if secs[f] >= STING_MAX]
+        if short:
+            CUES[sting_cue(inst)] = (STING, [pk(f, (0, STING_LEN)) for f in short])
+        if long_:
+            CUES[sting_cue(inst, "motif")] = (STING, [pk(f, (0, MOTIF_LEN), MOTIF_FADE) for f in long_])
+
+
 def run(args):
     r = subprocess.run(args, capture_output=True, text=True)
     if r.returncode:
@@ -477,6 +523,13 @@ def expand(src, tmp, chain):
     if kind == "wc2":
         a, b = src[2] or (0, None)
         return [(WC2_DIR / src[1], a, b, 0.3 if b else 0)]
+    if kind == "pack":                                # any clip by its path under sounds-src/ (the newer packs:
+        a, b = src[2] if len(src) > 2 and src[2] else (0, None)   # ww, ssb, kirby, smw, yoshi, mm, tatl...)
+        f = SRC / src[1]
+        if not f.exists():
+            raise SystemExit(f"not in sounds-src: {src[1]}")
+        fade = src[3] if len(src) > 3 and src[3] else 0.3      # (an optional longer fade-out at the trim)
+        return [(f, a, b, fade if b else 0)]
     if kind == "wow":
         data = chain.read(src[1])
         if not data:
@@ -527,7 +580,15 @@ def render(inp, a, b, fade, loud, dest):
         af.append("acompressor=threshold=-28dB:ratio=4:attack=5:release=120:makeup=6")
     af.append(f"loudnorm=I={loud}:TP=-1.5:LRA=11")
     af.append("areverse,silenceremove=start_periods=1:start_threshold=-60dB,areverse")    # trim the silent tail
-    args += ["-af", ",".join(af), "-ar", "44100", "-c:a", "libvorbis", "-q:a", "5", str(dest)]
+    # the instrument stings and motifs are long music clips: the client silently drops a big .ogg the first time it's
+    # asked for it (it isn't loaded in time) - mono, 32 kHz, q3 keeps them small (~20-50 KB) so they play at once
+    if dest.name.startswith("motif_"):
+        enc = ["-ac", "1", "-ar", "24000", "-q:a", "2"]      # (8 s: smaller still)
+    elif dest.name.startswith("sting_"):
+        enc = ["-ac", "1", "-ar", "32000", "-q:a", "3"]
+    else:
+        enc = ["-ar", "44100", "-q:a", "5"]
+    args += ["-af", ",".join(af)] + enc[:-2] + ["-c:a", "libvorbis"] + enc[-2:] + [str(dest)]
     run(args)
 
 
@@ -539,6 +600,7 @@ def main():
     chain = mpq.Chain()
     CUES.update(GAME_CUES)
     apply_bk_picks()
+    apply_sting_picks()
     if OUT.exists():
         for f in OUT.glob("*.ogg"):
             f.unlink()
