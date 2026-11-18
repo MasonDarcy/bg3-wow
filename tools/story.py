@@ -681,3 +681,80 @@ WORLD += [
     (9004010, "!resolved:41"),                                  # carried home once the scene is dealt with
     (9004011, "!resolved:40"),
 ]
+
+
+# ================================================================== milestones: when a thread turns, the world hears it
+# (id, condition, banner title, headline, letter sender (creature entry: its name signs the mail), subject, letter,
+#  money in copper, item) - when the condition first holds: a banner and a chat line for everyone online, a Chronicle
+# entry, and a letter with the reward to every character on the server (offline ones find it in their mailbox). Ones
+# already true when the server starts are mailed quietly. Never set by a self-test.
+_G = 10000                                                     # one gold, in copper
+MILESTONES = [
+    ("crown_council", "story:moira_council,story:loyalists_stand_down,!story:regent_gone", "The Council of Three Hammers",
+     "The clans have come to Ironforge: Bronzebeard, Wildhammer and Dark Iron rule together.", 9100101,
+     "The Council of Three Hammers",
+     "Friend - the High Seat has three chairs now, and Ironforge has you to thank for the third. The clans remember who "
+     "talked them to the table instead of the gallows. Take this with the Council's gratitude. - Muradin Bronzebeard",
+     5 * _G, 858),
+    ("crown_regent_slain", "story:moira_dead", "The High Seat Stands Empty",
+     "The regent of Ironforge is dead on her own throne.", 9100103, "The High Seat",
+     "The regent is dead, and the city is mine to hold until the clans decide who sits in that chair. I didn't ask how "
+     "it was done. I'm paying you for the doing of it. - Captain Durgen Stoutbeard", 3 * _G, 858),
+    ("crown_regent_murdered", "story:moira_murdered", "The Regent Is Murdered",
+     "Moira Thaurissan has been murdered in Ironforge.", 9100103, "The High Seat",
+     "The loyalists did what they swore they would. The city is mine to hold now. You stood aside and let it happen; "
+     "some would call that wisdom. Here is what wisdom pays. - Captain Durgen Stoutbeard", 3 * _G, 858),
+    ("magni_restored", "story:magni_restored", "The King Wakes",
+     "King Magni Bronzebeard walks again in Ironforge.", 2784, "Diamond and Flesh",
+     "I'm told I owe my heartbeat to you. A king doesn't forget that kind of debt, and this one won't. Come and see "
+     "me in the throne room some day - I'll pour. - Magni", 10 * _G, 858),
+    ("lady_gone", "story:lady_gone", "Stormwind's Throne Restored",
+     "Highlord Bolvar Fordragon sits on the throne of Stormwind again.", 1748, "The King's Hall",
+     "Whatever sat on that throne is gone, and the kingdom breathes easier for it. Stormwind's thanks, and mine. "
+     "SI:7 will be watching the stair she left by. - Bolvar Fordragon", 5 * _G, 858),
+    ("drums_silenced", "story:drums_silenced,story:eitrigg_peace,story:plague_stopped", "The Drums Fall Silent",
+     "The Horde's march to war has stalled: the drums are quiet, and the plague stays in its vats.", 4949,
+     "From Orgrimmar",
+     "I don't know who you are, or why you did it. But my people will see another winter without war because of you. "
+     "Lok'tar. - Thrall", 8 * _G, 858),
+    ("doors_shut", "story:dig_ended,story:anathemus_sleeps,story:keeper_stood_down,story:watcher_rests",
+     "The Deep Doors Are Shut", "Every door the digging woke has been shut again.", 5387, "For the League's Records",
+     "The League has written it all down, and closed the file, and I have locked the file in my desk. Some things are "
+     "better asleep. With the League's thanks - and its discretion. - Magellas", 8 * _G, 858),
+    ("twilight_routed", "story:magni_ritual_known,story:highlord_gone,story:circle_broken", "The Cult Is Routed",
+     "The Twilight's Hammer has lost its preacher, its highlord and its circle.", 1284, "A Blessing",
+     "The Light does not often get help this direct. The cult will try again - they always do - but not soon, and not "
+     "here. Go with my blessing. - Benedictus", 8 * _G, 858),
+    ("exiles_home", "story:fimble_left,story:refugees_helped", "Tinker Town Remembers",
+     "Gnomeregan's exiles have found their way home to Tinker Town.", 7937, "Gnomish Gratitude (with Diagram)",
+     "On behalf of every gnome who ever slept in a scrap heap: thank you. Enclosed: reward, and a diagram of a better "
+     "reward I am still building. - Gelbin Mekkatorque", 6 * _G, 858),
+    ("advance_stalled", "story:dam_saved,story:oil_spoiled,story:forges_cold,story:slaves_freed",
+     "Thaurissan's Road Is Broken", "The Dark Iron advance on Ironforge has nothing left to march on.", 9100101,
+     "The Emperor's Road",
+     "No flood, no oil, no forges, no slaves. The Emperor can sit in his mountain and stew. Ironforge sleeps sound "
+     "tonight, and you're the reason. - Muradin", 8 * _G, 858),
+    ("frostmane_calm", "story:seers_turn,story:vejrek_gone", "The Frostmane Are Quiet",
+     "The Frostmane seers dream with clear eyes, and the war-chief is gone.", 1252, "From Kharanos",
+     "Thirty winters I've watched those peaks for trouble. This is the first one I'll sleep through. A round on me, "
+     "and something for the road. - Senir Whitebeard", 4 * _G, 858),
+    ("masons_due", "story:masons_paid,story:vineyard_returned,story:wizards_home", "Old Debts Paid",
+     "The stonemasons have their wages, and Elwynn its peace.", 1646, "Accounts Settled",
+     "The Guild's ledger balances for the first time in fifteen years. I am told this is your doing. The city "
+     "architect's office is - grateful. - Baros Alexston", 6 * _G, 858),
+    ("dragonmaw_gone", "story:maruk_gone,story:dragonmaw_broken", "The Wetlands Are Free",
+     "The Dragonmaw are gone from the Wetlands.", 2104, "From Menethil Harbor",
+     "The roads are ours again and the caravans are moving. Menethil drinks to you. - Captain Stoutfist", 6 * _G, 858),
+    ("cloaks_broken", "story:vault_sealed,story:highwaymen_gone", "The Syndicate Breaks",
+     "The Syndicate has lost its magus and its road in Arathi.", 2700, "From Refuge Pointe",
+     "Arathi's a little quieter, and the League of Arathor owes you for it. - Captain Nials", 6 * _G, 858),
+]
+
+# Ironforge's own guards step aside while the regent's Anvilrage hold the city (the patrol and the checkpoint), and come
+# back once those are dealt with - they no longer stroll past the invaders
+import ironforge as _ironforge  # noqa: E402
+WORLD += [(g, "resolved:152,resolved:160") for g in _ironforge.KEEP_GUARDS]
+
+# Stormwind: the two guards standing beside trouble (the Stockade breakout, the canals) step aside until it's dealt with;
+# the rest stand far from any fight
+WORLD += [(19272, "resolved:174"), (190, "resolved:179")]

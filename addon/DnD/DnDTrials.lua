@@ -109,7 +109,17 @@ waiter:SetScript("OnUpdate", function(self)
     end
 end)
 
+-- the ladder's text in full, sent ahead of it (UB, UT^<piece>...): the ladder line itself is cut at the message limit
+local fullText = nil
+
 function DnD_Trial(msg)
+    if msg == "UB" then
+        fullText = ""
+        return
+    elseif msg:sub(1, 3) == "UT^" then
+        fullText = (fullText or "") .. msg:sub(4)
+        return
+    end
     if msg == "TTX" then
         closing, pending = true, nil
         waiter:Show()
@@ -117,9 +127,11 @@ function DnD_Trial(msg)
     end
     local _, id, nonce, ttl, check, rung, dcs, rewards, text = strsplit("^", msg, 9)
     local t = { id = id, nonce = nonce, title = ttl or "", check = check or "", rung = tonumber(rung) or 0, dcs = {}, rewards = {},
-        text = text or "" }
+        text = (fullText and fullText ~= "") and fullText or text or "" }
+    fullText = nil
     for d in string.gmatch(dcs or "", "[^,]+") do t.dcs[#t.dcs + 1] = tonumber(d) end
     for r in string.gmatch(rewards or "", "[^|]+") do t.rewards[#t.rewards + 1] = r end
+    if #t.dcs == 0 then return end               -- (not a ladder: never put up an empty panel nothing can close)
     closing, pending = false, t
     waiter:Show()
 end

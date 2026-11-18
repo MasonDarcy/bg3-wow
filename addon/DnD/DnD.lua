@@ -1562,7 +1562,7 @@ local function ApplyCharacterPanel()
         local info = STAT_INFO[i]
         local v = sh.abil[i]
         SetStatRow(_G["PlayerStatFrameLeft" .. i], info[2], string.format("|cffffffff%d|r  (%s)", v, ModStr(v)),
-            string.format("%s %d (%s)", info[1], v, ModStr(v)), info[3])
+            string.format("%s %d (%s)", info[1], v, ModStr(v)), info[3] .. (DnD_SaveTip and DnD_SaveTip(i) or ""))
     end
     local dexMod = ModStr(sh.abil[2])
     SetStatRow(PlayerStatFrameRight1, "Armour Class", "|cffffffff" .. sh.ac .. "|r", "Armour Class " .. sh.ac,
@@ -1604,46 +1604,22 @@ close:SetPoint("TOPRIGHT", 0, 0)
 
 local function RenderSheet()
     local sh = S.sheet
-    if not sh then return end
-    local names = { "STR", "DEX", "CON", "INT", "WIS", "CHA" }
-    local lines = { string.format("|cffffd100Level %d %s|r%s", sh.level, sh.class,
-        (sh.subclass or "") ~= "" and ("  |cffc8a0ff" .. sh.subclass .. "|r") or ""), " " }
-    for i = 1, 6 do table.insert(lines, string.format("%s  |cffffffff%2d|r  (%s)", names[i], sh.abil[i], ModStr(sh.abil[i]))) end
-    table.insert(lines, " ")
-    table.insert(lines, "Armour Class  |cffffffff" .. sh.ac .. "|r")
-    table.insert(lines, string.format("Hit Points  |cffffffff%d / %d|r", sh.hp, sh.maxhp))
-    table.insert(lines, "Proficiency  |cffffffff+" .. sh.prof .. "|r")
-    table.insert(lines, (sh.fighter and (sh.dcName .. "  |cffffffff") or "Spell Save DC  |cffffffff") .. sh.dc .. "|r")
-    table.insert(lines, (sh.fighter and "Weapon Attack  |cffffffff+" or "Spell Attack  |cffffffff+") .. sh.atk .. "|r")
-    for _, res in ipairs(sh.res or {}) do
-        table.insert(lines, string.format("%s  |cffffffff%d / %d|r", res.name, res.left, res.max))
+    if not sh or not DnD_SheetColumns then return end
+    -- everything the server knows, in two columns (DnDSaves.lua lays it out)
+    local left, right = DnD_SheetColumns({ sh = sh, skills = S.skills, background = S.background, created = S.created, build = S.build })
+    if not sheet.right then
+        sheet:SetWidth(600)
+        sheetText:SetFontObject(GameFontHighlightSmall)
+        sheetText:SetWidth(282)
+        sheetText:SetJustifyH("LEFT")
+        sheet.right = sheet:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        sheet.right:SetPoint("TOPLEFT", 306, -30)
+        sheet.right:SetWidth(280)
+        sheet.right:SetJustifyH("LEFT")
     end
-    table.insert(lines, "Movement  |cffffffff" .. sh.speed .. " m|r")
-    if (sh.ward or 0) > 0 then table.insert(lines, "Arcane Ward  |cff9ad0ff" .. sh.ward .. "|r") end
-    local _, race = UnitRace("player")
-    if race and DnD_RACE_TRAITS and DnD_RACE_TRAITS[race] then table.insert(lines, "|cff9a8a70Racial traits:|r " .. DnD_RACE_TRAITS[race]) end
-    for pick in string.gmatch(sh.picks or "", "[^,]+") do
-        local kind, what = pick:match("^(%w+):(.+)$")
-        if kind == "subrace" then table.insert(lines, "|cff9a8a70" .. what .. ":|r " .. DnD_SubraceText(what))
-        elseif kind == "asi" then table.insert(lines, "|cff9a8a70Ability Score Improvement:|r " .. what .. " +2")
-        elseif kind == "asi2" then table.insert(lines, "|cff9a8a70Ability Score Improvement:|r " .. what:gsub("%+", " +1, ") .. " +1")
-        elseif kind == "feat" or kind == "feat1" then
-            local name, variant = what:match("^([^:]+):(.+)$")
-            table.insert(lines, "|cff9a8a70" .. (kind == "feat1" and "Starting feat" or "Feat") .. ":|r " .. (name and (name .. " (" .. variant .. ")") or what))
-        elseif kind == "style" then table.insert(lines, "|cff9a8a70Fighting Style:|r " .. what) end
-    end
-    if S.skills and DnDSkillOrder then
-        table.insert(lines, " ")
-        table.insert(lines, "|cffffd100Background|r  " .. (S.background or "?") .. (S.created and "" or "  |cff9a8a70(/bg3 create)|r"))
-        for _, name in ipairs(DnDSkillOrder) do
-            if S.skills[name] then
-                local m = math.floor((sh.abil[DnDSkillAbility[name]] - 10) / 2) + sh.prof
-                table.insert(lines, string.format("%s  |cffffffff%s%d|r", name, m >= 0 and "+" or "", m))
-            end
-        end
-    end
-    sheetText:SetText(table.concat(lines, "\n"))
-    sheet:SetHeight(math.max(120, sheetText:GetHeight() + 44))
+    sheetText:SetText(table.concat(left, "\n"))
+    sheet.right:SetText(table.concat(right, "\n"))
+    sheet:SetHeight(math.max(120, math.max(sheetText:GetHeight(), sheet.right:GetHeight()) + 44))
 end
 
 ---------------------------------------------------------------------------- hide what D&D doesn't use
@@ -3172,6 +3148,7 @@ do
         { "War Caster", "Advantage on the Constitution saves that keep your concentration when you take damage.", nil, "wizard" },
         { "Weapon Master", "+1 Strength or Dexterity, and proficiency with every weapon.", { "STR", "DEX" } },
     }
+    DnD_FEATS = FEATS                              -- (the full sheet shows what each feat does: DnDSaves.lua)
     local hint = up:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     hint:SetJustifyH("LEFT")
     hint:SetWidth(476)
@@ -4168,12 +4145,28 @@ end
 
 local function OnMessage(msg)
     local kind = msg:sub(1, 1)
-    if msg:sub(1, 3) == "TT^" or msg == "TTX" then
-        if DnD_Trial then DnD_Trial(msg) end     -- a trial's ladder (DnDTrials.lua)
+    -- a trial's ladder (DnDTrials.lua): TT^<id>^<nonce>^... - a treat card's text is TT^<prose> too (handled further
+    -- down), so only the numeric id and nonce tell them apart
+    if msg == "UB" or msg:sub(1, 3) == "UT^" or msg:match("^TT%^%d+%^%d+%^") or msg == "TTX" then
+        if DnD_Trial then DnD_Trial(msg) end
+        return
+    end
+    if msg:sub(1, 3) == "SX^" or msg:sub(1, 3) == "SD^" then
+        if DnD_SetDetails then DnD_SetDetails(msg) end   -- the sheet's skills and details (DnDSaves.lua)
+        RenderSheet()
+        return
+    end
+    if msg:sub(1, 3) == "SV^" then
+        if DnD_SetSaves then DnD_SetSaves(msg) end   -- saving throws (DnDSaves.lua), sent after each sheet
+        RenderSheet()
+        if PaperDollFrame and PaperDollFrame:IsVisible() then ApplyCharacterPanel() end
         return
     end
     if msg:sub(1, 3) == "RZ^" then
         S.resolvedBy = msg:sub(4)            -- who settled the talk (their instrument plays with the RESOLVED banner)
+        -- (not grouped with them, their instrument may not be known yet: ask, so the next one plays it - this one
+        -- falls back to the fanfare)
+        if DnD_AskInstrument then DnD_AskInstrument(S.resolvedBy) end
         return
     end
     -- levelling (before "L", the log): LU = the level-up popup, LP = a choice still to make
@@ -4213,7 +4206,7 @@ local function OnMessage(msg)
         DnD_TreatCardBegin()
         return
     elseif msg == "YO" or msg == "YD" or msg == "YK" or msg:sub(1, 3) == "YC^" or msg:sub(1, 3) == "YF^" or msg:sub(1, 3) == "YL^" or msg:sub(1, 3) == "YT^"
-        or msg:sub(1, 3) == "YE^" or msg:sub(1, 3) == "Y+^" or msg:sub(1, 3) == "YN^" then
+        or msg:sub(1, 3) == "YE^" or msg:sub(1, 3) == "Y+^" or msg:sub(1, 3) == "YN^" or msg:sub(1, 3) == "YM^" then
         if DnD_Journal then DnD_Journal(msg) end        -- the Journal (DnDJournal.lua)
         return
     elseif msg == "JO" or msg == "JD" or msg == "JX" or msg:sub(1, 3) == "JE^" or msg:sub(1, 3) == "JS^" or msg:sub(1, 3) == "JV^" then
@@ -4522,4 +4515,5 @@ end
 
 -- for DnDGames.lua (its own file: this chunk is at Lua's 200-local limit)
 DnD_API = { Sfx = function(cue) return Sfx(cue, 0.04) end, SfxAny = function(cue, gap, force) return Sfx(cue, gap, force) end,
+    Banner = function(text) Banner(text) end,
     Muted = function() return DnDSaved and (DnDSaved.mute or (DnDSaved.sfxOff and DnDSaved.sfxOff.games)) end }

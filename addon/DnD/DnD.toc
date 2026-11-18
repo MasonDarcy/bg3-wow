@@ -8,6 +8,7 @@ DnDSounds.lua
 DnDSkin.lua
 DnDSpellText.lua
 DnDRaces.lua
+DnDSaves.lua
 DnD.lua
 DnDUnits.lua
 DnDInstruments.lua

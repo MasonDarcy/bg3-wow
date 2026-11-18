@@ -1311,13 +1311,22 @@ local function StartCipher()
     end
     local function Turn(i, d)
         for _, j in ipairs(Linked(i)) do
-            if wheels[j] then wheels[j].pos = (wheels[j].pos + d) % ring end
+            if wheels[j] then
+                wheels[j].pos = (wheels[j].pos + d) % ring
+                wheels[j].flash = 0.45                     -- (shows which wheels a turn moved)
+            end
         end
+    end
+    -- the gearing, drawn between the wheels: easy drives the next wheel only (>>), hard both ways (<<>>) - players
+    -- took a neighbour turning with it for a broken wheel
+    for i = 1, n - 1 do
+        Label(ox + i * cw, H / 2 + 10, Hard() and "<>" or ">", 18, 0.75, 0.55, 0.2)
     end
     local scramble = Hard() and 7 or 5
     for _ = 1, scramble do Turn(math.random(1, n), math.random(0, 1) == 0 and 1 or -1) end
     local function Solved() for _, w in ipairs(wheels) do if w.pos ~= w.want then return false end end return true end
     if Solved() then Turn(1, 1) end
+    for _, w in ipairs(wheels) do w.flash = 0 end         -- (the scramble isn't a turn of yours: nothing flashes)
     local moves = scramble * 2 + 6
     local function Draw()
         for _, w in ipairs(wheels) do
@@ -1332,6 +1341,23 @@ local function StartCipher()
     DnDGame_State = { wheels = wheels, Linked = Linked, ring = ring, cw = cw, ox = ox }
     Draw()
     Status()
+    -- pointing at a wheel lights every wheel that will turn with it; a wheel that just turned flashes
+    Cur().tick = function(dt)
+        local mx, my = Cursor()
+        local hover = (mx and my and my >= H / 2 - 60 and my <= H / 2 + 80) and math.floor((mx - ox) / cw) + 1 or nil
+        local lit = {}
+        if hover and hover >= 1 and hover <= n then for _, j in ipairs(Linked(hover)) do lit[j] = true end end
+        for j, w in ipairs(wheels) do
+            w.flash = math.max(0, (w.flash or 0) - dt)
+            if w.flash > 0 then
+                w.big:SetTextColor(1, 0.85, 0.3)
+            elseif lit[j] then
+                w.big:SetTextColor(0.7, 0.3, 0.05)
+            else
+                w.big:SetTextColor(0.2, 0.12, 0.05)
+            end
+        end
+    end
     stage:SetScript("OnMouseDown", function()
         if Cur().done then return end
         local mx, my = Cursor()
@@ -1349,8 +1375,9 @@ local function StartCipher()
             Lose("The wheels jam fast.")
         end
     end)
-    hint:SetText("|cffc8b890Click above or below a wheel's letter to turn it. " ..
-        (Hard() and "Each wheel turns both its neighbours too." or "Each wheel turns the one to its right too."))
+    hint:SetText("|cffc8b890Click above or below a wheel's letter to turn it. The wheels are geared: " ..
+        (Hard() and "turning one turns BOTH its neighbours too (<>)." or "turning one turns the wheel to its RIGHT too (>).") ..
+        " Point at a wheel to see what moves with it. Start from one end.|r")
 end
 
 -- ================================================================== tracks: read the trail

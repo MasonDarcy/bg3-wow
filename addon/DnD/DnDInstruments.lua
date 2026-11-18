@@ -182,23 +182,38 @@ function DnD_InstrumentPicker()
     f:Show()
 end
 
--- a new character (nothing chosen yet) is asked once, a little after arriving - not in a fight or a talk
+-- a new character (nothing chosen yet) is asked once, a little after arriving - not in a fight, a talk, or while the
+-- character builder or a level-up card is open (a new character builds first, then picks subrace and feat)
 local ask = CreateFrame("Frame")
-ask:RegisterEvent("PLAYER_ENTERING_WORLD")
-ask:SetScript("OnEvent", function(self)
-    self:UnregisterEvent("PLAYER_ENTERING_WORLD")
-    local wait = 8
-    self:SetScript("OnUpdate", function(_, elapsed)
+local function Busy()
+    return UnitAffectingCombat("player") or (DnDTalk and DnDTalk:IsShown())
+        or (DnDCreate and DnDCreate:IsShown()) or (DnDLevelUp and DnDLevelUp:IsShown())
+end
+local function AskLater(wait)
+    ask:SetScript("OnUpdate", function(self, elapsed)
         wait = wait - elapsed
         if wait > 0 then return end
         wait = 5
         if not DnDSaved or DnDSaved.instrument then self:SetScript("OnUpdate", nil) return end
-        if UnitAffectingCombat("player") or (DnDTalk and DnDTalk:IsShown())
-            or (DnDLevelUp and DnDLevelUp:IsShown()) then return end   -- (a new character's subrace and feat first)
+        if Busy() then return end
         local any = false
         for _, inst in ipairs(INSTRUMENTS) do if Count(inst.id) > 0 then any = true end end
         if not any then self:SetScript("OnUpdate", nil) return end   -- (no stings in the bank yet: don't ask)
         self:SetScript("OnUpdate", nil)
         DnD_InstrumentPicker()
     end)
+end
+ask:RegisterEvent("PLAYER_ENTERING_WORLD")
+ask:SetScript("OnEvent", function(self)
+    self:UnregisterEvent("PLAYER_ENTERING_WORLD")
+    AskLater(8)
+    -- the builder opening over an unanswered prompt (the server can open it): step aside, ask again once it's done
+    if DnDCreate then
+        DnDCreate:HookScript("OnShow", function()
+            if f:IsShown() and DnDSaved and not DnDSaved.instrument then
+                f:Hide()
+                AskLater(3)
+            end
+        end)
+    end
 end)

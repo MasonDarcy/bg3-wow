@@ -474,6 +474,10 @@ def main():
     print(f"monster faction templates: {len(monster_factions())}; wrote {OUT}")
     import make_treats_sql
     make_treats_sql.main()
+    import make_skill_rules_sql
+    make_skill_rules_sql.main()
+    import make_harmless_fires_sql
+    make_harmless_fires_sql.main()
 
 
 if __name__ == "__main__":

@@ -85,6 +85,50 @@ function Set-Realmlist {
     }
 }
 
+# A client copied from another server's can carry that server's addons, loose Interface files and patches (the old
+# kit never said to remove addons). Before WoW starts, anything that isn't BG3-WoW's or stock goes to "_other server"
+# beside Wow.exe - moved, never deleted, so it can be put back. Only with the manifest in hand (it says what's ours).
+$StockDataMpq = @('common.mpq', 'common-2.mpq', 'expansion.mpq', 'lichking.mpq', 'patch.mpq', 'patch-2.mpq', 'patch-3.mpq')
+function Move-Leftovers {
+    if (-not $script:Manifest) { return @() }
+    $ours = @{}
+    foreach ($f in @($script:Manifest.files)) { $ours[($f.path -replace '/', '\').ToLower()] = $true }
+    $oursAddons = @{}
+    foreach ($k in $ours.Keys) { if ($k -match '^interface\\addons\\([^\\]+)\\') { $oursAddons[$Matches[1]] = $true } }
+    $away = Join-Path $ClientDir '_other server'
+    $moved = @()
+    $todo = @()
+    $iface = Join-Path $ClientDir 'Interface'
+    foreach ($d in @(Get-ChildItem -LiteralPath $iface -Force -ErrorAction SilentlyContinue)) {
+        if ($d.Name -ieq 'AddOns' -and $d.PSIsContainer) {
+            foreach ($a in @(Get-ChildItem -LiteralPath $d.FullName -Force -ErrorAction SilentlyContinue)) {
+                if (-not $oursAddons.ContainsKey($a.Name.ToLower()) -and $a.Name -notlike 'Blizzard_*') { $todo += $a }
+            }
+        } else { $todo += $d }                       # (a stock client has nothing loose in Interface but AddOns)
+    }
+    $data = Join-Path $ClientDir 'Data'
+    foreach ($m in @(Get-ChildItem -LiteralPath $data -Filter *.mpq -File -ErrorAction SilentlyContinue)) {
+        if ($StockDataMpq -notcontains $m.Name.ToLower() -and -not $ours.ContainsKey("data\$($m.Name.ToLower())")) { $todo += $m }
+    }
+    foreach ($loc in @(Get-ChildItem -LiteralPath $data -Directory -ErrorAction SilentlyContinue)) {
+        foreach ($m in @(Get-ChildItem -LiteralPath $loc.FullName -Filter 'patch-*.mpq' -File -ErrorAction SilentlyContinue)) {
+            if ($m.Name -match '^patch-[a-z]{4}-(.+)\.mpq$' -and @('2', '3') -notcontains $Matches[1]) { $todo += $m }
+        }
+    }
+    foreach ($item in $todo) {
+        $rel = $item.FullName.Substring($ClientDir.TrimEnd('\').Length + 1)
+        $dest = Join-Path $away $rel
+        try {
+            New-Item -ItemType Directory -Force (Split-Path $dest) | Out-Null
+            if (Test-Path -LiteralPath $dest) { Remove-Item -LiteralPath $dest -Recurse -Force }
+            Move-Item -LiteralPath $item.FullName -Destination $dest -Force
+            $moved += $rel
+            Write-Log "Moved leftover $rel to _other server"
+        } catch { Write-Log "Could not move leftover ${rel}: $($_.Exception.Message)" }
+    }
+    return $moved
+}
+
 # Fullscreen in the 3.3.5 client often goes black on alt-tab with modern Windows, so default to a
 # maximized window. Only fills in missing settings, so an in-game change to fullscreen sticks.
 function Set-DisplayDefaults {
@@ -451,6 +495,12 @@ $btnPlay.Add_Click({
             # The launcher updated itself: reopen the new version.
             Start-Process (Join-Path $ClientDir 'Play BG3.cmd') -WindowStyle Hidden
             $form.Close(); return
+        }
+        $moved = @(Move-Leftovers)
+        if ($moved.Count) {
+            [Windows.Forms.MessageBox]::Show("Moved $($moved.Count) thing(s) left over from another server out of the way " +
+                "(addons, patches) - they're in the '_other server' folder next to Wow.exe if you ever want them back.",
+                'BG3-WoW', 'OK', 'Information') | Out-Null
         }
         Set-Realmlist
         Set-DisplayDefaults

@@ -55,7 +55,12 @@ CREATE TABLE `dnd_story_world` (`guid` INT UNSIGNED NOT NULL, `cond` VARCHAR(255
   PRIMARY KEY (`guid`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 DROP TABLE IF EXISTS `dnd_story_rumor`;
 CREATE TABLE `dnd_story_rumor` (`id` INT UNSIGNED NOT NULL, `zone` INT UNSIGNED NOT NULL, `cond` VARCHAR(255) NOT NULL,
-  `text` VARCHAR(500) NOT NULL, PRIMARY KEY (`id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;""")
+  `text` VARCHAR(500) NOT NULL, PRIMARY KEY (`id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+DROP TABLE IF EXISTS `dnd_story_milestone`;
+CREATE TABLE `dnd_story_milestone` (`id` VARCHAR(32) NOT NULL, `cond` VARCHAR(255) NOT NULL, `title` VARCHAR(64) NOT NULL,
+  `headline` VARCHAR(255) NOT NULL, `sender` INT UNSIGNED NOT NULL, `subject` VARCHAR(64) NOT NULL, `letter` VARCHAR(1000) NOT NULL,
+  `money` INT UNSIGNED NOT NULL, `item` INT UNSIGNED NOT NULL, `sort` SMALLINT UNSIGNED NOT NULL,
+  PRIMARY KEY (`id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;""")
 
     def insert(table, cols, rows):
         if rows:
@@ -105,6 +110,15 @@ CREATE TABLE `dnd_story_rumor` (`id` INT UNSIGNED NOT NULL, `zone` INT UNSIGNED 
         assert len(text) <= 500, f"rumor {i} is too long"
         rows.append(f"({i}, {zone}, '{q(cond)}', '{q(text)}')")
     insert("dnd_story_rumor", ["id", "zone", "cond", "text"], rows)
+    rows = []
+    ids = set()
+    for i, (mid, cond, title, headline, sender, subject, letter, money, item) in enumerate(getattr(story, "MILESTONES", []), 1):
+        check_cond(cond, f"milestone {mid}")
+        assert mid not in ids and len(title) <= 64 and len(subject) <= 64 and len(letter) <= 1000 and len(headline) <= 255, mid
+        ids.add(mid)
+        rows.append(f"('{q(mid)}', '{q(cond)}', '{q(title)}', '{q(headline)}', {sender}, '{q(subject)}', '{q(letter)}', "
+                    f"{money}, {item}, {i})")
+    insert("dnd_story_milestone", ["id", "cond", "title", "headline", "sender", "subject", "letter", "money", "item", "sort"], rows)
     # the bodies: a stock creature's look, lying dead (stand state 7, the dead flag), not selectable, not attackable,
     # no script and nothing to say
     clo, chi = story.CORPSE_RANGE

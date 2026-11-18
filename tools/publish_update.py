@@ -62,6 +62,31 @@ def stage():
                 .replace("__ZT_NETWORK__", ZEROTIER_NETWORK))
     put(launcher.encode("utf-8-sig"), "Launcher/launcher.ps1")    # (PowerShell 5.1 wants the BOM)
     put(PLAY_CMD.encode("ascii"), "Play BG3.cmd")
+    stage_installer()
+
+
+# The installer: one double-clickable file. Its first lines are a batch file that runs the rest as PowerShell (the
+# "<# :" line is a label to cmd and opens a comment to PowerShell). Served at /Install-BG3-WoW.cmd beside the manifest
+# (not in it: launchers never fetch it), and copied to C:/dev/bg3-wow-friend to send by hand.
+INSTALLER_HEAD = ('<# : BG3-WoW installer - double-click this file\r\n'
+                  '@echo off\r\n'
+                  'set "BG3_SELF=%~f0"\r\n'
+                  'start "" powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command '
+                  '"try { iex ([IO.File]::ReadAllText($env:BG3_SELF)) } catch { Add-Type -AssemblyName System.Windows.Forms; '
+                  '[Windows.Forms.MessageBox]::Show($_.Exception.Message, \'BG3-WoW installer\') | Out-Null }"\r\n'
+                  'exit /b\r\n'
+                  '#>\r\n')
+
+
+def stage_installer():
+    src = (ROOT / "tools" / "launcher" / "installer.ps1").read_text(encoding="utf-8-sig")
+    src = (src.replace("__SERVER_IP__", LAN_ADDRESS).replace("__UPDATE_PORT__", str(UPDATE_PORT))
+           .replace("__AUTH_PORT__", str(AUTH_PORT)).replace("__ZT_NETWORK__", ZEROTIER_NETWORK))
+    body = INSTALLER_HEAD + src.replace("\r\n", "\n").replace("\n", "\r\n")
+    data = body.encode("ascii")                                  # (no BOM: cmd would choke on it; the script is ASCII)
+    for dest in (UPD / "Install-BG3-WoW.cmd", UPD.parent / "Install-BG3-WoW.cmd"):
+        if not dest.exists() or dest.read_bytes() != data:
+            dest.write_bytes(data)
 
 
 def publish():

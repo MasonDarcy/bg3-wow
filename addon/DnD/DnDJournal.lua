@@ -5,6 +5,7 @@
 --   YT^thread^title / YE^thread^text / Y+^more     a thread and its entries so far (in order)
 --   YD                                   done
 --   YN^thread title                      a new entry: a toast
+--   YM^title^headline                    a milestone: a banner, a fanfare, a line in chat (and mail)
 -- Sends "journal" (send it all again). Open it with /journal, the key binding, or the book on the character strip.
 
 local PW, PH = 560, 440
@@ -254,6 +255,13 @@ function DnD_Journal(msg)
         J.log[#J.log + 1] = { at = tonumber(f[2]) or 0, who = f[3] or "?", kind = f[4] or "", text = table.concat(f, "^", 5) }
         if #J.log > 300 then table.remove(J.log, 1) end
         if P:IsShown() and J.tab == "chronicle" then Render() end
+    elseif k == "YM" then
+        -- a milestone: a thread has turned, for the whole world - the banner, a fanfare, the headline, and a letter on
+        -- its way to every character's mailbox
+        if DnD_API and DnD_API.Banner then DnD_API.Banner(f[2] or "") end
+        if not (DnD_API and DnD_API.SfxAny and DnD_API.SfxAny("cleared", 0, false)) then PlaySound("LEVELUPSOUND") end
+        DEFAULT_CHAT_FRAME:AddMessage("|cffffd100" .. (f[2] or "") .. ":|r |cffe8d8a8" .. table.concat(f, "^", 3) ..
+            "|r  |cff9a8a70(A letter is waiting at your mailbox.)|r")
     elseif k == "YN" then
         toastText:SetText("Journal updated: " .. (f[2] or ""))
         toast.t0 = GetTime()

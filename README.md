@@ -297,7 +297,7 @@ effects ("flag", "flag=3", "!flag", "rep:ironforge+1", "lean-1") apply once, the
 encounter's `OUTCOMES` (peace / sour / fight) apply on its first ending. Options `need()` story conditions ("story:x",
 "!story:x", "rep:ironforge>=2", "lean<=-2", "resolved:<id>", "found:<flag>" - anyone has taken that find), and so do the Journal's thread entries, alternate
 openings (`STARTS`), encounters the story takes away (`ABSENT`: hidden, and counted as resolved for everyone - their
-XP is paid), story spawns (`WORLD`, `WORLD_SPAWNS`: hidden in phase 1 << 30 until their condition holds; `CORPSES` are bodies for crime scenes - lying dead, never clickable, usually shown until `resolved:<encounter>`) and villagers'
+XP is paid), story spawns (`WORLD`, `WORLD_SPAWNS`: hidden in phase 1 << 30 until their condition holds; `CORPSES` are bodies for crime scenes - lying dead, never clickable, usually shown until `resolved:<encounter>`). `MILESTONES` are a thread's turning points: when one's condition first holds, everyone online gets a banner (`YM^`, `DnDJournal.lua`) and every character a letter with a reward from the people involved (`CheckMilestones` in `DndStory.cpp`; ones already true at start-up are mailed quietly; never during a self-test) and villagers'
 rumours (`RUMORS`). A new Journal entry tells everyone online. Self-test bots never write it. The Journal: `/journal`,
 a key binding, or the book on the character strip - Threads, Chronicle, Standing, Finds. The Chronicle
 (`dnd_story_log`) is one shared record of encounters settled, new Journal entries, standing and finds, with who did it.
@@ -484,3 +484,11 @@ staged for the next start). `scripts/start.ps1` publishes on every start (`tools
 addon and launcher into `C:\dev\bg3-wow-friend\updates`, the version going up only on a change; a line in `news.txt`
 there shows in their launcher) and keeps `tools/update_server.py` serving it on port 8087 (opened by
 `open-firewall.ps1`).
+The easy way in for a friend who has any WoW 3.3.5a client: send them `http://10.62.26.7:8087/Install-BG3-WoW.cmd` (also
+written to `C:\dev\bg3-wow-friend\Install-BG3-WoW.cmd`). It's `tools/launcher/installer.ps1` behind a few batch lines
+(`publish_update.py` builds it, address filled in): a window in the launcher's look that checks ZeroTier and the host,
+finds their 3.3.5a folder, copies it to a new BG3-WoW folder (never touching theirs; without Cache, WTF, Logs, other
+addons, other servers' patches - only the stock MPQs - or an old realmlist), downloads every file in the manifest,
+sets the realmlist and a windowed default, puts a BG3-WoW shortcut on the desktop and in the Start menu, and opens the
+launcher. Re-running carries on (copied files are skipped by size and time, downloads by SHA-256). Checks from here:
+`BG3_INSTALL_PREVIEW=<png>` draws the window, `BG3_INSTALL_TEST=<src>|<dest>` installs with no window or shortcuts.

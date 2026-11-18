@@ -167,7 +167,7 @@ def build_spells():
          "doesn't use movement and doesn't provoke Opportunity Attacks.", [E(DUMMY, T_DEST_DEST, radius=RAD_1)], R_JUMP,
          icon=3149, visual=0, clear_attr_ex=True, family=FLAG_JUMP)
     make(200006, 11976, "Shove", "Bonus Action", "Athletics contest against the target's Athletics or Acrobatics. "
-         "On a success the target is pushed 4.5 m away.", hit, R_MELEE, icon=280)
+         "On a success the target is pushed 4.5 m away. An ally lets you: no contest.", [E(DUMMY, T_ANY)], R_MELEE, icon=280)
     # Help: a friendly target (cloned from Lesser Heal), with Resurrection's icon
     make(200010, 2050, "Help", "Action", "Help an ally who is down back to their feet: they get up with 1 hit point.\n"
          "Stand next to them.", [E(DUMMY, T_ALLY)], R_MELEE, icon=s.get(2006, 133))
