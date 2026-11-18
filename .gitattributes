@@ -1,0 +1,24 @@
+# Line endings: every text file is stored and checked out with LF (Windows editors and Python's write_text make CRLF here).
+* text=auto eol=lf
+# Windows batch files keep CRLF (cmd.exe can misread labels and gotos in LF files)
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# binary assets: never touched
+*.ogg binary
+*.wav binary
+*.mp3 binary
+*.png binary
+*.gif binary
+*.jpg binary
+*.tga binary
+*.blp binary
+*.psd binary
+*.aseprite binary
+*.pdf binary
+*.dll binary
+*.exe binary
+*.zip binary
+*.mpq binary
+*.MPQ binary
+*.dbc binary
