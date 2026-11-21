@@ -207,6 +207,7 @@ import shops  # noqa: E402
 import guards  # noqa: E402
 from coldridge import NPCS, STATS, VENOM, ZONES, DIALOGUE, DIALOGUE_SETTINGS, ENCOUNTERS, CAMERA_ENTRY, GATES, MINIONS, LEGENDARY, ZONE_MAPS  # noqa: E402
 import endgame  # noqa: E402
+import throwables  # noqa: E402
 import casters  # noqa: E402
 import carried  # noqa: E402
 import loot  # noqa: E402
@@ -489,6 +490,7 @@ def main():
     (OUT / "2026_11_09_01_world_strip.sql").write_text(strip_sql(), encoding="utf-8", newline="\n")
     (OUT / "2026_11_09_02_coldridge.sql").write_text(coldridge_sql(), encoding="utf-8", newline="\n")
     (OUT / "2026_11_15_00_dnd_endgame.sql").write_text(endgame.sql(), encoding="utf-8", newline="\n")
+    (OUT / "2026_11_21_01_dnd_throwables.sql").write_text(throwables.sql(), encoding="utf-8", newline="\n")
     import make_story_sql
     make_story_sql.check_dialogue(DIALOGUE)
     (OUT / "2026_11_16_00_dnd_story.sql").write_text(make_story_sql.sql(set(DIALOGUE), {e[0] for e in ENCOUNTERS}),

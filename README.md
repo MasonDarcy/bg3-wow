@@ -510,7 +510,25 @@ binding - free, in a fight or out. A passive check, 10 + the better of Perceptio
 (Nature, Arcana, Religion, History), against a DC by how dangerous it is (10 / 12 / 14 / 16 by XP): below DC - 5 only what
 it is and how hurt; from DC - 5 armour, hit points, speed, attacks; from the DC abilities, resistances, immunities,
 vulnerabilities, venom; from DC + 5 the numbers - attack bonuses, damage, spells and uses left, legendary actions, its
-weakest save. Tests: `selftest.py inspect.`.
+weakest save. The eye on the minimap watches: the panel stays open and follows whatever you target, read again
+(at most twice a second) as a target's health changes, until it's clicked again or the panel is closed (remembered per
+character). Tests: `selftest.py inspect.`, `python tools/smoke_inspect.py` (offline).
+Throwing (`ThrowFromBag` in `DndSpells.cpp`; the throw bar `addon/DnD/DnDThrow.lua`, opened with `/bg3 throw` or its
+key binding; junk in `tools/throwables.py`): anything throwable you carry goes on the bar - spare throwing weapons
+(daggers, handaxes, javelins, spears, light hammers: their own dice, proficiency and magic), junk (rocks, bottles, a
+skull, an old boot, rotten eggs, a pouch of sand, a weighted net, a heavy stone: an improvised weapon, its dice and
+Strength, proficient only with Tavern Brawler, some with a small effect on a hit - poisoned, blinded, restrained, prone,
+DC 10) and the grenades - plus the main-hand weapon if it flies (Throw, which brings it back). A click throws it at your
+target as your Action (Extra Attack throws again); past normal range out to long range at disadvantage. What doesn't
+break lands at the target's feet on a hit, a few metres past on a miss: a glint anyone can click to pick it up
+(`go_dnd_thrown`, half an hour). The fallen leave junk by what they are (`JUNK` in `tools/loot.py`). Tests:
+`selftest.py throw.`, `python tools/smoke_throw.py` (offline).
+The placement review (`/bg3 review`, or `.dnd review [first|stop|good|note <text>]`; GM accounts only; `ReviewMessage` in
+`DndPlacement.cpp`, panel `addon/DnD/DnDReview.lua`): the host walks every built encounter group in level order, sent to
+a spot in sight of each (about 12 m from its middle, on walkable ground) in GM mode, so nothing aggros and no conversation
+opens. Type `good` or a note (Enter), or use the buttons (Good, Note, Back, Skip, Again, Stop); marks go in
+`characters.dnd_placement_review` and a walk resumes at the first group nobody has marked. `python tools/review_notes.py`
+lists the notes with where each group stands (`--all`, `--test`, `--clear ID` once fixed). Tests: `selftest.py review.`.
 Where a roll's numbers come from: every attack sends `RW^<to hit>^<damage>` before its `RA^` (the builders - weapon,
 ranged, thrown, off-hand - say what they add: the ability, proficiency or "not proficient with X", a magic weapon,
 Archery, Tavern Brawler, Rage, Dueling; AttackRoll adds weather, Bane, Bless, Inspiration, Cutting Words and the reasons

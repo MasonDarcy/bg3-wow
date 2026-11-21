@@ -3,4 +3,5 @@
     <Binding name="DND_SHEET">DnD_ToggleSheet()</Binding>
     <Binding name="DND_JOURNAL">DnD_ToggleJournal()</Binding>
     <Binding name="DND_INSPECT">DnD_InspectTarget()</Binding>
+    <Binding name="DND_THROW">DnD_ToggleThrow()</Binding>
 </Bindings>

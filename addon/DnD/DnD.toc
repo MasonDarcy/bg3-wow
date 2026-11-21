@@ -11,6 +11,8 @@ DnDRaces.lua
 DnDSaves.lua
 DnDEffects.lua
 DnDInspect.lua
+DnDReview.lua
+DnDThrow.lua
 DnDZoneMap.lua
 DnD.lua
 DnDUnits.lua

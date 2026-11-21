@@ -4221,6 +4221,14 @@ local function OnMessage(msg)
         if msg ~= "SG" then RenderSheet() end
         return
     end
+    if msg == "TL" or msg:sub(1, 3) == "TL^" or msg:sub(1, 4) == "TL+^" then
+        if DnD_ThrowList then DnD_ThrowList(msg) end      -- what you could throw (DnDThrow.lua)
+        return
+    end
+    if msg:sub(1, 3) == "RV^" then
+        if DnD_Review then DnD_Review(msg) end            -- the host's placement review (DnDReview.lua)
+        return
+    end
     if msg == "IE" or msg:sub(1, 3) == "IH^" or msg:sub(1, 3) == "IL^" then
         if DnD_Inspect then DnD_Inspect(msg) end           -- what you can tell about your target (DnDInspect.lua)
         return
@@ -4542,6 +4550,10 @@ SlashCmdList["BGTHREE"] = function(arg)
         end
     elseif arg == "create" then
         DnD_OpenCreate()
+    elseif arg == "throw" then
+        if DnD_ToggleThrow then DnD_ToggleThrow() end
+    elseif arg:sub(1, 6) == "review" then
+        if DnD_ReviewSlash then DnD_ReviewSlash(arg) end
     elseif arg == "inspect" then
         if DnD_InspectTarget then DnD_InspectTarget() end
     elseif arg == "sound" or arg == "sounds" then

@@ -53,6 +53,18 @@ WEAPONS = [
 RANGED = [(("longbow",), 2506), (("shortbow",), 2504), (("crossbow",), 15807)]
 ARMOUR = shops.LIGHT_MEDIUM
 
+# junk to throw (tools/throwables.py): what a creature might have on it, by what it is
+ROCK, HEAVY_STONE, BOTTLE, ROTGUT, EGG, SKULL, BOOT, POT, SAND, NET = 5741, 4553, 45195, 38626, 30506, 6297, 45199, 9334, 3010, 33846
+JUNK = [
+    (("trogg", "kobold", "gnoll", "ogre", "giant"), [ROCK, ROCK, HEAVY_STONE]),
+    (("pirate", "sailor", "marine", "smuggler", "bandit", "thug", "brigand", "defias", "footpad", "highwayman", "drunk",
+      "mercenary", "rogue"), [BOTTLE, BOTTLE, ROTGUT, SAND]),
+    (("murloc", "fisher", "netter", "coastrunner", "tidehunter"), [NET, ROCK]),
+    (("farmer", "peasant", "villager", "refugee", "labourer", "laborer", "miner", "worker", "peon"), [EGG, POT, BOOT, ROCK]),
+]
+JUNK_ANY = [ROCK, BOTTLE, BOOT, POT, EGG, SAND]
+JUNK_CHANCE = 20
+
 
 def boss_encounters(encounters):
     """each zone's boss encounters: its two best-paying (ties included), if they stand well above the zone's middle
@@ -111,11 +123,14 @@ def column(entry, stat, ctype, family, caster, boss):
         trophies(DRAGON)
     elif ctype == 6:                                      # undead
         out.append(_token(30, BONES))
+        out.append(_token(15, [SKULL]))
         if any(s in name for s in SAILORS):
             out += [f"c:60:{xp}-{xp * 3}", _token(10, [1175])]
     elif ctype == 4:                                      # elementals: nothing but what the golems are made of
         if "golem" in name:
             out.append(_token(50, [GOLEM_PARTS]))
+        elif any(k in name for k in ("earth", "rock", "stone", "boulder")):
+            out.append(_token(30, [ROCK, HEAVY_STONE]))
     elif ctype == 7 and any(b in name for b in BRUTES):
         trophies(BRUTE_TROPHY)
         out.append(_token(10, FOOD))
@@ -134,6 +149,7 @@ def column(entry, stat, ctype, family, caster, boss):
         if gear:
             out.append(_token(4, gear))
         out.append(_token(1.5, [rng.choice(ARMOUR)]))
+        out.append(_token(JUNK_CHANCE, next((j for keys, j in JUNK if any(k in name for k in keys)), JUNK_ANY), (1, 2)))
     if boss:
         # one thing worth having, always: a greater potion, a 2nd-level scroll, a flask to throw, or (one in four) gear
         pool = [GREATER_POTION] * 4 + rng.sample(shops.SCROLLS2, 3) + rng.sample(shops.GRENADES1, 2)

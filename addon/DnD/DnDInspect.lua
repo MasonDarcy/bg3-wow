@@ -130,18 +130,136 @@ eye:SetScript("OnEnter", function(self)
 end)
 eye:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
+-- ---------------------------------------------------------------- watching: the minimap eye
+-- Click it and the panel stays open and follows whatever you target - a new creature is read at once, a hurt one is
+-- read again as its health changes - and says so when there's nothing to read, instead of closing. Click it again
+-- (or close the panel) to stop. Remembered per character (DnDSaved.inspectWatch).
+local watching = false
+local mini, miniIcon
+local function IsCreature()
+    return UnitExists("target") and not UnitIsPlayer("target") and not UnitIsDead("target")
+end
+local function ShowNothing()
+    head = { name = "Nothing to inspect", kind = "", tier = -1, how = "", more = "" }
+    lines = { { "", UnitExists("target") and UnitIsDead("target") and "It's dead. Nothing more to learn from it."
+        or "Target a creature and what you can tell about it shows here." } }
+    Render()
+    sub:SetText("|cff9a8a70watching - the panel follows your target|r")
+    foot:SetText("Click the eye on the minimap, or close this, to stop watching.")
+end
+local function MiniShow()
+    if not miniIcon then return end
+    miniIcon:SetDesaturated(not watching)
+    miniIcon:SetVertexColor(watching and 1 or 0.75, watching and 1 or 0.75, watching and 1 or 0.75)
+end
+local function Watch(on)
+    watching = on and true or false
+    if DnDSaved then DnDSaved.inspectWatch = watching end
+    MiniShow()
+    if watching then
+        if IsCreature() then Ask() else ShowNothing() end
+    elseif panel:IsShown() then
+        panel:Hide()
+    end
+end
+panel:HookScript("OnHide", function() if watching then Watch(false) end end)
+
+do
+    local b = CreateFrame("Button", "DnDInspectButton", Minimap)
+    b:SetWidth(31)
+    b:SetHeight(31)
+    b:SetFrameStrata("MEDIUM")
+    b:SetFrameLevel(8)
+    b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    b:RegisterForDrag("LeftButton")
+    b:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
+    local bg = b:CreateTexture(nil, "BACKGROUND")
+    bg:SetTexture("Interface\\Minimap\\UI-Minimap-Background")
+    bg:SetWidth(20)
+    bg:SetHeight(20)
+    bg:SetPoint("TOPLEFT", 7, -5)
+    miniIcon = b:CreateTexture(nil, "ARTWORK")
+    miniIcon:SetTexture("Interface\\Icons\\Ability_EyeOfTheOwl")
+    miniIcon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    miniIcon:SetWidth(19)
+    miniIcon:SetHeight(19)
+    miniIcon:SetPoint("TOPLEFT", 6, -6)
+    local border = b:CreateTexture(nil, "OVERLAY")
+    border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
+    border:SetWidth(53)
+    border:SetHeight(53)
+    border:SetPoint("TOPLEFT")
+    local function Place()
+        local a = math.rad((DnDSaved and DnDSaved.inspectButtonAngle) or 250)
+        b:ClearAllPoints()
+        b:SetPoint("CENTER", Minimap, "CENTER", math.cos(a) * 80, math.sin(a) * 80)
+    end
+    b:SetScript("OnDragStart", function(self)
+        self:SetScript("OnUpdate", function()
+            local mx, my = Minimap:GetCenter()
+            local cx, cy = GetCursorPosition()
+            local sc = Minimap:GetEffectiveScale()
+            if DnDSaved then DnDSaved.inspectButtonAngle = math.deg(math.atan2(cy / sc - my, cx / sc - mx)) end
+            Place()
+        end)
+    end)
+    b:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end)
+    b:SetScript("OnClick", function(self, button)
+        PlaySound("igMainMenuOptionCheckBoxOn")
+        Watch(not watching)
+    end)
+    b:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+        GameTooltip:AddLine("Inspect" .. (watching and "  |cff60ff60(watching)|r" or ""), 1, 0.82, 0)
+        GameTooltip:AddLine("Click: keep the inspect panel open, following whatever you target", 1, 1, 1, true)
+        GameTooltip:AddLine("Drag to move", 0.6, 0.6, 0.6)
+        GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    b:SetScript("OnShow", Place)
+    DnDInspectPlace = Place
+    MiniShow()
+end
+
+-- a hurt target is read again, at most twice a second (the server's numbers: hit points, spells left)
+local pending, since = false, 0
+local throttle = CreateFrame("Frame")
+throttle:SetScript("OnUpdate", function(_, dt)
+    since = since + dt
+    if pending and since >= 0.5 then
+        pending, since = false, 0
+        if panel:IsShown() and IsCreature() then Ask() end
+    end
+end)
+
 -- a new target: the eye shows for creatures, and an open panel follows the target
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("PLAYER_TARGET_CHANGED")
 ev:RegisterEvent("PLAYER_ENTERING_WORLD")
-ev:SetScript("OnEvent", function(_, event)
+ev:RegisterEvent("UNIT_HEALTH")
+ev:SetScript("OnEvent", function(_, event, unit)
+    if event == "UNIT_HEALTH" then
+        if unit == "target" and panel:IsShown() then
+            if UnitIsDead("target") then
+                if watching then ShowNothing() else panel:Hide() end
+            else
+                pending = true
+            end
+        end
+        return
+    end
     if event == "PLAYER_ENTERING_WORLD" then
         local s = DnDSaved and DnDSaved.inspectPos
         if s then panel:ClearAllPoints() panel:SetPoint(s[1], UIParent, s[2], s[3], s[4]) end
+        DnDInspectPlace()
+        if DnDSaved and DnDSaved.inspectWatch then watching = true end   -- (resumed: read below, once)
+        MiniShow()
     end
-    local creature = UnitExists("target") and not UnitIsPlayer("target") and not UnitIsDead("target")
+    local creature = IsCreature()
     if creature then eye:Show() else eye:Hide() end
-    if panel:IsShown() then
+    if watching then
+        if creature then Ask() else ShowNothing() end
+    elseif panel:IsShown() then
         if creature then Ask() else panel:Hide() end
     end
 end)

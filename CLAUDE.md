@@ -40,7 +40,7 @@ running tests there (the bots and the party override would be in their world). `
   every encounter in order with a simple turn policy, levelling, resting, wiping and retrying, dying and being raised;
   invariants checked after each encounter, a numbers-only report (`Campaign` in `DndTest.cpp`). Run it before big
   changes and after adding a zone; its per-encounter lines (won, wipes, HP left) are the balance data.
-- Offline addon checks: `python tools/smoke_treat_games.py`, `python tools/smoke_tavern.py`.
+- Offline addon checks: `python tools/smoke_treat_games.py`, `python tools/smoke_tavern.py`, `python tools/smoke_inspect.py`, `python tools/smoke_throw.py`.
 - Every new action, feature, rule or reward kind gets a test in `Catalogue()` (`DndTest.cpp`). Expected numbers are
   worked out from the rule, not read back from the engine.
 
@@ -196,6 +196,6 @@ buff or ground area that belongs to one spell goes in `AURA_OF` (it takes that s
 
 Items are not re-done per zone: weapons, armour and potions are the 5e list (`tools/shops.py`, stock items rewritten
 once); a zone only adds its shops and its magic rewards. What the fallen leave to loot (`tools/loot.py`) follows from
-each creature's type and attack name, so a new zone needs nothing for it - but a new kind of beast family or a new
-weapon word in an attack name should get a line there. Keep loot scarce: about 1 - 2 pieces of gear a zone, no magic
+each creature's type and attack name, so a new zone needs nothing for it - but a new kind of beast family, a new
+weapon word in an attack name or a new kind of person (their junk: `JUNK`) should get a line there. Keep loot scarce: about 1 - 2 pieces of gear a zone, no magic
 items from bodies (`python tools/loot.py` prints what each zone leaves on average; check it after changing chances).
