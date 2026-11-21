@@ -629,3 +629,9 @@ DIALOGUE.update({
 })
 story_on(DIALOGUE, 15706, "lean-2")                             # the name, the hard way
 story_on(DIALOGUE, 15705, "lean+1,rep:syndicate+1")             # the masons heard out
+
+
+# ---- the quests (tools/quests_ironforge.py): how the vault scene went (a fight: story.py OUTCOMES)
+for _n in (15705, 15706, 15708):
+    story_on(DIALOGUE, _n, "fendwick_named")
+story_on(DIALOGUE, 15705, "masons_heard")

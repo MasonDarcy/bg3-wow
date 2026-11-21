@@ -1,8 +1,8 @@
 """Wetlands content (SPOILERS): stat blocks and the zone's encounters. Folded into tools/coldridge.py's tables and
 turned into SQL by tools/make_world_sql.py.
 
-Eighteen encounters worth 3800 XP: clearing the Wetlands is level 5 (the D&D table: 6500 total). Seven are
-conversations (tools/dialogue_wetlands.py). Every leader stands on a stock spawn point of its own kind, companions on
+Eighteen encounters worth 3040 XP and the zone's quests 760 (tools/quests_wetlands.py): clearing the Wetlands is level
+5 (the D&D table: 6500 total). Nine are conversations (tools/dialogue_wetlands.py). Every leader stands on a stock spawn point of its own kind, companions on
 (or beside) theirs, checked against the collision data with tools/fix_spawns.py and tools/check_trees.py. Nothing
 stands in the water: the drowned crew have come ashore.
 Stat blocks are sized for a solo level-4 character: CR 1/2 - 1 rank and file, bosses CR 2 - 3.
@@ -117,89 +117,89 @@ VENOM = {
 # (encounter id, zone, name, aggro (talk range for talkers), join, xp per player (first clear), dialogue node, after
 #  line for a character who already resolved it, [(guid, entry, x, y, z, o)])
 ENCOUNTERS = [
-    (50, 5, "Bluegill Shallows", 13, 30, 130, 0, "", [
+    (50, 5, "Bluegill Shallows", 13, 30, 104, 0, "", [
         (G + 501, 1024, -3274.9, -968.8, 8.1, 1.0),
         (G + 502, 1025, -3279.5, -973.0, 8.1, 4.0),
         (G + 503, 1025, -3277.5, -960.0, 8.0, 5.5),
     ]),
-    (51, 5, "The Gobbler", 12, 30, 200, 0, "", [
+    (51, 5, "The Gobbler", 12, 30, 160, 0, "", [
         (G + 511, 1259, -3245.9, -1136.7, 9.2, 2.0),
         (G + 512, 1026, -3239.5, -1130.5, 9.2, 4.0),
         (G + 513, 1026, -3252.0, -1129.5, 9.2, 5.3),
     ]),
-    (52, 5, "Crocolisk Wallow", 13, 30, 120, 0, "", [
+    (52, 5, "Crocolisk Wallow", 13, 30, 96, 0, "", [
         (G + 521, 1400, -3102.2, -1932.4, 9.4, 1.5),
         (G + 522, 1417, -3095.5, -1926.0, 9.4, 4.2),
     ]),
-    (53, 5, "The Slime Pools", 12, 30, 130, 0, "", [
+    (53, 5, "The Slime Pools", 12, 30, 104, 0, "", [
         (G + 531, 1031, -2913.9, -2211.1, 21.7, 2.0),
         (G + 532, 1032, -2906.5, -2205.0, 21.7, 3.5),
         (G + 533, 1032, -2920.5, -2204.0, 21.7, 5.0),
     ]),
-    (54, 5, "Mottled Raptors", 14, 30, 180, 0, "", [
+    (54, 5, "Mottled Raptors", 14, 30, 144, 0, "", [
         (G + 541, 1020, -3558.4, -1355.2, 9.7, 1.0),
         (G + 542, 1020, -3551.0, -1348.5, 9.7, 4.0),
         (G + 543, 1021, -3565.5, -1347.5, 9.7, 5.5),
     ]),
-    (55, 5, "Sarltooth", 15, 32, 240, 0, "", [
+    (55, 5, "Sarltooth", 15, 32, 192, 0, "", [
         (G + 551, 1353, -3567.6, -1765.0, 80.9, 1.0),
         (G + 552, 1022, -3554.1, -1746.7, 78.8, 4.0),
     ]),
-    (56, 5, "Mosshide Camp", 12, 30, 180, 0, "", [
+    (56, 5, "Mosshide Camp", 12, 30, 144, 0, "", [
         (G + 561, 1007, -4052.1, -3002.1, 13.3, 1.0),
         (G + 562, 1008, -4045.5, -2996.0, 13.3, 3.8),
         (G + 563, 1008, -4058.5, -2995.0, 13.3, 5.4),
     ]),
-    (57, 5, "The Leech Widow", 14, 30, 220, 0, "", [
+    (57, 5, "The Leech Widow", 14, 30, 176, 0, "", [
         (G + 571, 1112, -3780.0, -2344.5, 34.5, 1.0),
         (G + 572, 1111, -3773.5, -2337.2, 35.2, 4.0),
         (G + 573, 1111, -3787.0, -2337.5, 34.5, 5.5),
     ]),
-    (58, 5, "Ma'ruk's Patrol", 13, 32, 240, 0, "", [
+    (58, 5, "Ma'ruk's Patrol", 13, 32, 192, 0, "", [
         (G + 581, 2090, -4206.8, -2377.1, 216.9, 0.0),
         (G + 582, 2103, -4198.8, -2380.0, 209.7, 3.1),
         (G + 583, 2102, -4215.2, -2375.7, 217.2, 0.0),
     ]),
-    (59, 5, "The Drowned Crew", 14, 30, 200, 0, "", [
+    (59, 5, "The Drowned Crew", 14, 30, 160, 0, "", [
         (G + 591, 1158, -3086.7, -948.3, 7.5, 1.0),
         (G + 592, 1157, -3080.0, -942.0, 7.5, 4.0),
         (G + 593, 1157, -3093.5, -941.5, 7.5, 5.5),
     ]),
-    (60, 5, "Captain Halyndor", 13, 32, 300, 0, "", [
+    (60, 5, "Captain Halyndor", 13, 32, 240, 0, "", [
         (G + 601, 1160, -2994.9, -1073.9, 9.2, 1.0),
         (G + 602, 1159, -2990.3, -1069.4, 7.9, 4.0),
     ]),
-    (61, 5, "Gnawbone's Pack", 13, 32, 240, 0, "", [
+    (61, 5, "Gnawbone's Pack", 13, 32, 192, 0, "", [
         (G + 611, 14425, -3055.3, -1688.9, 9.6, 1.0),
         (G + 612, 1012, -3061.5, -1681.0, 9.5, 5.0),
         (G + 613, 1011, -3063.0, -1695.5, 10.5, 0.5),
     ]),
-    (62, 5, "The Fen Lord", 14, 32, 200, 0, "", [
+    (62, 5, "The Fen Lord", 14, 32, 160, 0, "", [
         (G + 621, 1041, -2881.3, -1723.1, 7.8, 1.0),
         (G + 622, 1040, -2878.0, -1716.5, 7.0, 4.0),
         (G + 623, 1040, -2882.3, -1714.5, 7.8, 5.5),
     ]),
-    (63, 5, "Angerfang Raiders", 14, 32, 220, 0, "", [
+    (63, 5, "Angerfang Raiders", 14, 32, 176, 0, "", [
         (G + 631, 1034, -3399.8, -2284.9, 51.9, 1.0),
         (G + 632, 1057, -3399.5, -2274.1, 51.9, 4.7),
         (G + 633, 1035, -3409.5, -2284.1, 51.9, 0.0),
     ]),
-    (64, 5, "Chieftain Nek'rosh", 13, 35, 350, 0, "", [
+    (64, 5, "Chieftain Nek'rosh", 13, 35, 280, 0, "", [
         (G + 641, 2091, -3654.3, -2600.7, 52.0, 0.0),
         (G + 642, 1036, -3639.6, -2599.1, 52.0, 3.1),
         (G + 643, 1038, -3646.2, -2607.0, 51.9, 2.0),
     ]),
-    (65, 5, "Highland Pack", 14, 30, 150, 0, "", [
+    (65, 5, "Highland Pack", 14, 30, 120, 0, "", [
         (G + 651, 1017, -2985.2, -2586.0, 15.5, 1.0),
         (G + 652, 1015, -2978.0, -2579.5, 15.5, 4.0),
         (G + 653, 1016, -2992.0, -2578.5, 15.5, 5.5),
     ]),
-    (66, 5, "The Lost Whelps", 14, 30, 200, 0, "", [
+    (66, 5, "The Lost Whelps", 14, 30, 160, 0, "", [
         (G + 661, 1042, -3485.0, -3139.5, 22.3, 1.0),
         (G + 662, 1043, -3478.0, -3133.0, 22.3, 4.0),
         (G + 663, 1044, -3492.0, -3132.0, 22.3, 5.5),
     ]),
-    (67, 5, "Balgaras the Foul", 13, 32, 300, 0, "", [
+    (67, 5, "Balgaras the Foul", 13, 32, 240, 0, "", [
         (G + 671, 1364, -2929.6, -2973.8, 30.6, 3.0),
         (G + 672, 1052, -2937.5, -2982.0, 31.5, 1.2),
         (G + 673, 1054, -2935.5, -2966.5, 30.8, 0.0),

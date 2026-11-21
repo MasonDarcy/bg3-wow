@@ -519,3 +519,14 @@ story_on(DIALOGUE, 8003, "lean-2")                              # the word, the 
 story_on(DIALOGUE, 8006, "lean+1")                              # the thief saves her sister
 story_on(DIALOGUE, 8407, "lean+1")                              # one goes out, one goes on
 story_on(DIALOGUE, 8409, "lean-1")                              # life at any cost
+
+# ---- the quests (tools/quests_arathi.py): how each scene ended, for the Journal
+for _n, _f in [
+        (7503, "shadow_freed"), (7505, "volmun_cowed"), (7506, "fetish_broken"),
+        (7703, "kobold_thrown"), (7705, "bosses_brawl"), (7706, "tin_crowned"),
+        (7805, "tutor_caught"), (7806, "orkalar_letter"), (7807, "orkalar_spared"),
+        (8003, "chapel_forced"), (8006, "thief_sister"), (8008, "chapel_bought"), (8091, "chapel_rode"),
+        (8090, "chapel_lost"),
+        (8407, "one_flame"), (8408, "both_out"), (8409, "fires_loosed"),
+        (8503, "water_home"), (8504, "water_rebound"), (8506, "water_home")]:
+    story_on(DIALOGUE, _n, _f)

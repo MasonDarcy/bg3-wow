@@ -9,7 +9,8 @@ Cathedral; Lord Lescovar sells the Defias the Keep's secrets; the Stockade has b
 cellar of the Slaughtered Lamb; SI:7 works against the Lady from Old Town; dwarves who fled Ironforge's regency camp
 in the Dwarven District; and a Dark Iron envoy has come from Moira Thaurissan to make the two regencies friends.
 
-The level-4 city, after Ironforge (the Deeprun Tram joins them): clearing it is exactly one level from 4 (3800 XP).
+The level-4 city, after Ironforge (the Deeprun Tram joins them): clearing it is exactly one level from 4 (3800 XP:
+the encounters 3040, the quests 760 - tools/quests_stormwind.py).
 Fourteen encounters, nine of them conversations (tools/dialogue_stormwind.py). Most of the stock city is cleared out
 (KEEP says who stays: the inns, the bankers, the merchants who have a shop, the clergy, a few nobles and scholars, the
 Dwarven District, SI:7's master, the gryphon master, a dozen City Guards); the townsfolk system makes the rest talk
@@ -109,63 +110,63 @@ VENOM = {1755: (13, "1d8")}
 
 # (id, zone, name, aggro range, join range, xp, dialogue node, after-text, [(guid, entry, x, y, z, o)])
 ENCOUNTERS = [
-    (170, 12, "The Lord Protector", 12, 30, 450, 0, "", [
+    (170, 12, "The Lord Protector", 12, 30, 360, 0, "", [
         (G + 1201, 1749, -8441.4, 333.1, 122.7, 2.23),         # where the king stood
         (G + 1202, 12416, -8445.0, 348.2, 120.9, 4.91),
         (G + 1203, 12416, -8434.8, 321.0, 121.3, 1.89),
     ]),
-    (171, 12, "The War Room", 13, 28, 300, 0, "", [
+    (171, 12, "The War Room", 13, 28, 240, 0, "", [
         (G + 1211, 12420, -8402.0, 276.8, 121.0, 0.43),
         (G + 1212, 12416, -8394.0, 281.8, 121.0, 3.73),
         (G + 1213, 12416, -8411.0, 302.3, 120.9, 2.22),
     ]),
-    (172, 12, "Lescovar's Garden", 12, 30, 300, 0, "", [
+    (172, 12, "Lescovar's Garden", 12, 30, 240, 0, "", [
         (G + 1221, 1754, -8334.0, 394.7, 122.4, 2.60),
         (G + 1222, 1755, -8338.2, 399.0, 122.3, 5.35),         # in the hedges
     ]),
-    (173, 12, "The Stonemasons' Picket", 12, 28, 280, 0, "", [
+    (173, 12, "The Stonemasons' Picket", 12, 28, 224, 0, "", [
         (G + 1231, 1715, -8549.7, 720.2, 101.7, 2.53),
         (G + 1232, 1711, -8554.5, 719.0, 102.2, 2.53),
         (G + 1233, 1711, -8546.8, 723.0, 101.7, 2.53),
     ]),
-    (174, 12, "The Stockade Breakout", 13, 28, 300, 0, "", [
+    (174, 12, "The Stockade Breakout", 13, 28, 240, 0, "", [
         (G + 1241, 1696, -8799.6, 828.4, 97.8, 0.97),
         (G + 1242, 1708, -8785.0, 826.6, 97.8, 0.82),
         (G + 1243, 1707, -8791.2, 836.4, 97.6, 6.11),
     ]),
-    (175, 12, "Bazil's Canal Crew", 12, 28, 260, 0, "", [
+    (175, 12, "Bazil's Canal Crew", 12, 28, 208, 0, "", [
         (G + 1251, 1716, -8615.0, 707.0, 97.0, 3.18),
         (G + 1252, 1717, -8612.0, 710.0, 97.0, 3.18),
     ]),
-    (176, 12, "The Slaughtered Lamb", 12, 28, 280, 0, "", [
+    (176, 12, "The Slaughtered Lamb", 12, 28, 224, 0, "", [
         (G + 1261, 1729, -8983.0, 1041.5, 101.5, 4.66),
         (G + 1262, 1726, -8984.0, 1025.5, 101.6, 0.28),
     ]),
-    (177, 12, "SI:7's Offer", 12, 28, 200, 0, "", [
+    (177, 12, "SI:7's Offer", 12, 28, 160, 0, "", [
         (G + 1271, 6946, -8818.4, 362.5, 109.5, 5.27),
     ]),
-    (178, 12, "The Ironforge Refugees", 12, 28, 200, 0, "", [
+    (178, 12, "The Ironforge Refugees", 12, 28, 160, 0, "", [
         (G + 1281, 1091, -8430.0, 695.1, 96.4, 5.06),
         (G + 1282, 1090, -8428.2, 695.1, 96.3, 4.5),
         (G + 1283, 1089, -8435.3, 694.7, 96.3, 5.5),
     ]),
-    (179, 12, "Something in the Canals", 13, 28, 300, 0, "", [
+    (179, 12, "Something in the Canals", 13, 28, 240, 0, "", [
         (G + 1286, 3581, -8714.2, 800.6, 97.8, 3.44),
     ]),
-    (180, 12, "The Dark Iron Envoy", 12, 28, 270, 0, "", [
+    (180, 12, "The Dark Iron Envoy", 12, 28, 216, 0, "", [
         (G + 1291, 6212, -8562.8, 369.7, 108.6, 0.47),
         (G + 1292, 1720, -8558.0, 374.0, 108.6, 0.47),
     ]),
-    (181, 12, "The Harbour Wreckers", 13, 28, 220, 0, "", [
+    (181, 12, "The Harbour Wreckers", 13, 28, 176, 0, "", [
         (G + 1294, 1732, -8365.6, 1146.7, 18.3, 1.23),
         (G + 1295, 1725, -8361.0, 1150.0, 18.3, 1.23),
         (G + 1296, 1725, -8369.0, 1151.0, 18.3, 1.23),
     ]),
-    (182, 12, "The Rift in the Mage Quarter", 13, 28, 220, 0, "", [
+    (182, 12, "The Rift in the Mage Quarter", 13, 28, 176, 0, "", [
         (G + 1297, 6492, -9110.9, 830.7, 97.6, 3.32),
         (G + 1298, 6492, -9098.4, 832.9, 97.7, 6.14),
     ]),
-    (183, 12, "The Pig and Whistle", 12, 28, 220, 0, "", [
+    (183, 12, "The Pig and Whistle", 12, 28, 176, 0, "", [
         (G + 1206, 6090, -8604.5, 389.9, 102.9, 5.67),
         (G + 1207, 6089, -8612.8, 383.6, 102.9, 1.22),
     ]),

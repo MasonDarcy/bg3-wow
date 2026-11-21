@@ -8,7 +8,8 @@ murlocs of Crystal Lake and Stone Cairn Lake have come up the streams; and the r
 Azora sell their spells to anyone.
 
 The second level-5 zone (like the Arathi Highlands and the Searing Gorge): it lies past Stormwind, and clearing it is
-exactly one level from 5 (7500 XP). Sixteen encounters, six of them conversations (tools/dialogue_elwynn.py). Leaders
+exactly one level from 5 (7500 XP: the encounters 6000, the quests 1500 - tools/quests_elwynn.py). Sixteen
+encounters, eight of them conversations (tools/dialogue_elwynn.py). Leaders
 stand on stock spawn points of their own kind, companions on theirs or a few metres off. Stat blocks are sized for a
 solo level-5 character: rank and file about CR 1/2 - 1, the named ones CR 2 - 3. Goldshire is the town (townsfolk
 ELWYNN_ROLES in tools/townsfolk.py); Northshire Abbey, the Eastvale camp and the Westbrook garrison talk too.
@@ -86,81 +87,81 @@ VENOM = {471: (13, "2d6"), 43: (11, "1d6")}
 
 # (id, zone, name, aggro range, join range, xp, dialogue node, after-text, [(guid, entry, x, y, z, o)])
 ENCOUNTERS = [
-    (190, 13, "Fargodeep's Mouth", 13, 28, 400, 0, "", [
+    (190, 13, "Fargodeep's Mouth", 13, 28, 320, 0, "", [
         (G + 1301, 475, -9834.0, 188.5, 22.7, 0.0),
         (G + 1302, 475, -9837.0, 191.5, 22.7, 0.0),
         (G + 1303, 40, -9838.0, 184.5, 22.7, 0.0),
     ]),
-    (191, 13, "Narg the Taskmaster", 12, 28, 450, 0, "", [
+    (191, 13, "Narg the Taskmaster", 12, 28, 360, 0, "", [
         (G + 1306, 79, -9733.4, 114.8, 24.4, 0.0),
         (G + 1307, 40, -9737.8, 136.1, 19.2, 0.0),
         (G + 1308, 40, -9729.4, 118.8, 24.4, 0.0),
     ]),
-    (192, 13, "Hogger", 14, 30, 800, 0, "", [
+    (192, 13, "Hogger", 14, 30, 640, 0, "", [
         (G + 1311, 448, -10107.2, 617.8, 38.1, 0.0),
         (G + 1312, 478, -10103.2, 621.8, 38.1, 0.0),
         (G + 1313, 478, -10111.2, 621.8, 38.1, 0.0),
     ]),
-    (193, 13, "Gruff Swiftbite's Pack", 12, 28, 450, 0, "", [
+    (193, 13, "Gruff Swiftbite's Pack", 12, 28, 360, 0, "", [
         (G + 1316, 100, -10017.0, 654.1, 37.3, 0.0),
         (G + 1317, 97, -9996.7, 665.2, 36.6, 0.0),
         (G + 1318, 97, -10013.0, 658.1, 37.3, 0.0),
     ]),
-    (194, 13, "Fedfennel's Raiders", 13, 28, 450, 0, "", [
+    (194, 13, "Fedfennel's Raiders", 13, 28, 360, 0, "", [
         (G + 1321, 472, -8978.2, -829.3, 70.2, 0.0),
         (G + 1322, 478, -8996.4, -817.7, 69.6, 0.0),
         (G + 1323, 97, -8974.2, -833.3, 70.2, 0.0),
     ]),
-    (195, 13, "The Stone Cairn Murlocs", 13, 28, 450, 0, "", [
+    (195, 13, "The Stone Cairn Murlocs", 13, 28, 360, 0, "", [
         (G + 1326, 732, -9244.2, -1212.0, 72.5, 0.0),
         (G + 1327, 46, -9263.4, -1218.5, 71.9, 0.0),
         (G + 1328, 46, -9240.2, -1216.0, 72.5, 0.0),
     ]),
-    (196, 13, "The Crystal Lake Tidecaller", 12, 28, 450, 0, "", [
+    (196, 13, "The Crystal Lake Tidecaller", 12, 28, 360, 0, "", [
         (G + 1331, 735, -9411.5, -324.3, 59.0, 0.0),
         (G + 1332, 285, -9415.5, -320.3, 59.0, 0.0),
         (G + 1333, 285, -9407.5, -328.3, 59.0, 0.0),
     ]),
-    (197, 13, "Morgaine the Sly", 12, 28, 450, 0, "", [
+    (197, 13, "Morgaine the Sly", 12, 28, 360, 0, "", [
         (G + 1336, 99, -9437.8, 466.2, 53.3, 0.0),
         (G + 1337, 94, -9436.6, 469.2, 53.3, 0.0),
         (G + 1338, 94, -9440.5, 464.1, 53.3, 0.0),
     ]),
-    (198, 13, "Thuros's Ambush", 13, 28, 450, 0, "", [
+    (198, 13, "Thuros's Ambush", 13, 28, 360, 0, "", [
         (G + 1341, 61, -9326.4, 543.3, 75.0, 0.0),
         (G + 1342, 94, -9322.4, 547.3, 75.0, 0.0),
         (G + 1343, 94, -9330.4, 539.3, 75.0, 0.0),
     ]),
-    (199, 13, "The Rogue Wizards", 12, 28, 450, 0, "", [
+    (199, 13, "The Rogue Wizards", 12, 28, 360, 0, "", [
         (G + 1346, 474, -9154.2, -1011.4, 70.6, 0.0),
         (G + 1347, 474, -9150.2, -1015.4, 70.6, 0.0),
     ]),
-    (200, 13, "Mother Fang", 13, 28, 600, 0, "", [
+    (200, 13, "Mother Fang", 13, 28, 480, 0, "", [
         (G + 1351, 471, -9051.8, -621.3, 53.6, 0.0),
         (G + 1352, 43, -9048.8, -616.7, 53.0, 0.0),
         (G + 1353, 43, -9055.8, -617.3, 53.6, 0.0),
     ]),
-    (201, 13, "The Jasperlode Geomancer", 13, 28, 400, 0, "", [
+    (201, 13, "The Jasperlode Geomancer", 13, 28, 320, 0, "", [
         (G + 1356, 476, -9257.2, -711.8, 66.3, 0.0),
         (G + 1357, 40, -9268.7, -703.3, 63.2, 0.0),
         (G + 1358, 40, -9252.5, -715.8, 62.9, 0.0),
     ]),
-    (202, 13, "Princess", 13, 28, 450, 0, "", [
+    (202, 13, "Princess", 13, 28, 360, 0, "", [
         (G + 1361, 330, -9785.2, -880.6, 39.7, 0.0),
         (G + 1362, 390, -9781.2, -881.6, 39.6, 0.0),
         (G + 1363, 390, -9789.2, -876.6, 39.7, 0.0),
     ]),
-    (203, 13, "The Prowler Pack", 14, 28, 400, 0, "", [
+    (203, 13, "The Prowler Pack", 14, 28, 320, 0, "", [
         (G + 1366, 118, -9817.2, -1250.8, 36.3, 0.0),
         (G + 1367, 118, -9813.2, -1246.8, 36.3, 0.0),
         (G + 1368, 1922, -9821.2, -1254.8, 36.3, 0.0),
     ]),
-    (204, 13, "Garrick Padfoot", 12, 28, 450, 0, "", [
+    (204, 13, "Garrick Padfoot", 12, 28, 360, 0, "", [
         (G + 1371, 103, -9055.8, -460.9, 72.7, 0.0),
         (G + 1372, 38, -9052.5, -456.9, 72.8, 0.0),
         (G + 1373, 38, -9061.9, -464.4, 72.6, 0.0),
     ]),
-    (205, 13, "The Bears of Brackwell", 13, 28, 400, 0, "", [
+    (205, 13, "The Bears of Brackwell", 13, 28, 320, 0, "", [
         (G + 1376, 822, -9780.6, -553.3, 33.6, 0.0),
         (G + 1377, 822, -9776.6, -549.3, 33.6, 0.0),
     ]),

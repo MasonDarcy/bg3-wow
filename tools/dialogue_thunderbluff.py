@@ -437,3 +437,23 @@ DIALOGUE.update({
 })
 story_on(DIALOGUE, 23107, "lean+1,rep:horde+1")                  # a clansman turns
 story_on(DIALOGUE, 23108, "rep:horde+1")                         # the gourd to the Bluffwatch
+
+
+# ---- the quests (tools/quests_thunderbluff.py): how each scene ended, for the Journal
+story_on(DIALOGUE, 22403, "pala_fed")
+story_on(DIALOGUE, 22404, "pala_hearth")
+story_on(DIALOGUE, 22405, "pala_trusts")
+story_on(DIALOGUE, 22471, "pala_drink")
+story_on(DIALOGUE, 22504, "karn_to_cairne")
+story_on(DIALOGUE, 22506, "karn_grandfather")
+story_on(DIALOGUE, 22507, "karn_smithfriend")
+story_on(DIALOGUE, 22704, "hesuwa_hunts")
+story_on(DIALOGUE, 22706, "hesuwa_feather")
+story_on(DIALOGUE, 22707, "hesuwa_raced")
+story_on(DIALOGUE, 22904, "zamah_fled")
+story_on(DIALOGUE, 22906, "zamah_recalled")
+story_on(DIALOGUE, 22907, "zamah_fooled")
+for _n in (23003, 23004, 23005):
+    story_on(DIALOGUE, _n, "druids_stand_aside")
+story_on(DIALOGUE, 23107, "plot_turned")
+story_on(DIALOGUE, 23108, "plot_gourd")

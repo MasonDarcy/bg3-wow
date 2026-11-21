@@ -5,8 +5,10 @@ import re
 
 import story
 
-COND = re.compile(r"^(!?story:[a-z0-9_]+((>=|<=)-?\d+)?|rep:[a-z]+(>=|<=)-?\d+|lean(>=|<=)-?\d+|!?resolved:\d+|!?found:[a-z_]+)$")
-EFFECT = re.compile(r"^(!?[a-z0-9_]+(=-?\d+)?|rep:[a-z]+[+-]\d+|lean[+-]\d+)$")
+ONE = r"!?story:[a-z0-9_]+((>=|<=)-?\d+)?|rep:[a-z]+(>=|<=)-?\d+|lean(>=|<=)-?\d+|!?resolved:\d+|!?found:[a-z_]+|" \
+      r"!?stage:[a-z0-9_]+\.[a-z0-9_]+|!?reached:[a-z0-9_]+"
+COND = re.compile(rf"^({ONE}|count:({ONE})(\|({ONE}))*(>=\d+)?)$")
+EFFECT = re.compile(r"^(!?[a-z0-9_]+(=-?\d+)?|rep:[a-z]+[+-]\d+|lean[+-]\d+|(take|give):\d+(x\d+)?)$")
 
 
 def q(s):
@@ -31,6 +33,8 @@ def check_effects(effects, where):
 
 def sql(dialogue, encounters):
     """dialogue: every node id; encounters: every encounter id"""
+    import quests
+    stage_rows, place_rows = quests.compile_into(story)      # (the quests: Journal threads and hint rumours, then stages)
     out = ["-- the story (tools/story.py, make_story_sql.py): what carries over between encounters, server-wide"]
     out.append("""DROP TABLE IF EXISTS `dnd_story_faction`;
 CREATE TABLE `dnd_story_faction` (`id` VARCHAR(16) NOT NULL, `name` VARCHAR(64) NOT NULL, `description` VARCHAR(255) NOT NULL,
@@ -119,6 +123,28 @@ CREATE TABLE `dnd_story_milestone` (`id` VARCHAR(32) NOT NULL, `cond` VARCHAR(25
         rows.append(f"('{q(mid)}', '{q(cond)}', '{q(title)}', '{q(headline)}', {sender}, '{q(subject)}', '{q(letter)}', "
                     f"{money}, {item}, {i})")
     insert("dnd_story_milestone", ["id", "cond", "title", "headline", "sender", "subject", "letter", "money", "item", "sort"], rows)
+    # the quests' stages and places (tools/quests.py; DndStory.cpp CheckStages, UpdatePlaces)
+    out.append("""DROP TABLE IF EXISTS `dnd_story_stage`;
+CREATE TABLE `dnd_story_stage` (`id` VARCHAR(64) NOT NULL, `sort` SMALLINT UNSIGNED NOT NULL, `quest` VARCHAR(64) NOT NULL,
+  `cond` VARCHAR(500) NOT NULL, `effects` VARCHAR(255) NOT NULL, `xp` INT UNSIGNED NOT NULL, `items` VARCHAR(128) NOT NULL,
+  `zone` INT UNSIGNED NOT NULL, PRIMARY KEY (`id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+DROP TABLE IF EXISTS `dnd_story_place`;
+CREATE TABLE `dnd_story_place` (`id` VARCHAR(32) NOT NULL, `cond` VARCHAR(255) NOT NULL, `text` VARCHAR(255) NOT NULL,
+  `map` INT UNSIGNED NOT NULL, `x` FLOAT NOT NULL, `y` FLOAT NOT NULL, `z` FLOAT NOT NULL, `radius` FLOAT NOT NULL,
+  PRIMARY KEY (`id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;""")
+    rows = []
+    for sort, sid, title, cond, effects, xp, items, zone in stage_rows:
+        check_cond(cond, f"stage {sid}")
+        check_effects(effects, f"stage {sid}")
+        assert len(sid) <= 64 and len(title) <= 64, sid
+        rows.append(f"('{sid}', {sort}, '{q(title)}', '{q(cond)}', '{q(effects)}', {xp}, '{items}', {zone})")
+    insert("dnd_story_stage", ["id", "sort", "quest", "cond", "effects", "xp", "items", "zone"], rows)
+    rows = []
+    for pid, mp, x, y, z, radius, cond, text in place_rows:
+        check_cond(cond, f"place {pid}")
+        assert len(text) <= 255, pid
+        rows.append(f"('{pid}', '{q(cond)}', '{q(text)}', {mp}, {x}, {y}, {z}, {radius})")
+    insert("dnd_story_place", ["id", "cond", "text", "map", "x", "y", "z", "radius"], rows)
     # the bodies: a stock creature's look, lying dead (stand state 7, the dead flag), not selectable, not attackable,
     # no script and nothing to say
     clo, chi = story.CORPSE_RANGE
@@ -157,5 +183,7 @@ def check_dialogue(dialogue):
         for i, opt in enumerate(node[1], 1):
             o = opt[6] if len(opt) > 6 else {}
             for c in filter(None, (x.strip() for x in o.get("need", "").split(","))):
-                if c.lstrip("!").split(":")[0] in ("story", "rep", "resolved") or c.startswith("lean"):
+                if c.lstrip("!").split(":")[0] in ("story", "rep", "resolved", "stage", "reached", "count") or c.startswith("lean"):
                     check_cond(c, f"node {nid} option {i}")
+                elif c.lstrip("!").startswith("has:"):
+                    assert re.match(r"^!?has:\d+(x\d+)?$", c), f"node {nid} option {i}: bad '{c}'"

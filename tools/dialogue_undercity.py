@@ -519,3 +519,28 @@ DIALOGUE.update({
 story_on(DIALOGUE, 21906, "lean+1")                             # volunteers, paid and told
 story_on(DIALOGUE, 21907, "lean+1")                             # every cage opened
 story_on(DIALOGUE, 21908, "lean-2")                             # twelve against millions
+
+
+# ---- the quests (tools/quests_undercity.py): how each scene ended, for the Journal
+story_on(DIALOGUE, 20604, "bethor_let_be")
+story_on(DIALOGUE, 20606, "bethor_reads")
+story_on(DIALOGUE, 20607, "bethor_bowed")
+story_on(DIALOGUE, 20807, "zygand_fooled")
+story_on(DIALOGUE, 20903, "gant_allied")
+story_on(DIALOGUE, 20904, "gant_coin")
+story_on(DIALOGUE, 20905, "gant_slipped")
+story_on(DIALOGUE, 20971, "gant_wager")
+story_on(DIALOGUE, 21404, "bauhaus_totals")
+story_on(DIALOGUE, 21406, "census_filed")
+story_on(DIALOGUE, 21407, "census_counted")
+story_on(DIALOGUE, 21703, "mourners_heard")
+story_on(DIALOGUE, 21704, "locket_home")
+story_on(DIALOGUE, 21705, "mourners_told")
+story_on(DIALOGUE, 21906, "cages_volunteers")
+story_on(DIALOGUE, 21907, "cages_opened")
+story_on(DIALOGUE, 21908, "cages_finished")
+story_on(DIALOGUE, 22104, "sharlindra_rests")
+story_on(DIALOGUE, 22106, "ribbon_given")
+story_on(DIALOGUE, 22107, "sharlindra_stood")
+story_on(DIALOGUE, 21804, "plague_flawed")
+story_on(DIALOGUE, 21807, "vats_tipped")

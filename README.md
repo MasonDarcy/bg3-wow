@@ -8,6 +8,17 @@ Fully separate from `C:\dev\wotlk-server`: own database, ports, client patch and
     Play-BG3.cmd              servers (if not running) + client
     Play-BG3.cmd -NoClient    servers only
     Play-BG3.cmd -Restart     restart the worldserver after a build or SQL change
+    Control-Panel.cmd         the host panel in your browser (127.0.0.1:8090, this PC only): server status, start /
+                              restart / stop, the party size fights are tuned for, backups and restore, and a full wipe
+                              (every character deleted, the world back to the start; backed up first)
+
+Two realms share the login server: the play realm (`server\`, 8086) and the test realm "BG3-WoW Test" (`server-test\`,
+8106, its own `bg3_world_test` / `bg3_characters_test`; GM accounts only - the rest see it locked), where the self-tests
+run (`tools/test_realm.py setup` makes it, `scripts/start-test.ps1 [-Restart|-Stop]` runs it). Every command below
+takes `--realm test`; the panel has a realm picker.
+The same from a terminal: `python tools/hostctl.py status|start|stop|restart|client|party [N]|backup|wipe [--party N]|restore FILE`
+(`tools/hostctl.py`; the panel is `tools/control_panel.py` + `control_panel.html`). Restart, stop, wipe and restore refuse
+while WoW is open on this PC unless forced. Backups go to `backups\` (not in git).
 
 Log in as `burter` / `felweed1` (GM; `dnd` / `dnd` also works). New accounts: `python tools/create_account.py USER PASS [gmlevel]`. Make a dwarf or gnome **Mage** (Wizard), **Warrior** (Fighter), **Shaman** (Barbarian), **Rogue**, **Druid** (Monk), **Priest** (Sorcerer) or **Warlock**; every race starts in Coldridge Valley (`playercreateinfo` in `make_world_sql.py`; only dwarves and gnomes have racial rules).
 
@@ -74,11 +85,16 @@ same way - no right-click on the villager, which would start a talk of your own.
 (`TellNearby` in `DndTreats.cpp`). Closing a villager's chat on its last line (Escape, walking off) ends it as that
 line would: a failed check stays failed (`SettleTownTalk`). Talker groups that would stand friendly are neutral with a talk cursor between fights (`TalkerAtRest`), so
 any player can attack them: a right-click talks, an attack starts the fight (mid-conversation too). Party tuning:
-every encounter is written for one and tuned for a fixed party, `Dnd.PartySize` in worldserver.conf (`make_configs.py`;
-2 for now, 3 for the real game), whoever actually turns up - no creature is ever brought in for the party. A group's hit
-points x(1 + 0.5(n-1)); a lone creature's x(1 + 0.75(n-1)) and n-1 legendary actions a round (a swing or shot at the
-end of someone else's turn, back at the start of its own); damage isn't scaled (`TunedPartySize`, `Reinforce`,
-`ScaleForParty`, `LegendaryAfterTurn` in `DndCombat.cpp`; damage taken carries over). The self-test tunes for 1 unless a
+every encounter is written for one and tuned for a fixed party of 1 - 4, whoever actually turns up - no creature is ever
+brought in for the party. The host picks it (`.dnd party N`, `tools/hostctl.py party N` or the control panel: live, saved in
+`characters.dnd_server_setting`); without a choice, `Dnd.PartySize` in worldserver.conf (`make_configs.py`). Each
+encounter is worked out for every size ahead of time (`tools/balance.py`, spoilers -> `dnd_party_tuning`, and
+`dnd_lair.party_min`): a group's hit points x(1 + 0.5(n-1)); a lone creature's x(1 + 0.75(n-1)) and n-1 legendary
+actions a round (a swing or shot at the end of someone else's turn, back at the start of its own); casters one more use
+of each spell for 3+; each zone's boss encounters a lair action for 3+ (the boss's element, else the place's: frost,
+scree, mire, dust...) and a call for one more of its people for 4; a capital boss's reinforcements not for one. Damage
+isn't scaled (`TunedPartySize`, `GetPartyTuning`, `Reinforce`, `ScaleForParty`, `LegendaryAfterTurn` in `DndCombat.cpp`;
+damage taken carries over). Tests: `selftest.py party.`. The self-test tunes for 1 unless a
 test asks (`SetTunedPartySize`); the campaign plays the setting. A lair's call is a boss's own move, not party help. XP isn't
 scaled: a real encounter pays every player in it, so a zone is still one level per character. Tests:
 `selftest.py multi.`.
@@ -244,8 +260,18 @@ it), and what it lays on a player - held, restrained, blinded, frightened, laugh
 start of their turn with the creature's DC (`ConditionDC`). Tests: `selftest.py casters.`.
 What creatures carry (`tools/carried.py` -> `dnd_creature.carries`, "item:chance,..."): potions and scrolls, rolled as the
 creature joins a fight (`RollCarried`). It drinks a potion under a third of its hit points and reads a scroll when that
-spell is its best move (the scroll's numbers); whatever it didn't use falls to the players clearing the encounter for the
-first time (`CreatureDrops`, from `Victory`). Spell scrolls also sit in some finds (`tools/scroll_finds.py`: two or three a
+spell is its best move (the scroll's numbers); whatever it didn't use is left on its body for the players clearing the
+encounter for the first time (`CreatureDrops`, from `Victory`).
+What the fallen leave (`tools/loot.py`, spoilers -> `dnd_creature.drops`, "c:chance:min-max" coin and
+"chance:item/item:n-m" items): rolled with the leftovers for a first clear and left on the body - the loot window, on a
+right-click; the bodies take turns among those players (a group shares each one by its loot rules), and a laden body
+lingers 5 minutes. Restraint is the rule: people carry a purse (70%, XP to 3 x XP copper), a bite to eat, now and then a
+potion, scroll or flask, and rarely their weapon (4%) or a piece of armour (1.5%); beasts, dragonkin and the undead leave
+trophies a merchant pays a little for; elementals next to nothing. Each zone's boss leaders (its two best-paying
+encounters, if well above the median) always leave one thing worth having - a greater potion, a 2nd-level scroll, a
+flask, or (one in four) gear. Magic items never drop: they stay the finds' and the capitals'. All by creature type and
+attack name, so a new zone's creatures get theirs without a list. About 1 - 2 pieces of gear a zone. Tests:
+`selftest.py loot.`. Spell scrolls also sit in some finds (`tools/scroll_finds.py`: two or three a
 zone, by level, the claim text saying so), and the level 4 - 5 towns' alchemists sell 3rd-level scrolls (500 gp) and two
 of them 4th-level ones (1200 gp). Tests: `selftest.py carried.`.
 
@@ -256,7 +282,7 @@ the city, the other road out of Dun Morogh; `tools/ironforge.py`, `dialogue_iron
 `gone:` anchors), the Wetlands (4,
 `tools/wetlands.py`, `dialogue_wetlands.py`, `treats_wetlands.py`; 3800 XP = level 5), the Badlands (also 4: the
 other road out of Loch Modan; `tools/badlands.py`, `dialogue_badlands.py`, `treats_badlands.py`; 3800 XP; no Alliance
-town, Kargath is removed), the Arathi Highlands (5,
+town, Kargath is removed - its scattered camps talk instead, `villagers_badlands.py`), the Arathi Highlands (5,
 `tools/arathi.py`, `dialogue_arathi.py`, `treats_arathi.py`; 7500 XP = level 6; Refuge Pointe is the town, Hammerfall
 is removed - `HORDE_TOWN`), the Searing Gorge (also 5: the road on from the Badlands; `tools/searinggorge.py`,
 `dialogue_searinggorge.py`, `treats_searinggorge.py`; 7500 XP; Thorium Point is the town), Stormwind City (also 4:
@@ -290,6 +316,20 @@ stake comes back, lose it and you wake up lighter. Server: `DndTavern.cpp` (deal
 rigs it); addon: `DnDTavern.lua`; which roles play what: `GAMES` in `tools/townsfolk.py`. `python tools/smoke_tavern.py`
 drives the table offline; `python tools/preview_games.py --tavern` shoots the table.
 
+The quests (`tools/quests.py`; each zone's in `tools/quests_<zone>.py`, spoilers; done: Coldridge Valley, Dun
+Morogh, Loch Modan, Ironforge, the Wetlands, the Badlands, Arathi, the Searing Gorge, Stormwind and Elwynn - every
+levelled zone; the quests pay about a fifth of each zone's level - and the three Horde capitals, whose stages pay
+consumables instead of XP and whose quest-givers are the party's two contacts by each portal keeper, `CONTACTS` in
+`tools/endgame.py`, the only villagers in those cities): each zone's story as main and side quests of several stages, built on the story below. A stage fires once, in
+order, the first time its condition holds (`dnd_story_stage`, `CheckStages` in `DndStory.cpp`): its story effects, items
+to whoever did it (and their group nearby; by post if their bags are full), XP to every character once (a ledger,
+`dnd_character_stage`; a character who wasn't there gets it at login, like an encounter the story took away). There is
+no objective text: the next step is in what the last stage left the party with, and in the villagers - a stage's hints
+are rumours only while the story waits on it, and quest-givers are named villagers whose `talk()` lines open when their
+condition holds (a settled villager still opens for them: `quest_node`). New conditions: `stage:<quest>.<stage>`,
+`reached:<place>` (`dnd_story_place`: walk into it, `UpdatePlaces`), `count:a|b|c>=N`; a talk option may need
+`has:<item>[xN]` and a line may `take:` or `give:` it. Every stage can also be reached by playing the zone as it comes,
+and a zone's encounters + quest stages are still exactly one level (asserted). Tests: `selftest.py quests.`.
 The story (`tools/story.py` -> `make_story_sql.py` -> `dnd_story_*`; server `DndStory.cpp`; addon `DnDJournal.lua`): one
 shared world for everyone on the server. Its state - story flags, standing with each faction (-10..10) and a
 mercy/cruelty lean (-10..10) - lives in the characters database (`dnd_story_state`). A conversation line's `story`
@@ -371,7 +411,8 @@ Menethil Harbor, Refuge Pointe, Thorium Point, Ironforge, Stormwind and Goldshir
 `MENETHIL_ROLES`, `REFUGE_ROLES`, `THORIUM_ROLES`, `IRONFORGE_ROLES`, `STORMWIND_ROLES` and `ELWYNN_ROLES` in
 `tools/townsfolk.py`; up to 99 roles - node ids 9000-10999, which is why encounter ids 90-109 are never used) on
 right-click: one check offered two ways, a small gift for winning it (once per character and villager), no XP, no
-fights. Roles, their lines and gifts, the WoW-only NPCs pruned from the area and the D&D titles are in
+fights. A role's gift is its own or one of a few others of about its worth (`GIFT_POOLS` -> `dnd_townsfolk_gift`, one
+picked per talk; consumables and coin, never gear); a villager with a gift of its own keeps it. Roles, their lines and gifts, the WoW-only NPCs pruned from the area and the D&D titles are in
 `tools/townsfolk.py`; engine in `DndDialogue.cpp` (townsfolk section). `.dnd restart` resets them too. The generic Dun
 Morogh roles each have four whole conversations (their own entry plus three in `tools/townsfolk_more.py`), packed
 five nodes each into the role's twenty; the opening is picked by spawn from an interleaved list, so villagers of one
@@ -459,6 +500,25 @@ after each test and nothing is saved. Add a test to `Catalogue()` for every new 
 `python tools/check_treats.py` lints every zone's treats (texts, items, unused clue flags) and prints their balance
 (games by kind, DC spread, rewards); run it after editing `tools/treats_<zone>.py`.
 
+The world map (`addon/DnD/DnDZoneMap.lua`; `DnDZones` in `DnDMaps.lua`, from `tools/make_addon_maps.py`): on a
+continent, every zone with content labelled with its level, coloured for you (green, yellow one above, red with a
+skull further); zones not built yet grey "Closed"; every other zone "nothing here yet". A zone's own map says the same
+in a banner at the bottom. Spell icons are each spell's own (`apply_icons` in `tools/make_patch.py`; a condition or
+buff a spell lays wears that spell's icon on purpose).
+Inspect (`addon/DnD/DnDInspect.lua`; `Inspect` in `DndRules.cpp`): the eye on the target frame, `/bg3 inspect` or a key
+binding - free, in a fight or out. A passive check, 10 + the better of Perception and the lore for the creature's kind
+(Nature, Arcana, Religion, History), against a DC by how dangerous it is (10 / 12 / 14 / 16 by XP): below DC - 5 only what
+it is and how hurt; from DC - 5 armour, hit points, speed, attacks; from the DC abilities, resistances, immunities,
+vulnerabilities, venom; from DC + 5 the numbers - attack bonuses, damage, spells and uses left, legendary actions, its
+weakest save. Tests: `selftest.py inspect.`.
+Where a roll's numbers come from: every attack sends `RW^<to hit>^<damage>` before its `RA^` (the builders - weapon,
+ranged, thrown, off-hand - say what they add: the ability, proficiency or "not proficient with X", a magic weapon,
+Archery, Tavern Brawler, Rage, Dueling; AttackRoll adds weather, Bane, Bless, Inspiration, Cutting Words and the reasons
+for advantage). The roll card's mouseover shows it. Tests: `selftest.py numbers_come_from`.
+The sheet's Active Effects (`addon/DnD/DnDEffects.lua`): the weather (out in it or sheltered, and its rules), every D&D
+buff and condition worn with its rule text, and the magic on you - attuned (3 at most), worn but not working, +N weapons
+(their "hit rating" line is the bonus), an elixir (`SG^` lines, `SendMagicGear` in `DndDialogue.cpp`). A weather button
+on the minimap shows the zone's weather (`W^`), greyed when you're sheltered, with its rules on hover.
 Addon: `/bg3` character sheet, `/bg3 log` toggle dice log, `/bg3 sound` toggle sounds, `/bg3 portraits` turn-bar click diagnostics, `/endturn`, `/bg3 reset` window positions (`/d20` too; `/dnd` is WoW's own Do Not Disturb).
 
 ## Backups and friends

@@ -15,13 +15,21 @@ A D&D 5e / Baldur's Gate 3 style turn-based mod on AzerothCore 3.3.5a: engine in
 - Content is **generated**: edit the Python in `tools/`, run the generator, never hand-edit the SQL in
   `azerothcore/modules/mod-dnd/data/sql`. The server applies changed SQL files on its next start.
 - Bash heredocs eat backslashes here. Write patch scripts with the Write tool (or use Edit) for anything with `\`.
-- `near` and `far` are Windows macros, and `sWorld`, `sLog` (like `sObjectMgr`, `sSpellMgr`...) are core singleton macros: don't
+- `near`, `far` and `small` are Windows macros, and `sWorld`, `sLog` (like `sObjectMgr`, `sSpellMgr`...) are core singleton macros: don't
   name C++ variables that.
 - `addon/DnD/DnD.lua` is at Lua 5.1's limit of 200 locals in the main chunk. New code goes in a `do ... end` block or
   another file. Compile-check with lupa (`lua51`, `loadstring`) after every edit; copy `addon/DnD` to
   `client/Interface/AddOns/DnD` when done.
 
 ## Tests (run them; add to them)
+
+The tests run on the **test realm** (realm 2, "BG3-WoW Test": `server-test\`, port 8106, SOAP 7980, databases
+`bg3_world_test` / `bg3_characters_test`; set up by `python tools/test_realm.py setup`): `selftest.py` starts it if
+needed (`scripts/start-test.ps1`, which also installs a newer build there), so the play realm (`server\`, 8086) stays up
+and its fights aren't retuned for the run. Try a new build there first: `scripts/start-test.ps1 -Restart`, test, then
+restart the play realm. `--live` runs on the play realm instead. If the user is playing on the test realm, ask before
+running tests there (the bots and the party override would be in their world). `tools/gm.py --test` and
+`tools/hostctl.py --realm test` reach it; the control panel has a realm picker. Port 8096 is the user's Jellyfin.
 
 - `python tools/selftest.py` - the quick suites (~12 min): every action, spell, class and subclass feature, feat,
   level-up choice, the builder, treats, tavern, weather, and the fights that could hang.
@@ -99,10 +107,13 @@ a level when the road branches (the Wetlands and the Badlands both lead off Loch
    warned, not stopped), the line when it's cleared, and the zones beyond it as level-99 placeholders (those stay
    shut). Remove the new zone from the previous zone's `CLOSED` and update that zone's `CLEAR_TEXT` (it said the road
    was shut). If the zone has a Horde town, delete it (`HORDE_TOWN` in `tools/arathi.py`, `horde_town_sql` in
-   `make_world_sql.py`).
+   `make_world_sql.py`). The world map labels every zone with its level (`addon/DnD/DnDZoneMap.lua`): add the zone and
+   its placeholders to `ZONE_MAP` in `tools/make_addon_maps.py` (asserted) and run it.
 
 7. **The town**: add the zone to `AREA` in `tools/townsfolk.py` (this prunes trainers, battlemasters and seasonal
-   NPCs there and makes every remaining villager talk) and to `IsTownZone` in `DndDialogue.cpp`. Give the town its own
+   NPCs there and makes every remaining villager talk) and to `IsTownZone` in `DndDialogue.cpp`. A zone without a town
+   can still have its camps talk the same way (the Badlands: `BADLANDS_ROLES`, `villagers_badlands.py`); a villager's
+   name may only have one talk across all the `villagers_*.py` files (asserted). Give the town its own
    voices: zone-scoped roles (a role tuple's 11th field is the zone id; see `MENETHIL_ROLES`) placed ahead of the
    generic ones, so its healer, innkeeper, guards, merchants and folk talk about *this* place - the generic roles are
    written for snowy Dun Morogh. The role list holds up to 99 roles (townsfolk node ids live in 9000-10999;
@@ -141,15 +152,50 @@ Journal's threads, alternate openings, encounters the story takes away (they sti
 villagers' rumours. Run `python tools/check_story.py` after story work. Never let a self-test bot write the story
 (the hooks check `Test::IsBot`).
 
+**The quests** (`tools/quests.py` framework; `tools/quests_<zone>.py`, SPOILERS; `tools/quests_lochmodan.py` and
+`quests_ironforge.py` are the ones to copy; Ironforge shows a city whose scenes belonged to multi-zone threads,
+`quests_badlands.py` a zone with no town - its camps' people were made villagers to give the quests, and a hint can be
+said in another zone with `(zone, line)`): each zone's story as a few main and several side quests, 3 - 9 stages
+each - an introduction, investigation, preparation, escalation, a climax, a resolution - told by the world, never by
+objective text (the user's choice): a stage's `hints` are villager rumours only while it's the stage the story waits on,
+and quest-givers are named villagers with `talk()` lines (shown when their condition holds, story effects on the
+lines). Stages fire in order, once (`DndStory.cpp CheckStages`). Rules:
+- **No dead ends.** Every stage's condition must also come true by playing the zone as it comes - include the
+  encounter it's about (`count:story:q_talked|resolved:15>=1`); a talk or a find adds knowledge and better outcomes,
+  never a lock. The Journal lines say what happened, with variants by condition for how it went.
+- **The level holds.** Quest stages pay part of a zone's level: lower its encounters' XP by the same amount (Coldridge
+  60 of 300, Dun Morogh 120 of 600 - about a fifth); `make_world_sql.py` asserts encounters + quests = one level, and so
+  does `progress.clearing_each_zone_is_exactly_one_level`.
+- **Rewards are restrained** (the loot rule): consumables and coin from stages, gear only at a main quest's end if at
+  all.
+- New ways for a stage to happen: `place()` (walk into it: `reached:<id>`), `has:<item>` on a talk option and
+  `take:` / `give:` story effects (hand-ins), `count:a|b|c>=N` (a preparation: two of three things done).
+- Story flags are one namespace for the whole world: grep `tools/` for a new flag before using it (`circle_broken`
+  and `toll_paid` were already taken by other zones). Scene endings a stage's Journal wants to tell apart get flags with
+  `story_on` in the zone's dialogue file, fights with `OUTCOMES` in `story.py`.
+- Quest flags are `q_<something>`; the old thread a quest replaces comes out of `story.py`'s THREADS (keep its
+  OUTCOMES, STARTS and RUMORS - the quests read them). Check names' pronouns against `villagers_*.py` before writing
+  about a villager.
+- `python tools/check_story.py` (it compiles the quests) must say ok.
+
 **An endgame capital** (`tools/undercity.py` is the one to copy; `README.md` has the systems) follows the same steps,
 with these differences: its level is 6 and every encounter's XP is 0 (asserted), and each one pays `REWARDS` instead
 (asserted: every encounter has some; the rare items go in `MAGIC`, the elixirs are `ELIXIRS` in `tools/endgame.py`, a
 boss's title in `TITLES` there plus a `make_patch.py` run). The boss gets `LEGENDARY` and a `LAIR`; each lieutenant
 cleared, or a find, should switch one lair action off (`stop`). Add the capital to `CAPITALS` and its portal and
-graveyard to `PORTALS` / `KEEPERS` / `GRAVEYARDS` in `endgame.py`; take it out of `CLOSED_CAPITALS`. A Horde city is
+graveyard to `PORTALS` / `KEEPERS` / `GRAVEYARDS` in `endgame.py`, and two contacts by its keeper to `CONTACTS` (its only
+villagers: their talk in `villagers_capitals.py`, a `<capital>_contact` role in `townsfolk.py`, the zone in `IsTownZone`;
+its quests in `quests_<capital>.py` pay items, never XP - asserted; `quests_undercity.py` is the one to copy); take it out of `CLOSED_CAPITALS`. A Horde city is
 cleared out whole (`KEEP = []`, `city_sql`), and its Forsaken / orcs / tauren need nobody kept for a town. A zone on
 Kalimdor sets `MAP = 1` in its file and goes into `ZONE_MAPS` in `coldridge.py` (spawns, the city clear, the layout check
 and the treats follow it; `check_trees.py` still only reads map 0).
 
+Spell icons: every D&D spell, condition and weather has art of its own (`apply_icons` in `tools/make_patch.py` asserts
+it); a new spell that would share one gets an entry in `ICONS` (texture names, fallbacks first-free), and a condition,
+buff or ground area that belongs to one spell goes in `AURA_OF` (it takes that spell's icon on purpose).
+
 Items are not re-done per zone: weapons, armour and potions are the 5e list (`tools/shops.py`, stock items rewritten
-once); a zone only adds its shops and its magic rewards.
+once); a zone only adds its shops and its magic rewards. What the fallen leave to loot (`tools/loot.py`) follows from
+each creature's type and attack name, so a new zone needs nothing for it - but a new kind of beast family or a new
+weapon word in an attack name should get a line there. Keep loot scarce: about 1 - 2 pieces of gear a zone, no magic
+items from bodies (`python tools/loot.py` prints what each zone leaves on average; check it after changing chances).

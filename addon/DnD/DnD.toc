@@ -9,6 +9,9 @@ DnDSkin.lua
 DnDSpellText.lua
 DnDRaces.lua
 DnDSaves.lua
+DnDEffects.lua
+DnDInspect.lua
+DnDZoneMap.lua
 DnD.lua
 DnDUnits.lua
 DnDInstruments.lua

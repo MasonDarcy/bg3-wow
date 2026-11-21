@@ -41,7 +41,7 @@ local SPELLS = {
     ["End Turn"]                 = { cost = "free",  combat = true },
     ["Attack"]                   = { cost = "action", range = 0 },
     ["Dash"]                     = { cost = "action", combat = true },
-    ["Disengage"]                = { cost = "bonus",  combat = true },
+    ["Disengage"]                = { cost = "action", combat = true },
     ["Jump"]                     = { cost = "bonus",  range = 4, jump = true },
     ["Shove"]                    = { cost = "bonus",  range = 0 },
     ["Short Rest"]               = { cost = "free",   rest = true },
@@ -735,18 +735,24 @@ do
     PanelHeader(quest, "Objectives", "Interface\\GossipFrame\\AvailableQuestIcon", "questFolded", Layout)
     quest.headerSub:Show()
 
-    -- "Q^zone^done^total^name|cleared^..." from the server; every encounter in the zone, ticked off once won
+    -- "Q^zone^done^total^name|cleared^..." from the server; every encounter in the zone, ticked off once won. A list
+    -- too long for one message runs on in "QC^name|cleared^..." (OnMessage sends those here too: kind is "Q")
     function RenderQuest(parts)
-        if not parts[2] or parts[2] == "" then quest:Hide() return end
-        local zone, done, total = parts[2], tonumber(parts[3]) or 0, tonumber(parts[4]) or 0
-        quest.headerTitle:SetText(zone)
-        local all = done >= total and total > 0
-        quest.headerSub:SetText(string.format("%s%d / %d|r", all and "|cff60ff60" or "|cffffffff", done, total))
-        bar:SetMinMaxValues(0, math.max(1, total))
-        bar:SetValue(done)
-        if all then bar:SetStatusBarColor(0.4, 0.9, 0.35) else bar:SetStatusBarColor(0.95, 0.72, 0.25) end
-        local n = 0
-        for i = 5, #parts do
+        local first, n, all = 5, Q.enc or 0, Q.all
+        if parts[1] == "QC" then
+            first = 2
+        else
+            if not parts[2] or parts[2] == "" then quest:Hide() return end
+            local zone, done, total = parts[2], tonumber(parts[3]) or 0, tonumber(parts[4]) or 0
+            quest.headerTitle:SetText(zone)
+            all = done >= total and total > 0
+            quest.headerSub:SetText(string.format("%s%d / %d|r", all and "|cff60ff60" or "|cffffffff", done, total))
+            bar:SetMinMaxValues(0, math.max(1, total))
+            bar:SetValue(done)
+            if all then bar:SetStatusBarColor(0.4, 0.9, 0.35) else bar:SetStatusBarColor(0.95, 0.72, 0.25) end
+            n, Q.all = 0, all
+        end
+        for i = first, #parts do
             local name, cleared = strsplit("|", parts[i])
             n = n + 1
             local r = Row(n)
@@ -760,6 +766,7 @@ do
                 r.bg:SetVertexColor(0.5, 0.38, 0.18, n % 2 == 0 and 0.10 or 0.18)
             end
         end
+        Q.enc = n                            -- (a continuation's rows go after these, over the banner below)
         if all then
             n = n + 1
             local r = Row(n)
@@ -1454,7 +1461,12 @@ local function HoveredSpellRange()
     if not sp or (sp.range == nil and sp.aoe == nil) then return nil end
     local r = sp.range or sp.aoe                  -- (a spell all round you: its reach, centred on you)
     if r == 0 then r = MELEE end
-    if sp.jump and UnitBuff("player", "Enhanced Leap") then r = r + 8 end
+    if sp.jump then
+        -- the leap itself (DndRules.cpp JumpDistance): Strength x 0.75 m, at least 4.5; Enhanced Leap triples it
+        -- (Athlete, a gale or Step of the Wind add more than the ring shows)
+        local str = S.sheet and S.sheet.abil and S.sheet.abil[1] or 10
+        r = math.max(4.5, str * 0.75) * (UnitBuff("player", "Enhanced Leap") and 3 or 1)
+    end
     return r
 end
 
@@ -1523,7 +1535,7 @@ end
 
 ---------------------------------------------------------------------------- character panel (C)
 local STAT_INFO = {
-    { "Strength", "STR", "Melee attack and damage rolls, Athletics (Shove), jump distance (Strength / 2 m)." },
+    { "Strength", "STR", "Melee attack and damage rolls, Athletics (Shove), jump distance (Strength x 0.75 m)." },
     { "Dexterity", "DEX", "Armour Class, initiative, finesse and ranged attacks, Dexterity saves (Burning Hands, Grease)." },
     { "Constitution", "CON", "Hit points per level and Constitution saves." },
     { "Intelligence", "INT", "Wizard spellcasting: spell attack bonus and spell save DC. History, Arcana, Investigation." },
@@ -1621,6 +1633,7 @@ local function RenderSheet()
     sheet.right:SetText(table.concat(right, "\n"))
     sheet:SetHeight(math.max(120, math.max(sheetText:GetHeight(), sheet.right:GetHeight()) + 44))
 end
+DnD_RenderSheet = RenderSheet             -- (DnDEffects.lua redraws an open sheet as buffs change)
 
 ---------------------------------------------------------------------------- hide what D&D doesn't use
 local function StripWowUi()
@@ -2586,6 +2599,39 @@ local function NewCard()
     end
     c.dmgText = c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     c.dmgText:SetJustifyH("LEFT")
+    -- the mouseover: where an attack's numbers come from ("Why +4 and not +6?") - the server's RW^ breakdown
+    c:EnableMouse(true)
+    c:RegisterForDrag("LeftButton")
+    c:SetScript("OnDragStart", function() local f = feed:GetScript("OnDragStart") if f then f(feed) end end)
+    c:SetScript("OnDragStop", function() local f = feed:GetScript("OnDragStop") if f then f(feed) end end)
+    c:SetScript("OnEnter", function(self)
+        local r = self.r
+        if not r then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(r.what or "Roll", 1, 0.82, 0)
+        if r.kind == "A" then
+            GameTooltip:AddLine(string.format("To hit: d20 %d %s %d = %d   vs AC %d", r.d20, r.bonus < 0 and "-" or "+",
+                math.abs(r.bonus), r.d20 + r.bonus, r.ac), 1, 1, 1)
+            for part in string.gmatch(r.why or "", "[^,]+") do
+                GameTooltip:AddLine("   " .. part:gsub("^%s+", ""), 0.6, 0.82, 1)
+            end
+            if r.adv ~= 0 then GameTooltip:AddLine(r.adv > 0 and "   (advantage: the better of two d20s)" or
+                "   (disadvantage: the worse of two d20s)", 0.75, 0.75, 0.75) end
+            if r.outcome > 0 then
+                GameTooltip:AddLine(string.format("Damage: %d %s%s", r.damage, r.dtype, r.outcome == 2 and "  (critical: dice doubled)" or ""), 1, 1, 1)
+                for part in string.gmatch(r.dwhy or "", "[^,]+") do
+                    GameTooltip:AddLine("   " .. part:gsub("^%s+", ""), 0.6, 0.82, 1)
+                end
+            end
+        elseif r.kind == "S" then
+            GameTooltip:AddLine(string.format("%s save: d20 %d %s %d = %d   vs DC %d", r.ability or "", r.d20,
+                r.bonus < 0 and "-" or "+", math.abs(r.bonus), r.d20 + r.bonus, r.dc), 1, 1, 1)
+        elseif r.kind == "D" then
+            GameTooltip:AddLine(string.format("%d %s%s", r.damage, r.dtype, r.halved and " (halved by a save)" or ""), 1, 1, 1)
+        end
+        GameTooltip:Show()
+    end)
+    c:SetScript("OnLeave", function() GameTooltip:Hide() end)
     return c
 end
 
@@ -3457,11 +3503,15 @@ local function OnRollMessage(msg)
         for v in string.gmatch(s or "", "%d+") do out[#out + 1] = tonumber(v) end
         return out
     end
-    if p[1] == "RA" then
+    if p[1] == "RW" then
+        S.rollWhy = { p[2] or "", p[3] or "" }        -- where the next attack's numbers come from (its card's mouseover)
+    elseif p[1] == "RA" then
+        local why = S.rollWhy or {}
+        S.rollWhy = nil
         AddRollCard({ kind = "A", attacker = p[2], target = p[3], what = p[4], d20 = tonumber(p[5]) or 0, bonus = tonumber(p[6]) or 0,
             ac = tonumber(p[7]) or 0, outcome = tonumber(p[8]) or 0, damage = tonumber(p[9]) or 0, dtype = p[10] or "",
             adv = tonumber(p[11]) or 0, byPlayer = p[12] == "1", sides = tonumber(p[13]) or 0, dbonus = tonumber(p[14]) or 0,
-            rolls = Rolls(p[15]) })
+            rolls = Rolls(p[15]), why = why[1], dwhy = why[2] })
     elseif p[1] == "RS" then
         AddRollCard({ kind = "S", target = p[2], ability = p[3], what = p[4], d20 = tonumber(p[5]) or 0, bonus = tonumber(p[6]) or 0,
             dc = tonumber(p[7]) or 0, saved = p[8] == "1", adv = tonumber(p[9]) or 0, byPlayer = p[10] == "1" })
@@ -4020,6 +4070,21 @@ local function UpdateWorldPins()
 end
 
 local MINIMAP_SIZE = { [0] = 466.6667, 400, 333.3333, 266.6667, 200, 133.3333 }  -- outdoor diameter in yards per zoom
+-- indoors (caves, buildings) the minimap draws closer: the same zoom covers less ground. The client says which only
+-- through its two zoom CVars (Astrolabe's test); the answer is kept a second, since the test may nudge the zoom
+MINIMAP_SIZE.indoor = { [0] = 300, 240, 180, 120, 80, 50 }
+function MINIMAP_SIZE.Diameter()
+    local S, zoom = MINIMAP_SIZE, Minimap:GetZoom()
+    if not S.checked or GetTime() - S.checked > 1 then
+        S.checked = GetTime()
+        if GetCVar("minimapZoom") == GetCVar("minimapInsideZoom") then
+            Minimap:SetZoom(zoom < 2 and zoom + 1 or zoom - 1)
+        end
+        S.inside = tonumber(GetCVar("minimapZoom")) ~= Minimap:GetZoom()
+        Minimap:SetZoom(zoom)
+    end
+    return (S.inside and S.indoor[zoom] or S[zoom]) or S[0]
+end
 local miniPins = {}
 local lastZoneFix = 0
 local function PlayerWorldPos()
@@ -4039,7 +4104,7 @@ local function UpdateMiniPins()
     local wx, wy, mapId = PlayerWorldPos()
     local n = 0
     if wx then
-        local radiusYd = (MINIMAP_SIZE[Minimap:GetZoom()] or 466.6667) / 2
+        local radiusYd = MINIMAP_SIZE.Diameter() / 2
         local radiusPx = Minimap:GetWidth() / 2
         local scale = radiusPx / radiusYd
         local rotate = GetCVar("rotateMinimap") == "1"
@@ -4149,6 +4214,20 @@ local function OnMessage(msg)
     -- down), so only the numeric id and nonce tell them apart
     if msg == "UB" or msg:sub(1, 3) == "UT^" or msg:match("^TT%^%d+%^%d+%^") or msg == "TTX" then
         if DnD_Trial then DnD_Trial(msg) end
+        return
+    end
+    if msg == "SG" or msg:sub(1, 3) == "SG^" then
+        if DnD_MagicGear then DnD_MagicGear(msg) end      -- the magic worn (DnDEffects.lua)
+        if msg ~= "SG" then RenderSheet() end
+        return
+    end
+    if msg == "IE" or msg:sub(1, 3) == "IH^" or msg:sub(1, 3) == "IL^" then
+        if DnD_Inspect then DnD_Inspect(msg) end           -- what you can tell about your target (DnDInspect.lua)
+        return
+    end
+    if msg:sub(1, 2) == "W^" then
+        if DnD_Weather then DnD_Weather(msg:sub(3)) end   -- the zone's weather (DnDEffects.lua)
+        RenderSheet()
         return
     end
     if msg:sub(1, 3) == "SX^" or msg:sub(1, 3) == "SD^" then
@@ -4463,6 +4542,8 @@ SlashCmdList["BGTHREE"] = function(arg)
         end
     elseif arg == "create" then
         DnD_OpenCreate()
+    elseif arg == "inspect" then
+        if DnD_InspectTarget then DnD_InspectTarget() end
     elseif arg == "sound" or arg == "sounds" then
         DnD_ToggleSoundMenu()
     elseif arg == "mute" then
@@ -4482,7 +4563,7 @@ SlashCmdList["BGTHREE"] = function(arg)
         RestorePos(talk, { "BOTTOM", UIParent, "BOTTOM", 0, 210 })
         RestorePos(feed, { "TOPLEFT", UIParent, "TOPLEFT", 20, -150 })
     elseif arg == "help" then
-        AddLog("/bg3  sheet  |  /bg3 log  |  /bg3 map  |  /bg3 rolls (fold the roll feed)  |  /bg3 sound (sound menu)  |  /bg3 mute  |  /bg3 create  |  /bg3 portraits  |  /bg3 reset (window positions)  |  /endturn")
+        AddLog("/bg3  sheet  |  /bg3 inspect (your target)  |  /bg3 log  |  /bg3 map  |  /bg3 rolls (fold the roll feed)  |  /bg3 sound (sound menu)  |  /bg3 mute  |  /bg3 create  |  /bg3 portraits  |  /bg3 reset (window positions)  |  /endturn")
         AddLog("Drag the log and tactical map anywhere; Alt-drag the action HUD.")
     else
         DnD_ToggleSheet()

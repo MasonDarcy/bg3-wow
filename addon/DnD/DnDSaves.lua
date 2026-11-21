@@ -2,7 +2,7 @@
 -- sent after every sheet (S^):
 --   SV^str^dex^con^int^wis^cha^<proficient, six 0/1>^<notes "i:text;..." (i 1-6 an ability, 0 any save)>  (SendSaves)
 --   SX^<18 skill bonuses>^<18 flags: 0 none, 1 proficient, 2 expertise, 3 half - Jack of All Trades>   (SendDetails)
---   SD^<initiative>^<passive Perception>^<passive Insight>^<passive Investigation>^<resistances>
+--   SD^<initiative>^<passive Perception>^<passive Insight>^<passive Investigation>^<resistances>^<items: "i:score:name;...">
 -- Saves show three ways: a SAVES column on the character screen (where WoW's resistance icons were - DnD.lua hides
 -- them), the sheet, and each ability's tooltip on the character screen (DnD_SaveTip). Its own file: DnD.lua is at
 -- Lua's 200-local limit.
@@ -46,6 +46,10 @@ function DnD_SetDetails(msg)
         details = { init = tonumber(f[2]) or 0, passPer = tonumber(f[3]) or 10, passIns = tonumber(f[4]) or 10,
             passInv = tonumber(f[5]) or 10, resists = {} }
         for r in string.gmatch(f[6] or "", "[^,]+") do table.insert(details.resists, r) end
+        details.items = {}                                   -- abilities an item sets higher: [i] = { score, item }
+        for i, n, name in string.gmatch(f[7] or "", "(%d+):(%d+):([^;]+)") do
+            details.items[tonumber(i)] = { tonumber(n), name }
+        end
     end
 end
 
@@ -138,6 +142,11 @@ function DnD_SheetColumns(d)
                 if n > 0 then table.insert(parts, "+" .. n .. " " .. PickLabel(pick)); total = total + n end
             end
             total = math.min(20, total)
+            local item = details and details.items and details.items[i]
+            if item and item[1] > total then             -- (worn: the item's score counts, and the sheet shows it)
+                table.insert(parts, BLUE .. item[2] .. " sets it to " .. item[1] .. "|r" .. GREY)
+                total = item[1]
+            end
             local note = GREY .. "      = " .. table.concat(parts, ", ") .. "|r"
             if total ~= v then note = note .. RED .. "  (adds up to " .. total .. " - tell the host)|r" end
             Add(L, note)
@@ -236,6 +245,9 @@ function DnD_SheetColumns(d)
                 ("+1 " .. (LONG[AbilityIndex(what) or 0] or what))) .. ", for good")
         elseif kind then Add(R, GREY .. kind:gsub("^%l", string.upper) .. ":|r " .. what) end
     end
+
+    -- what's on you right now: weather, buffs and conditions, magic worn (DnDEffects.lua)
+    if DnD_EffectLines then DnD_EffectLines(R) end
 
     -- background
     Head(R, "Background")

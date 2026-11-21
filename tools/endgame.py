@@ -46,6 +46,19 @@ PORTALS = {
         ("Stormwind", "Home, and quickly. The grunts have started noticing me.", 0, -9003.0, 846.0, 105.95, 0.8, 0, 1),
     ],
 }
+# the party's contacts in each capital: the only villagers there (their talk and quests: tools/villagers_capitals.py,
+# tools/quests_<capital>.py), standing by the portal keeper, out of every encounter's way. A friendly look-alike of a
+# stock humanoid: entry -> (cloned from, name, subname, map, x, y, z, o)
+CONTACT_BASE = 9102011
+CONTACTS = {
+    9102011: (5497, "Magus Ilsabet Crane", "Kirin Tor", 0, 1783.4, 136.0, -63.76, 5.60),
+    9102012: (1570, "Tobin Ashgrave", "Deathguard Deserter", 0, 1795.6, 121.2, -63.76, 2.20),
+    9102013: (4944, "Envoy Garrel Thane", "Theramore", 1, -1261.6, 23.6, 128.3, 0.80),
+    9102014: (3036, "Talo Mistrunner", "Cenarion Circle", 1, -1250.2, 21.4, 128.3, 2.40),
+    9102015: (12336, "Brother Aldous Venn", "Argent Dawn", 1, 1623.4, -4380.0, 12.2, 1.60),
+    9102016: (3497, "Fizzlecog Brightwire", "Steamwheedle Cartel", 1, 1631.0, -4372.4, 12.2, 3.60),
+}
+
 # the capitals the portal room lists that aren't built yet (level 99: the keeper says the way isn't open)
 CLOSED_CAPITALS = []          # (zone, name, 99, areas, text): a capital the portal room lists before it is built
 
@@ -96,8 +109,9 @@ def sql():
                 assert kind != "burst" or dice, f"encounter {eid}: a burst needs dice"
                 if stop.startswith("cleared:"):
                     assert int(stop[8:]) in {e[0] for c in CAPITALS for e in c.ENCOUNTERS}, f"lair stop {stop}"
+                party_min = 2 if kind == "call" else 1      # (alone, no reinforcements: tools/balance.py)
                 lair_rows.append(f"({eid}, {i}, '{kind}', '{q(name)}', '{q(text)}', '{dice}', '{dtype}', '{save}', {dc}, "
-                                 f"{radius}, {entry}, {most}, '{q(stop)}')")
+                                 f"{radius}, {entry}, {most}, '{q(stop)}', {party_min})")
         for eid, rewards in cap.REWARDS.items():
             assert eid in enc_ids, f"rewards for unknown encounter {eid}"
             for item, count, money, title in rewards:
@@ -105,6 +119,15 @@ def sql():
                 reward_rows.append(f"({eid}, {item}, {count}, {money}, {title})")
         assert all(e[5] == 0 for e in cap.ENCOUNTERS), f"{cap.ZONE[1]}: endgame encounters pay no XP"
         assert set(cap.REWARDS) == enc_ids, f"{cap.ZONE[1]}: every endgame encounter pays something"
+    # the zone bosses' lairs, for bigger parties (tools/balance.py)
+    import balance
+    from coldridge import ENCOUNTERS, ZONES
+    capital_ids = {e[0] for c in CAPITALS for e in c.ENCOUNTERS}
+    for r in balance.lair_rows(ENCOUNTERS, STATS, {z[0]: z[2] for z in ZONES}, capital_ids):
+        (eid, i, kind, name, text, dice, dtype, save, dc, radius, entry, most, stop, party_min) = r
+        assert kind != "call" or entry in STATS, f"encounter {eid}: lair call {entry} has no stat block"
+        lair_rows.append(f"({eid}, {i}, '{kind}', '{q(name)}', '{q(text)}', '{dice}', '{dtype}', '{save}', {dc}, "
+                         f"{radius}, {entry}, {most}, '{q(stop)}', {party_min})")
     portal_rows = []
     for entry, dests in PORTALS.items():
         assert entry in KEEPERS
@@ -122,6 +145,18 @@ DROP TEMPORARY TABLE `dnd_tmp_ct`;
 INSERT INTO `creature_template_model` (`CreatureID`, `Idx`, `CreatureDisplayID`, `DisplayScale`, `Probability`, `VerifiedBuild`)
   SELECT {entry}, `Idx`, `CreatureDisplayID`, `DisplayScale`, `Probability`, 0 FROM `creature_template_model` WHERE `CreatureID` = {src};""")
         spawn_rows.append(f"({SPAWN_BASE + n}, {entry}, {mp}, 1, 1, 0, {x}, {y}, {z}, {o}, 300, 0, 0, 0)")
+    assert not set(CONTACTS) & set(KEEPERS) and all(CONTACT_BASE <= e < CONTACT_BASE + 20 for e in CONTACTS)
+    for n, (entry, (src, name, sub, mp, x, y, z, o)) in enumerate(CONTACTS.items()):
+        # a villager like any other (DndDialogue.cpp TownRoleOf): friendly, a humanoid, no script of its own
+        keeper_sql.append(f"""CREATE TEMPORARY TABLE `dnd_tmp_ct` SELECT * FROM `creature_template` WHERE `entry` = {src};
+UPDATE `dnd_tmp_ct` SET `entry` = {entry}, `name` = '{q(name)}', `subname` = '{q(sub)}', `faction` = 35, `npcflag` = 1,
+  `type` = 7, `gossip_menu_id` = 0, `minlevel` = 5, `maxlevel` = 5, `AIName` = '', `ScriptName` = '', `MovementType` = 0,
+  `lootid` = 0, `mingold` = 0, `maxgold` = 0, `flags_extra` = 0;
+INSERT INTO `creature_template` SELECT * FROM `dnd_tmp_ct`;
+DROP TEMPORARY TABLE `dnd_tmp_ct`;
+INSERT INTO `creature_template_model` (`CreatureID`, `Idx`, `CreatureDisplayID`, `DisplayScale`, `Probability`, `VerifiedBuild`)
+  SELECT {entry}, `Idx`, `CreatureDisplayID`, `DisplayScale`, `Probability`, 0 FROM `creature_template_model` WHERE `CreatureID` = {src};""")
+        spawn_rows.append(f"({SPAWN_BASE + 20 + n}, {entry}, {mp}, 1, 1, 0, {x}, {y}, {z}, {o}, 300, 0, 0, 0)")
     gy_rows, gyz_rows, gy_zones = [], [], []
     for n, (area, mp, x, y, z, o) in enumerate(GRAVEYARDS):
         gid = GRAVEYARD_BASE + n
@@ -150,6 +185,7 @@ CREATE TABLE `dnd_lair` (
   `entry` INT UNSIGNED NOT NULL DEFAULT 0,
   `most` TINYINT UNSIGNED NOT NULL DEFAULT 2,
   `stop` VARCHAR(48) NOT NULL DEFAULT '',
+  `party_min` TINYINT UNSIGNED NOT NULL DEFAULT 1,
   PRIMARY KEY (`encounter_id`, `idx`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 INSERT INTO `dnd_lair` VALUES

@@ -8,7 +8,8 @@ refugees in Tinker Town, the Explorers' League in their hall, a Forsaken spy cel
 cult in the Forlorn Cavern, and Defias stonemasons robbing the Stonecutters' hall while nobody's watching.
 
 The second level-3 zone: like Loch Modan it branches off Dun Morogh, and clearing it is exactly one level from 3
-(1800 XP). Fourteen encounters, nine of them conversations (tools/dialogue_ironforge.py) - a city, not a battlefield.
+(1800 XP: 1440 from its fourteen encounters, 360 from its quests in tools/quests_ironforge.py). Nine of the
+encounters are conversations (tools/dialogue_ironforge.py) - a city, not a battlefield.
 Most of the stock city is cleared out (KEEP below says who stays: the inns, a few merchants, the court, the League,
 the gnomes, the gryphon master, a dozen sullen guards); the townsfolk system makes the rest talk (IRONFORGE_ROLES in
 tools/townsfolk.py). Treats sit where the cleared-out NPCs used to stand (anchor kind "gone:", tools/treat_anchors.py).
@@ -99,67 +100,67 @@ VENOM = {3806: (12, "1d8")}
 
 # (id, zone, name, aggro range, join range, xp, dialogue node, after-text, [(guid, entry, x, y, z, o)])
 ENCOUNTERS = [
-    (150, 4, "The High Seat", 12, 30, 250, 0, "", [
+    (150, 4, "The High Seat", 12, 30, 200, 0, "", [
         (G + 1101, 8929, -4865.7, -1022.7, 505.8, 0.00),
         (G + 1102, 8890, -4858.0, -1030.0, 505.8, 0.0),
         (G + 1103, 8890, -4859.4, -1015.5, 505.7, 0.0),
     ]),
-    (151, 4, "The Great Forge", 12, 28, 150, 0, "", [
+    (151, 4, "The Great Forge", 12, 28, 120, 0, "", [
         (G + 1111, 8889, -4799.1, -1111.5, 498.9, 5.59),
         (G + 1112, 8893, -4795.1, -1108.6, 498.9, 5.29),
     ]),
-    (152, 4, "Regency Patrol", 13, 28, 120, 0, "", [
+    (152, 4, "Regency Patrol", 13, 28, 96, 0, "", [
         (G + 1121, 8891, -4927.7, -1037.5, 501.7, 1.0),
         (G + 1122, 8891, -4925.9, -1038.0, 501.7, 1.0),
         (G + 1123, 8893, -4934.8, -1033.5, 501.6, 1.0),
     ]),
-    (153, 4, "The Deeprun Spies", 12, 28, 150, 0, "", [
+    (153, 4, "The Deeprun Spies", 12, 28, 120, 0, "", [
         (G + 1131, 3806, -4850.7, -1295.2, 502.0, 1.40),
         (G + 1132, 24286, -4843.0, -1283.5, 502.0, 1.55),
         (G + 1133, 3296, -4856.4, -1298.4, 501.9, 0.2),
     ]),
-    (154, 4, "The Forlorn Cavern", 12, 28, 150, 0, "", [
+    (154, 4, "The Forlorn Cavern", 12, 28, 120, 0, "", [
         (G + 1141, 4812, -4609.7, -1125.5, 501.3, 3.0),
         (G + 1142, 4809, -4604.5, -1116.0, 504.9, 3.6),
         (G + 1143, 4809, -4601.8, -1131.0, 501.9, 2.4),
     ]),
-    (155, 4, "Tinker Town Refugees", 12, 28, 100, 0, "", [
+    (155, 4, "Tinker Town Refugees", 12, 28, 80, 0, "", [
         (G + 1151, 7603, -4760.0, -1250.0, 502.0, 3.0),
         (G + 1152, 7603, -4754.0, -1244.0, 502.0, 3.6),
         (G + 1153, 7603, -4753.2, -1256.0, 501.7, 2.4),
     ]),
-    (156, 4, "The League's Watcher", 12, 30, 120, 0, "", [
+    (156, 4, "The League's Watcher", 12, 30, 96, 0, "", [
         (G + 1161, 7076, -4640.0, -1265.0, 503.4, 3.6),
     ]),
-    (157, 4, "The Vault Robbers", 13, 28, 120, 0, "", [
+    (157, 4, "The Vault Robbers", 13, 28, 96, 0, "", [
         (G + 1171, 590, -5033.1, -1022.2, 508.9, 3.76),
         (G + 1172, 116, -5027.0, -1016.0, 509.0, 0.6),
         (G + 1173, 589, -5021.1, -1027.0, 507.5, 5.6),
     ]),
-    (158, 4, "The Loyalist Cell", 12, 28, 130, 0, "", [
+    (158, 4, "The Loyalist Cell", 12, 28, 104, 0, "", [
         (G + 1181, 12050, -5045.5, -1273.1, 510.4, 0.84),
         (G + 1182, 12047, -5043.0, -1274.7, 510.4, 1.52),
         (G + 1183, 12047, -5047.5, -1269.7, 510.4, 6.25),
     ]),
-    (159, 4, "The Hall of Mysteries", 13, 28, 110, 0, "", [
+    (159, 4, "The Hall of Mysteries", 13, 28, 88, 0, "", [
         (G + 1191, 4813, -4613.0, -899.7, 524.8, 3.18),
         (G + 1192, 8996, -4613.6, -904.0, 524.8, 2.22),
         (G + 1193, 8996, -4612.2, -903.0, 524.7, 2.4),
     ]),
-    (160, 4, "The Anvilrage Checkpoint", 13, 28, 100, 0, "", [
+    (160, 4, "The Anvilrage Checkpoint", 13, 28, 80, 0, "", [
         (G + 1196, 8891, -4981.2, -1218.4, 501.8, 3.80),
         (G + 1197, 8894, -4982.5, -1216.8, 501.8, 3.87),
     ]),
-    (161, 4, "The Stonefire Brawl", 12, 28, 100, 0, "", [
+    (161, 4, "The Stonefire Brawl", 12, 28, 80, 0, "", [
         (G + 1105, 9554, -4965.5, -1278.5, 502.0, 3.0),
         (G + 1106, 9545, -4959.0, -1272.0, 502.1, 3.6),
         (G + 1107, 9547, -4959.0, -1284.0, 502.1, 2.4),
     ]),
-    (162, 4, "The Forger in the Vault", 12, 28, 100, 0, "", [
+    (162, 4, "The Forger in the Vault", 12, 28, 80, 0, "", [
         (G + 1115, 8904, -4882.0, -982.0, 503.9, 3.83),
         (G + 1116, 8902, -4874.2, -972.0, 506.1, 3.63),
     ]),
-    (163, 4, "The Ambassador's Escort", 13, 28, 100, 0, "", [
+    (163, 4, "The Ambassador's Escort", 13, 28, 80, 0, "", [
         (G + 1125, 6228, -4980.2, -904.5, 501.6, 2.4),
         (G + 1126, 8893, -4968.5, -908.0, 504.3, 2.4),
         (G + 1127, 8893, -4982.7, -897.5, 501.6, 2.4),

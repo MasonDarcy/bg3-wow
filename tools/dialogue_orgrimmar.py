@@ -429,3 +429,19 @@ DIALOGUE.update({
 })
 story_on(DIALOGUE, 24207, "lean+1")                              # the real informer named
 story_on(DIALOGUE, 24208, "lean+1")
+
+
+# ---- the quests (tools/quests_orgrimmar.py): how each scene ended, for the Journal
+story_on(DIALOGUE, 23807, "runthak_fooled")
+story_on(DIALOGUE, 23903, "orphans_door")
+story_on(DIALOGUE, 23904, "orphan_doll_home")
+story_on(DIALOGUE, 23905, "orphans_giggled")
+story_on(DIALOGUE, 24004, "neeru_fled")
+story_on(DIALOGUE, 24006, "neeru_sigil")
+story_on(DIALOGUE, 24007, "neeru_fooled")
+story_on(DIALOGUE, 24071, "neeru_wager")
+story_on(DIALOGUE, 24206, "drag_scattered")
+story_on(DIALOGUE, 24207, "informer_named")
+story_on(DIALOGUE, 24208, "peon_shielded")
+for _n in (24903, 24904, 24905):
+    story_on(DIALOGUE, _n, "spirits_rest")

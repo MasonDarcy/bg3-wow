@@ -516,3 +516,12 @@ for _n in (11306, 11309):
 story_on(DIALOGUE, 11510, "lean+1,rep:darkiron+1")             # the boys forgiven
 story_on(DIALOGUE, 11506, "lean+1")                            # ...or just sent running
 story_on(DIALOGUE, 11511, "lean-1")                            # ...or held to it
+
+# ---- the quests (tools/quests_badlands.py): how each scene ended, for the Journal
+for _n, _f in [
+        (11204, "tooth_pulled"), (11206, "thogrun_inspected"), (11207, "thogrun_ale"),
+        (11306, "ogres_north"), (11307, "ogres_scared"), (11308, "grok_avenged"), (11309, "ogres_fed"),
+        (11506, "boys_fled"), (11507, "boys_fled"), (11508, "boys_taken_back"), (11510, "boys_pardoned"),
+        (11511, "boys_held"),
+        (11604, "warren_water"), (11606, "warren_idol"), (11607, "murdaloc_cowed")]:
+    story_on(DIALOGUE, _n, _f)

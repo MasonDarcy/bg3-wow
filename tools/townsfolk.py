@@ -290,6 +290,55 @@ REFUGE_ROLES = [
      '"That\'s what the last one said." They don\'t say it unkindly, but they don\'t say any more.', REFUGE),
 ]
 
+# The Badlands (zone 3): no town (Kargath is gone) - a Mountaineers' lookout at the pass, Hammertoe's camp, the League's
+# tents on the Uldaman road, Lotwil's camp, an exile at the old trading post, and a hermit. Dust, drought, a restless
+# ground.
+BADLANDS = 3
+BADLANDS_ROLES = [
+    ("badlands_guard", "mountaineer,guard,lookout,sentry",
+     (0, 118), "A healing draught from the post's stores.",
+     '"Watch the ground. It moves, lately."',
+     ['"Badlands. Last friendly face for a long way - make the most of it."',
+      '"Water first, questions after. You look like you need both."'],
+     [("What\'s it like down there?", '"Hot, dry, and everything bites. The quake split the old springs and now the '
+                                     'whole country\'s thirsty - ogres, troggs and all. Thirsty things get bold."')],
+     [("(Pick out what\'s moving on the plain below.)", "Perception", 13),
+      ("(Spell them on the watch for an hour.)", "Persuasion", 12)],
+     'A nod, and a red vial pressed into your hand. "From the stores. You\'ll need it more than I will."',
+     '"I\'ll manage." Back to the watch.', BADLANDS),
+    ("badlands_folk", "*",
+     (500, 0), "A few coins, given with thanks.",
+     '"Keep your waterskin full."',
+     ['"Company! Out here! Sit down before you fall down."',
+      '"You walked here? In this heat? Have some water. Not too much."'],
+     [("How do you live out here?", '"Badly, and on purpose. Nobody bothers you in the Badlands - nobody who can talk, '
+                                    'anyway."')],
+     [("(Notice what they\'re short of, and help.)", "Insight", 13),
+      ("(Carry the heavy water barrel into the shade for them.)", "Athletics", 12)],
+     'A dusty grin, and a few coins pressed on you. "For the company. It\'s rarer than water out here."',
+     '"Hm. Never mind." They go back to squinting at the horizon.', BADLANDS),
+]
+
+# The endgame capitals (the Undercity 1497, Thunder Bluff 1638, Orgrimmar 1637): cleared out whole, their only villagers
+# the party's contacts by the portal keeper (tools/endgame.py CONTACTS; their own talk in villagers_capitals.py). These
+# roles are what the contacts share - their gift - and catch nothing else: nobody else friendly stands in those cities.
+CAPITAL_ROLES = [
+    (role, "*", gift, gift_text,
+     '"Keep your head down out there."',
+     ['"Quietly. Everyone in this city would kill us both."',
+      '"You came through the portal? Then you know where the door home is. Remember it."'],
+     [("How do you stand it here?", '"Carefully. And not for long, I hope."')],
+     [("(Keep watch on the way in while they talk.)", "Perception", 14),
+      ("(Tell them what you have seen of the city so far.)", "Persuasion", 14)],
+     'A nod, and something pressed into your hand. "For when it goes wrong. It will."',
+     '"Hm. Later, then." Their eyes go back to the door.', area)
+    for role, area, gift, gift_text in [
+        ("undercity_contact", 1497, (0, 9088), "An Elixir of the Grave Ward, from a hidden pocket."),
+        ("thunderbluff_contact", 1638, (0, 3825), "An Elixir of Vigour, from a travelling pack."),
+        ("orgrimmar_contact", 1637, (0, 1710), "A Potion of Superior Healing, kept for emergencies."),
+    ]
+]
+
 # Thorium Point (the Searing Gorge, zone 51): the Thorium Brotherhood, Dark Iron smiths who broke with the Emperor,
 # holding a camp on the Cauldron's lip with Blackrock Mountain on the horizon. Neutral, proud, glad of trade.
 THORIUM = 51
@@ -638,14 +687,51 @@ def _build():
 
 
 import guards  # noqa: E402  (named guards first: their names must match before the generic guard role)
-ROLES = (guards.ROLES + MENETHIL_ROLES + REFUGE_ROLES + THORIUM_ROLES + IRONFORGE_ROLES + STORMWIND_ROLES +
-         ELWYNN_ROLES + ROLES)
+ROLES = (guards.ROLES + MENETHIL_ROLES + REFUGE_ROLES + BADLANDS_ROLES + CAPITAL_ROLES + THORIUM_ROLES + IRONFORGE_ROLES +
+         STORMWIND_ROLES + ELWYNN_ROLES + ROLES)
 
 # Every one-of-a-kind villager's own talk, and the pools for a generic name spawned many times (villagers_*.py,
 # SPOILERS). Keyed "=name" (an exact name match, DndDialogue.cpp TownRoleOf), ahead of every other role. Node ids:
 # a person 100000 + 10 * n (two openings, two asides, win, lose), a pool 150000 + 50 * n (up to ten sets of five) -
 # clear of the encounters' <id>01.. (ids under 1000, asserted in make_world_sql.py) and the roles' 9000-10999.
 PEOPLE_BASE, POOL_BASE = 100000, 150000
+QUEST_TALK_BASE, QUEST_TALK_SPAN = 170000, 20      # tools/quests.py talk(): a block of node ids each
+
+
+def _quest_talks(name, back):
+    """a villager's quest talks (tools/quests.py TALKS): (options for their hub, the nodes they open)"""
+    import quests
+    quests._load()
+    opts, nodes = [], {}
+    for need, option, pages, choices in quests.TALKS.get(name.lower(), []):
+        k = _quest_talks.next
+        _quest_talks.next += 1
+        b = QUEST_TALK_BASE + QUEST_TALK_SPAN * k
+        assert len(pages) <= 8 and len(choices) <= 8, f"{name}: a quest talk of at most 8 pages and 8 choices"
+        opts.append((option, "", 0, b, b, "", {"need": need, "once": True} if need else {"once": True}))
+        for i, (text, effects) in enumerate(pages):
+            last = i == len(pages) - 1
+            if not last:
+                nxt = [("Go on.", "", 0, b + i + 1, b + i + 1, "")]
+            elif choices:
+                nxt = [(c_text, "", 0, b + 10 + j, b + 10 + j, "", {"need": c_need} if c_need else {})
+                       for j, (c_text, c_need, _r, _e) in enumerate(choices)]
+            else:
+                nxt = [("(Back.)", "", 0, back, back, ""), ("Farewell.", "", 0, END, END, "")]
+            extra = {"emote": TALK}
+            if effects:
+                extra["story"] = effects
+            nodes[b + i] = (text, nxt, extra)
+        for j, (_t, _n, reply, effects) in enumerate(choices):
+            extra = {"emote": TALK}
+            if effects:
+                extra["story"] = effects
+            nodes[b + 10 + j] = (reply, [("(Back.)", "", 0, back, back, ""), ("Farewell.", "", 0, END, END, "")], extra)
+    return opts, nodes
+
+
+_quest_talks.next = 0
+QUEST_HUBS = {}          # role row ("folk#12") -> its quest-only opening (a settled talk's way back in)
 
 
 def _role_like(like):
@@ -671,7 +757,15 @@ def _build_people():
         assert 1 <= len(v["greets"]) <= 2 and 1 <= len(v["asides"]) <= 2, v["name"]
         opts = [(t1, s1, d1, o + 4, o + 5, ""), (t2, s2, d2, o + 4, o + 5, "")]
         opts += [(ask, "", 0, o + 2 + a, o + 2 + a, "", ONCE) for a, (ask, _ans) in enumerate(v["asides"])]
+        q_opts, q_nodes = _quest_talks(v["name"], o)      # what they have to say about a quest (tools/quests.py)
+        opts = q_opts + opts
+        dialogue.update(q_nodes)
         opts += [("Farewell.", "", 0, END, END, "")]
+        if q_opts:
+            # once their own talk is settled (won or lost) they still have this to say: a screen of the quest options
+            # alone, opened when one of them is there to be taken (DndDialogue.cpp StartTownTalk)
+            dialogue[o + 6] = (v["after"], q_opts + [("Farewell.", "", 0, END, END, "")], {"emote": TALK})
+            QUEST_HUBS[f"{v['like']}#{n}"] = o + 6
         starts = []
         for g, text in enumerate(v["greets"]):
             dialogue[o + g] = (text, opts, {"emote": TALK})
@@ -704,6 +798,9 @@ def _build_people():
             dialogue[o + 4] = (lo, [("Fair enough.", "", 0, SOUR, SOUR, "")], {"emote": NO})
         starts = starts[0::2] + starts[1::2]          # neighbouring spawns get different sets (see _build)
         rows.append((f"{p['like']}#p{n}", "=" + name.lower(), ",".join(map(str, starts)), money, item, card, after))
+    import quests
+    unknown = set(quests.TALKS) - {v["name"].lower() for v in villagers.PEOPLE}
+    assert not unknown, f"quest talks for villagers who don't exist (villagers_*.py names): {sorted(unknown)}"
     return dialogue, rows
 
 
@@ -733,6 +830,7 @@ AREA = ("c.`map` = 0 AND ((c.`position_x` BETWEEN -6500 AND -4700 AND c.`positio
         " OR (c.`position_x` BETWEEN -5960 AND -4600 AND c.`position_y` BETWEEN -4450 AND -2400)"    # Loch Modan
         " OR (c.`position_x` BETWEEN -4150 AND -2250 AND c.`position_y` BETWEEN -3700 AND -450)"     # the Wetlands
         " OR (c.`position_x` BETWEEN -2300 AND -550 AND c.`position_y` BETWEEN -4000 AND -1450)"    # Arathi
+        " OR (c.`position_x` BETWEEN -7300 AND -5990 AND c.`position_y` BETWEEN -4500 AND -2100)"   # the Badlands
         " OR (c.`position_x` BETWEEN -7150 AND -6300 AND c.`position_y` BETWEEN -2050 AND -450)"     # Searing Gorge
         " OR (c.`position_x` BETWEEN -5080 AND -4550 AND c.`position_y` BETWEEN -1330 AND -845)"    # Ironforge
         " OR (c.`position_x` BETWEEN -9120 AND -8250 AND c.`position_y` BETWEEN 260 AND 1450)"      # Stormwind
@@ -776,10 +874,73 @@ DELETE FROM `game_event_npcflag` WHERE `guid` NOT IN (SELECT `guid` FROM `creatu
 # tavern games per role (DndTavern.cpp; the table: addon DnDTavern.lua) - innkeepers deal and roll, brewers drink
 GAMES = {"inn": "dice,cards", "brewer": "drink"}
 
+# What else a villager might give for being won round, besides the role's own gift: one of them all is picked for each
+# talk (DndDialogue.cpp TownResult), so not every healer hands over the same draught. Keyed like GAMES ("harbor_healer"
+# and "inn#3" are a healer and an innkeeper); a villager with a gift of its own (named guards, villagers_*.py "gift")
+# keeps it. Each about the worth of the role's own gift - consumables and coin, never gear.
+#   kind: [(copper, item, card text), ...]
+GIFT_POOLS = {
+    "healer": [(0, 955, "A scroll of Cure Wounds, copied out in a careful hand."),
+               (0, 954, "A scroll of Healing Word, the ink barely dry.")],
+    "inn": [(300, 414, "A wedge of sharp cheese for the road and a few coins from the till."),
+            (300, 3770, "A mutton chop wrapped in cloth, still warm, and a few coins from the till.")],
+    "guard": [(600, 0, "A few coins from the watch's purse, for the trouble."),
+              (0, 16005, "A flask of alchemist's fire from the armoury. \"Throw it. Don't drink it.\"")],
+    "noble": [(0, 1180, "A scroll of Bless, sealed with wax and someone's signet."),
+              (1000, 9355, "A smaller purse - and a fine earring, pressed on you as an afterthought.")],
+    "brewer": [(400, 2070, "A round of cheese from the cellar, and a few coins.")],
+    "smith": [(0, 18512, "A stoppered vial of etching acid from the bench. \"Mind your fingers.\"")],
+    "rancher": [(300, 3770, "A mutton chop from the smokehouse, and a few coins.")],
+    "miner": [(0, 10562, "A smokepowder charge in oilcloth, the kind they use on stubborn rock.")],
+    "tinker": [(0, 10562, "A smokepowder bomb of their own design. \"Probably stable.\"")],
+    "merchant": [(200, 118, "A few coins and a healing draught from the back of the stall."),
+                 (300, 4541, "Fresh bread from the morning's batch, and a few coins.")],
+    "sailor": [(300, 4592, "A dried snapper from the galley, and a few coins.")],
+    "court": [(0, 2290, "A scroll of Magic Missile from the archive's spare shelf."),
+              (0, 1180, "A scroll of Bless, given with a quiet word.")],
+    "abbey": [(0, 955, "A scroll of Cure Wounds from the abbey's stores."),
+              (0, 1180, "A scroll of Bless, given with a quiet word.")],
+    "gnome": [(400, 10562, "A few coins and a smokepowder bomb. \"Gnomeregan's last export.\"")],
+    "dwarf": [(400, 414, "A few coins and a wedge of good dwarven cheese.")],
+    "folk": [(200, 4536, "A shiny red apple and a few coins."),
+             (0, 5115, "A dried wishbone, for luck. It's what they have."),
+             (300, 4540, "A heel of bread and a few coins.")],
+}
+
+
+def gift_kind(role):
+    return role.split("#")[0].split("_", 1)[-1]
+
+
+def gifts_sql():
+    """the other gifts each role's villagers may give (GIFT_POOLS), for every role whose gift is its kind's own"""
+    base = {r[0]: r[2] for r in ROLES}                    # (money, item) as the role was written
+    rows = []
+    for o, r, k, n, m, it, g, a, z in ROLE_ROWS:
+        kind = gift_kind(r)
+        own = base.get(r.split("#")[0])
+        if kind not in GIFT_POOLS or (own is not None and (m, it) != tuple(own)):
+            continue                                     # a gift of its own: kept
+        for money, item, text in GIFT_POOLS[kind]:
+            assert len(text) <= 255, text
+            rows.append(f"({o}, {money}, {item}, '{q(text)}')")
+    return f"""-- other gifts a role's villagers may give (tools/townsfolk.py GIFT_POOLS): one of these or the role's own
+DROP TABLE IF EXISTS `dnd_townsfolk_gift`;
+CREATE TABLE `dnd_townsfolk_gift` (
+  `ord` INT UNSIGNED NOT NULL,
+  `money` INT UNSIGNED NOT NULL DEFAULT 0,
+  `item` INT UNSIGNED NOT NULL DEFAULT 0,
+  `gift` VARCHAR(255) NOT NULL DEFAULT '',
+  KEY (`ord`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+INSERT INTO `dnd_townsfolk_gift` (`ord`, `money`, `item`, `gift`) VALUES
+{",".join(chr(10) + r for r in rows).lstrip(",")};
+"""
+
 
 def roles_sql():
     rows = ",\n".join(f"({o}, '{r}', '{q(k)}', '{n}', {m}, {it}, '{q(g)}', '{q(a)}', "
-                      f"'{GAMES.get(r.split('#')[0].split('_', 1)[-1], '')}', {z})"
+                      f"'{GAMES.get(r.split('#')[0].split('_', 1)[-1], '')}', {z}, {QUEST_HUBS.get(r, 0)})"
                       for o, r, k, n, m, it, g, a, z in ROLE_ROWS)
     return f"""-- townsfolk roles (tools/townsfolk.py): who says what, and the gift for winning them round
 DROP TABLE IF EXISTS `dnd_townsfolk_role`;
@@ -794,8 +955,9 @@ CREATE TABLE `dnd_townsfolk_role` (
   `after_text` VARCHAR(255) NOT NULL DEFAULT '',
   `games` VARCHAR(32) NOT NULL DEFAULT '',
   `zone` INT UNSIGNED NOT NULL DEFAULT 0,
+  `quest_node` INT UNSIGNED NOT NULL DEFAULT 0,
   PRIMARY KEY (`ord`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-INSERT INTO `dnd_townsfolk_role` (`ord`, `role`, `keywords`, `nodes`, `money`, `item`, `gift`, `after_text`, `games`, `zone`) VALUES
+INSERT INTO `dnd_townsfolk_role` (`ord`, `role`, `keywords`, `nodes`, `money`, `item`, `gift`, `after_text`, `games`, `zone`, `quest_node`) VALUES
 {rows};
 """

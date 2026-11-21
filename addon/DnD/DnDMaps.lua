@@ -49,3 +49,29 @@ DnDMaps = {
     ["Darnassis"] = { 1, 2938.36, 1880.03, 10238.32, 9532.59 },
     ["Undercity"] = { 0, 873.19, -86.18, 1877.95, 1237.84 },
 }
+
+-- generated too: the D&D zones - { name, map file, level, open, world x, world y } (no point: the map's middle)
+DnDZones = {
+    { "Coldridge Valley", "DunMorogh", 1, true, -6330.0, 420.0 },
+    { "Dun Morogh", "DunMorogh", 2, true, -5650.0, -150.0 },
+    { "Loch Modan", "LochModan", 3, true, nil, nil },
+    { "Wetlands", "Wetlands", 4, true, nil, nil },
+    { "Badlands", "Badlands", 4, true, nil, nil },
+    { "Searing Gorge", "SearingGorge", 5, true, nil, nil },
+    { "Burning Steppes", "BurningSteppes", 99, false, nil, nil },
+    { "Ironforge", "Ironforge", 3, true, nil, nil },
+    { "Stormwind City", "Stormwind", 4, true, nil, nil },
+    { "Elwynn Forest", "Elwynn", 5, true, nil, nil },
+    { "Westfall", "Westfall", 99, false, nil, nil },
+    { "Redridge Mountains", "Redridge", 99, false, nil, nil },
+    { "Duskwood", "Duskwood", 99, false, nil, nil },
+    { "Arathi Highlands", "Arathi", 5, true, nil, nil },
+    { "Hillsbrad Foothills", "Hilsbrad", 99, false, nil, nil },
+    { "Alterac Mountains", "Alterac", 99, false, nil, nil },
+    { "Undercity", "Undercity", 6, true, nil, nil },
+    { "Tirisfal Glades", "Tirisfal", 99, false, nil, nil },
+    { "Thunder Bluff", "ThunderBluff", 6, true, nil, nil },
+    { "Mulgore", "Mulgore", 99, false, nil, nil },
+    { "Orgrimmar", "Ogrimmar", 6, true, nil, nil },
+    { "Durotar", "Durotar", 99, false, nil, nil },
+}

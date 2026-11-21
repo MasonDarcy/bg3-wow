@@ -209,6 +209,9 @@ from coldridge import NPCS, STATS, VENOM, ZONES, DIALOGUE, DIALOGUE_SETTINGS, EN
 import endgame  # noqa: E402
 import casters  # noqa: E402
 import carried  # noqa: E402
+import loot  # noqa: E402
+import balance  # noqa: E402
+import treat_anchors  # noqa: E402
 assert set(casters.CASTS) <= set(STATS), "spells for a creature without a stat block"
 assert set(carried.CARRIES) <= set(STATS), "carried items for a creature without a stat block"
 
@@ -220,28 +223,35 @@ GATE_GUID = 9002001           # gate gameobject spawns
 def coldridge_sql():
     entries = ",".join(map(str, STATS))
     rows = []
+    import quests
+    # a zone's XP: its encounters' and its quests' stages' (tools/quests.py) - together exactly one level
+    zone_xp = lambda z: sum(e[5] for e in ENCOUNTERS if e[1] == z) + quests.quest_xp(z)  # noqa: E731
+    templates = treat_anchors.by_entry("creature_template")
+    bosses = loot.boss_leaders(ENCOUNTERS)
     for e, s in STATS.items():
         (comment, ac, hp, spd, st, dx, co, it, wi, ch, mn, mb, md, mt, rn, rb, rd, rt, rr, xp, res) = s
         cmt = comment.replace("'", "''")
         mn, rn = mn.replace("'", "''"), rn.replace("'", "''")      # attack names may have apostrophes ("Mason's Hammer")
         venom = "{}:{}".format(*VENOM[e]) if e in VENOM else ""
+        t = templates.get(e, {"type": "7", "family": "0"})
         rows.append(f"({e}, '{cmt}', {ac}, {hp}, {spd}, {st}, {dx}, {co}, {it}, {wi}, {ch}, '{mn}', {mb}, '{md}', '{mt}', "
-                    f"'{rn}', {rb}, '{rd}', '{rt}', {rr}, {xp}, '{res}', '', '', '{venom}', '{casters.column(e)}', '{carried.column(e)}')")
+                    f"'{rn}', {rb}, '{rd}', '{rt}', {rr}, {xp}, '{res}', '', '', '{venom}', '{casters.column(e)}', '{carried.column(e)}', '{loot.column(e, s, int(t['type']), int(t['family']), e in casters.CASTS, e in bosses)}')")
     enc_rows, member_rows, spawn_rows = [], [], []
     q = lambda t: t.replace("\\", "\\\\").replace("'", "''")
     zone_rows = [f"({zid}, '{q(n)}', {lvl}, '{areas}', '{q(g)}', '{q(c)}')" for zid, n, lvl, areas, g, c in ZONES]
-    assert sum(e[5] for e in ENCOUNTERS if e[1] == 1) == XP_TO_NEXT[1], "Coldridge must add up to exactly level 2"
-    assert sum(e[5] for e in ENCOUNTERS if e[1] == 2) == XP_TO_NEXT[2], "Dun Morogh must add up to exactly level 3"
-    assert sum(e[5] for e in ENCOUNTERS if e[1] == 3) == XP_TO_NEXT[3], "Loch Modan must add up to exactly level 4"
-    assert sum(e[5] for e in ENCOUNTERS if e[1] == 5) == XP_TO_NEXT[4], "the Wetlands must add up to exactly level 5"
-    assert sum(e[5] for e in ENCOUNTERS if e[1] == 4) == XP_TO_NEXT[3], "Ironforge must add up to exactly level 4"
-    assert sum(e[5] for e in ENCOUNTERS if e[1] == 6) == XP_TO_NEXT[4], "the Badlands must add up to exactly level 5"
-    assert sum(e[5] for e in ENCOUNTERS if e[1] == 7) == XP_TO_NEXT[5], "Arathi must add up to exactly level 6"
-    assert sum(e[5] for e in ENCOUNTERS if e[1] == 10) == XP_TO_NEXT[5], "the Searing Gorge must add up to exactly level 6"
-    assert sum(e[5] for e in ENCOUNTERS if e[1] == 12) == XP_TO_NEXT[4], "Stormwind must add up to exactly level 5"
-    assert sum(e[5] for e in ENCOUNTERS if e[1] == 13) == XP_TO_NEXT[5], "Elwynn must add up to exactly level 6"
+    assert zone_xp(1) == XP_TO_NEXT[1], "Coldridge must add up to exactly level 2"
+    assert zone_xp(2) == XP_TO_NEXT[2], "Dun Morogh must add up to exactly level 3"
+    assert zone_xp(3) == XP_TO_NEXT[3], "Loch Modan must add up to exactly level 4"
+    assert zone_xp(5) == XP_TO_NEXT[4], "the Wetlands must add up to exactly level 5"
+    assert zone_xp(4) == XP_TO_NEXT[3], "Ironforge must add up to exactly level 4"
+    assert zone_xp(6) == XP_TO_NEXT[4], "the Badlands must add up to exactly level 5"
+    assert zone_xp(7) == XP_TO_NEXT[5], "Arathi must add up to exactly level 6"
+    assert zone_xp(10) == XP_TO_NEXT[5], "the Searing Gorge must add up to exactly level 6"
+    assert zone_xp(12) == XP_TO_NEXT[4], "Stormwind must add up to exactly level 5"
+    assert zone_xp(13) == XP_TO_NEXT[5], "Elwynn must add up to exactly level 6"
     # the endgame capitals are past the last level: no XP (tools/endgame.py asserts it, and that each one pays)
     assert sum(e[5] for e in ENCOUNTERS if e[1] in (17, 19, 20)) == 0, "the capitals are endgame: no XP"
+    assert all(quests.quest_xp(z) == 0 for z in (17, 19, 20)), "the capitals' quests pay items, not XP"
     assert set(LEGENDARY) <= {e[0] for e in ENCOUNTERS}, "legendary actions for an unknown encounter"
     # an encounter's dialogue nodes are <id>01..: ids 90-109 would land in the townsfolk's 9000-10999 (townsfolk.py)
     assert not any(90 <= e[0] <= 109 for e in ENCOUNTERS), "encounter ids 90-109 are the townsfolk's node block"
@@ -274,8 +284,10 @@ def coldridge_sql():
         actor = extra.get("speaker", 1)
         if isinstance(emote, tuple):
             actor, emote = emote
+        wound_ok = not extra.get("wound") or __import__("re").fullmatch(r"\d+d\d+(\+\d+)?", extra["wound"])
+        assert wound_ok, f"node {nid}: a wound is dice, like 4d10 or 2d6+3"
         node_rows.append(f"({nid}, '{q(text)}', '', {actor}, {emote}, '{extra.get('sets', '')}', {extra.get('patience', 0)}, "
-                         f"'{extra.get('leaves', '')}', '{q(extra.get('story', ''))}')")
+                         f"'{extra.get('leaves', '')}', '{q(extra.get('story', ''))}', '{extra.get('wound', '')}')")
         for i, opt in enumerate(opts, 1):
             otext, skill, dc, ok, fail, req = opt[:6]
             o = opt[6] if len(opt) > 6 else {}
@@ -342,6 +354,13 @@ SET @sql := IF(@have = 0, 'ALTER TABLE `dnd_creature` ADD COLUMN `spells` VARCHA
 PREPARE stmt FROM @sql;
 EXECUTE stmt;
 DEALLOCATE PREPARE stmt;
+-- what the fallen leave to loot (tools/loot.py)
+SET @have := (SELECT COUNT(*) FROM information_schema.COLUMNS
+               WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'dnd_creature' AND COLUMN_NAME = 'drops');
+SET @sql := IF(@have = 0, 'ALTER TABLE `dnd_creature` ADD COLUMN `drops` VARCHAR(400) NOT NULL DEFAULT \\'\\'', 'SELECT 1');
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
 -- what creatures carry (tools/carried.py: "item:chance,...")
 SET @have := (SELECT COUNT(*) FROM information_schema.COLUMNS
                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'dnd_creature' AND COLUMN_NAME = 'carries');
@@ -352,7 +371,7 @@ DEALLOCATE PREPARE stmt;
 DELETE FROM `dnd_creature` WHERE `entry` IN ({entries});
 INSERT INTO `dnd_creature` (`entry`, `comment`, `ac`, `hp`, `speed`, `str`, `dex`, `con`, `intel`, `wis`, `cha`,
   `melee_name`, `melee_bonus`, `melee_dice`, `melee_type`, `ranged_name`, `ranged_bonus`, `ranged_dice`, `ranged_type`,
-  `ranged_range`, `xp`, `resist`, `immune`, `vuln`, `venom`, `spells`, `carries`) VALUES
+  `ranged_range`, `xp`, `resist`, `immune`, `vuln`, `venom`, `spells`, `carries`, `drops`) VALUES
 {(","+chr(10)).join(rows)};
 
 -- the engine drives these creatures; no SmartAI, no wandering
@@ -376,6 +395,7 @@ CREATE TABLE `dnd_dialogue_node` (
   `patience` TINYINT NOT NULL DEFAULT 0,
   `leaves` VARCHAR(16) NOT NULL DEFAULT '',
   `story` VARCHAR(255) NOT NULL DEFAULT '',
+  `wound` VARCHAR(16) NOT NULL DEFAULT '',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 DROP TABLE IF EXISTS `dnd_dialogue_option`;
@@ -393,7 +413,7 @@ CREATE TABLE `dnd_dialogue_option` (
   `once` TINYINT UNSIGNED NOT NULL DEFAULT 0,
   PRIMARY KEY (`node_id`, `idx`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-INSERT INTO `dnd_dialogue_node` (`id`, `text`, `shot`, `actor`, `emote`, `sets`, `patience`, `leaves`, `story`) VALUES
+INSERT INTO `dnd_dialogue_node` (`id`, `text`, `shot`, `actor`, `emote`, `sets`, `patience`, `leaves`, `story`, `wound`) VALUES
 {(","+chr(10)).join(node_rows)};
 INSERT INTO `dnd_dialogue_option` (`node_id`, `idx`, `text`, `skill`, `dc`, `next_ok`, `next_fail`, `req`, `need`, `adv`,
   `once`) VALUES
@@ -453,6 +473,8 @@ DELETE FROM `gameobject` WHERE `guid` BETWEEN {GATE_GUID} AND {GATE_GUID + 99};
 {gate_sql}
 
 {townsfolk.roles_sql()}
+{townsfolk.gifts_sql()}
+{balance.tuning_sql(ENCOUNTERS, LEGENDARY)}
 -- spawns never respawn on a timer: a won fight stays won, a lost one is reset by the engine
 DELETE FROM `creature` WHERE `guid` BETWEEN {CUSTOM_GUID + 1} AND {CUSTOM_GUID + CUSTOM_SPAN};
 DELETE FROM `creature_addon` WHERE `guid` BETWEEN {CUSTOM_GUID + 1} AND {CUSTOM_GUID + CUSTOM_SPAN};

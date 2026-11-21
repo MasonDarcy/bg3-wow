@@ -12,8 +12,12 @@
 Headless bot characters (one per class, dwarves and gnomes) are spawned in an empty stretch of the Shimmering Flats -
 or, for the world suites, next to the real encounter - and cast every action through the real spell path, with the
 dice rigged so each result is checked by number (DndTest.cpp). Exits 1 if anything failed.
-Only talks to this project's server (SOAP on 127.0.0.1:7979); needs the worldserver running (Play-BG3.cmd -NoClient).
+Runs on the TEST REALM (tools/test_realm.py: its own worldserver, databases and logs - started if it isn't running),
+so the play realm stays up and nobody's fights are retuned for the run. --live runs on the play realm instead
+(SOAP 7979; Play-BG3.cmd -NoClient) - its fights are tuned for the self-test's party while it runs.
+    python tools/selftest.py --live quests.
 """
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -21,13 +25,25 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gm  # noqa: E402
 
-REPORT = Path(__file__).resolve().parent.parent / "server" / "logs" / "dnd_selftest.log"
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def main():
-    flt = sys.argv[1] if len(sys.argv) > 1 else ""
+    args = sys.argv[1:]
+    realm = "live" if "--live" in args else "test"
+    args = [a for a in args if a != "--live"]
+    flt = args[0] if args else ""
+    report = ROOT / ("server" if realm == "live" else "server-test") / "logs" / "dnd_selftest.log"
+    if realm == "test":
+        # the test realm, up (started - or restarted onto a newer build - only if it isn't running)
+        r = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+                            str(ROOT / "scripts" / "start-test.ps1")], capture_output=True, text=True)
+        if r.returncode:
+            print("The test realm won't start:", (r.stdout + r.stderr).strip()[-400:])
+            return 2
+    REPORT = report
     before = REPORT.stat().st_mtime if REPORT.exists() else 0
-    reply = gm.run(f".dnd selftest {flt}".strip())
+    reply = gm.run(f".dnd selftest {flt}".strip(), realm)
     print(reply.strip())
     if "started" not in reply:
         return 2

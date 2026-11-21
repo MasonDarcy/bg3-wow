@@ -2,4 +2,5 @@
     <Binding name="DND_ENDTURN" header="DND">DnD_EndTurn()</Binding>
     <Binding name="DND_SHEET">DnD_ToggleSheet()</Binding>
     <Binding name="DND_JOURNAL">DnD_ToggleJournal()</Binding>
+    <Binding name="DND_INSPECT">DnD_InspectTarget()</Binding>
 </Bindings>

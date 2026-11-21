@@ -4,6 +4,9 @@
 # secrets: the database password (and the generated configs that contain it)
 db-password.txt
 server/
+server-test/
+# character database backups (tools/hostctl.py: before a wipe, or on demand) - everyone's characters
+backups/
 
 # the WoW 3.3.5a client, and the friend bundles copied from it
 client/

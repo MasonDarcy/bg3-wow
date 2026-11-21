@@ -27,6 +27,8 @@ Node:    (text, [options], {"speaker": member, "emote": EMOTE, "sets": "clue,clu
   leaves       members who walk off when the line is reached ("0" = everyone); they take no part in a fight
   sets         clues learned when the line is reached
   patience     change to the talker's patience; at 0 the encounter's snap node plays (usually a fight)
+  wound        dice ("4d10") every enemy takes when a fight starts from this talk after the line was reached (an
+               ice ledge brought down on a sleeper): never below 1 hit point; shown in the log
 Encounter settings (SETTINGS in each dialogue file): {"patience": 3, "snap": node, "meter": "Restraint", "sour": node}
   sour         Once the player has been offered a no-roll way out to PEACE (the problem is solved), the talk is
                "secured": from then on a failed check that would lead to a fight, or running out of patience, goes to

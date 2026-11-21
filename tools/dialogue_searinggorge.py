@@ -537,3 +537,10 @@ story_on(DIALOGUE, 13307, "lean+1")                             # every chain of
 story_on(DIALOGUE, 13304, "lean+1")
 story_on(DIALOGUE, 13706, "lean+1")                             # Seven walks free
 story_on(DIALOGUE, 13707, "lean-2")                             # ...or into the smelter
+
+# ---- the quests (tools/quests_searinggorge.py): how each scene ended, for the Journal
+for _n, _f in [
+        (13304, "pen_emptied"), (13307, "pen_emptied"), (13310, "pen_young"), (13311, "pen_sergeant"),
+        (13312, "pen_lots"),
+        (13706, "seven_free"), (13707, "seven_melted")]:
+    story_on(DIALOGUE, _n, _f)

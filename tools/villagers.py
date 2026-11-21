@@ -14,17 +14,19 @@ import villagers_ironforge
 import villagers_lochmodan
 import villagers_lochmodan_watch
 import villagers_wetlands
+import villagers_badlands
 import villagers_arathi
 import villagers_searinggorge
 import villagers_stormwind
 import villagers_elwynn
 import villagers_elwynn_wilds
+import villagers_capitals
 
 PEOPLE = (villagers_coldridge.PEOPLE + villagers_kharanos.PEOPLE + villagers_dunmorogh.PEOPLE +
           villagers_ironforge.PEOPLE + villagers_lochmodan.PEOPLE + villagers_lochmodan_watch.PEOPLE +
-          villagers_wetlands.PEOPLE + villagers_arathi.PEOPLE +
+          villagers_wetlands.PEOPLE + villagers_badlands.PEOPLE + villagers_arathi.PEOPLE +
           villagers_searinggorge.PEOPLE + villagers_stormwind.PEOPLE +
-          villagers_elwynn.PEOPLE + villagers_elwynn_wilds.PEOPLE)
+          villagers_elwynn.PEOPLE + villagers_elwynn_wilds.PEOPLE + villagers_capitals.PEOPLE)
 POOLS = {**villagers_dunmorogh.POOLS, **villagers_ironforge.POOLS, **villagers_wetlands.POOLS, **villagers_arathi.POOLS,
          **villagers_stormwind.POOLS,
          **villagers_elwynn.POOLS, **villagers_elwynn_wilds.POOLS}

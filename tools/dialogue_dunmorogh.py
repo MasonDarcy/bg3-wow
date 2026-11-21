@@ -283,7 +283,7 @@ DIALOGUE = {
     1307: ("The ledge gives with a crack like thunder and comes down on the sleeping yeti in a roar of ice. When the "
            "powder settles, Old Icebeard is half buried, dazed and bleeding - and furious.", [
         ("Finish it!", "", 0, AMBUSH, AMBUSH, ""),
-    ], narr(emote=ROAR)),
+    ], narr(emote=ROAR, wound="3d10")),
 
     # ------------------------------------------------------------------ 14 Fimble's Folk
     1401: ('"Who - who goes there? Friend? Foe? INSPECTOR?" A gnome in rags waves a wrench at you, his skin blotched '
@@ -536,7 +536,7 @@ DIALOGUE = {
     2104: ("You catch the tusks and plant your feet. It drives you back a yard, two yards - and stops, sides heaving. You let "
            "go. It decides, wisely, to be somewhere else.", [("Good choice.", "", 0, PEACE, PEACE, "")], narr(leaves="0")),
     2105: ("It charges. You step aside at the last instant and it thunders past into a boulder with a crack you feel in your "
-           "teeth. It staggers, dazed.", [("Now!", "", 0, AMBUSH, AMBUSH, "")], narr(emote=EXCLAIM)),
+           "teeth. It staggers, dazed.", [("Now!", "", 0, AMBUSH, AMBUSH, "")], narr(emote=EXCLAIM, wound="2d6")),
     2106: ("You step aside a moment too late.", [("Oof.", "", 0, FIGHT, FIGHT, "")], narr(emote=ROAR)),
 
     # ------------------------------------------------------------------ 22 Trogg Trail
@@ -666,8 +666,15 @@ DIALOGUE.update({
         ("Grumbold is dead. It came to a fight at his claim.", "", 0, 1513, 1513, "", _need("story:grumbold_dead")),
         ("I met your brother. He thought I was kin, and went back to his digging.", "", 0, 1514, 1514, "",
          _need("story:grumbold_kin")),
+        ("(Hold out the signet ring you found in the troggs' nest.)", "", 0, 1515, 1515, "",
+         _need("found:signet", once=True)),
         ("Get yourself home, Thalgrim.", "", 0, PEACE, PEACE, ""),
     ], {"story": "thalgrim_freed,lean+1"}),
+    1515: ("Thalgrim takes the ring, turns it to the light, and puts it on. It takes him three tries; his fingers "
+           "aren't working right yet. \"Took that off me the first night,\" he says. \"Said it was pretty.\" Then he "
+           "says a number of things about the Rockjaw that you won't repeat.", [
+        ("(Back.)", "", 0, 1511, 1511, ""),
+    ], {"story": "q_signet_back,lean+1", "emote": NO}),
     1512: ("Thalgrim's face goes still, and then very hard. \"Fool's gold. And a fella who 'left in a hurry'.\" He "
            "picks the cart handle up again and weighs it. \"Then Grumbold'll not be lookin' alone. Two Copperveins "
            "make a lot o' noise, friend. Someone in Kharanos is about to hear it.\"", [
@@ -681,7 +688,7 @@ DIALOGUE.update({
     1514: ("\"Kin, was it?\" Thalgrim barks a laugh. \"That'd be Grumbold - he'd call a yeti cousin if it bought him "
            "an ale.\" He spits. \"Still diggin', though. Somebody ought to look at that seam o' his with clear eyes.\"", [
         ("Somebody ought to.", "", 0, PEACE, PEACE, ""),
-    ], {"emote": LAUGH}),
+    ], {"emote": LAUGH, "story": "q_thalgrim_kin"}),
 })
 
 

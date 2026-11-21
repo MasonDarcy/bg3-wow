@@ -2,7 +2,8 @@
 tables and turned into SQL by tools/make_world_sql.py.
 
 The level-5 zone past the Badlands (a branch beside Arathi, which leads off the Wetlands): clearing it is worth
-exactly one level from level 5 (7500 XP). Eighteen encounters, seven of them conversations
+exactly one level from level 5 (7500 XP: the encounters 6000, the quests 1500 - tools/quests_searinggorge.py).
+Eighteen encounters, nine of them conversations
 (tools/dialogue_searinggorge.py). Every leader stands on a stock spawn point of its own kind. The Cauldron - the great
 Dark Iron quarry - has floors at several heights; companions stand at their leader's height and fix_spawns grounds
 them. Thorium Point is the town (the Thorium Brotherhood: neutral smiths, glad of an outsider); the Horde's wind rider
@@ -78,80 +79,80 @@ VENOM = {5856: (13, "2d6"), 8277: (14, "2d8")}
 
 # (id, zone, name, aggro range, join range, xp, dialogue node, after-text, [(guid, entry, x, y, z, o)])
 ENCOUNTERS = [
-    (130, 10, "Glassweb Spiders", 13, 30, 350, 0, "", [
+    (130, 10, "Glassweb Spiders", 13, 30, 280, 0, "", [
         (G + 1001, 5856, -6883.0, -1637.0, 244.0, 1.0),
         (G + 1002, 5856, -6876.5, -1631.0, 244.0, 4.0),
         (G + 1003, 5856, -6889.5, -1630.5, 244.0, 5.4),
     ]),
-    (131, 10, "Searing Lava Spiders", 13, 30, 350, 0, "", [
+    (131, 10, "Searing Lava Spiders", 13, 30, 280, 0, "", [
         (G + 1004, 5857, -7076.0, -1578.0, 249.0, 2.0),
         (G + 1005, 5857, -7069.5, -1572.0, 249.0, 4.0),
         (G + 1006, 5857, -7082.5, -1571.5, 249.0, 5.4),
     ]),
-    (132, 10, "Slave Master Blackheart", 13, 32, 550, 0, "", [
+    (132, 10, "Slave Master Blackheart", 13, 32, 440, 0, "", [
         (G + 1007, 8283, -6650.0, -1257.0, 254.0, 3.0),
         (G + 1008, 5844, -6643.5, -1251.0, 254.0, 3.6),
         (G + 1009, 5846, -6656.5, -1250.5, 254.0, 2.4),
     ]),
-    (133, 10, "Dark Iron Slavers", 13, 30, 400, 0, "", [
+    (133, 10, "Dark Iron Slavers", 13, 30, 320, 0, "", [
         (G + 1010, 5844, -6844.0, -1379.0, 169.0, 1.0),
         (G + 1011, 5846, -6837.5, -1373.0, 169.0, 4.0),
     ]),
-    (134, 10, "The Twilight Highlord", 13, 32, 600, 0, "", [
+    (134, 10, "The Twilight Highlord", 13, 32, 480, 0, "", [
         (G + 1012, 8282, -6653.0, -647.0, 242.0, 3.0),
         (G + 1013, 5862, -6649.0, -649.0, 242.0, 2.4),
         (G + 1014, 5861, -6659.5, -641.0, 242.0, 3.6),
     ]),
-    (135, 10, "Magma Elementals", 12, 28, 400, 0, "", [
+    (135, 10, "Magma Elementals", 12, 28, 320, 0, "", [
         (G + 1015, 5855, -6780.0, -1479.0, 178.0, 1.0),
         (G + 1016, 5855, -6773.5, -1473.0, 178.0, 4.0),
     ]),
-    (136, 10, "The Geologists' Camp", 13, 30, 450, 0, "", [
+    (136, 10, "The Geologists' Camp", 13, 30, 360, 0, "", [
         (G + 1017, 5839, -6986.0, -1730.0, 242.0, 0.5),
         (G + 1018, 8637, -6973.0, -1730.0, 242.0, 3.0),
         (G + 1019, 5839, -6981.0, -1743.0, 243.0, 1.4),
     ]),
-    (137, 10, "Heavy War Golems", 12, 28, 450, 0, "", [
+    (137, 10, "Heavy War Golems", 12, 28, 360, 0, "", [
         (G + 1020, 5854, -6882.0, -1047.0, 246.0, 2.0),
         (G + 1021, 5854, -6874.5, -1041.0, 246.0, 4.0),
     ]),
-    (138, 10, "Obsidion", 12, 30, 500, 0, "", [
+    (138, 10, "Obsidion", 12, 30, 400, 0, "", [
         (G + 1022, 8400, -6462.0, -1255.0, 181.0, 2.6),
     ]),
-    (139, 10, "Incendosaurs", 13, 30, 350, 0, "", [
+    (139, 10, "Incendosaurs", 13, 30, 280, 0, "", [
         (G + 1023, 9318, -6511.0, -1404.0, 148.0, 1.0),
         (G + 1024, 9318, -6494.0, -1404.0, 148.0, 4.0),
     ]),
-    (140, 10, "The Lone Idolater", 12, 30, 350, 0, "", [
+    (140, 10, "The Lone Idolater", 12, 30, 280, 0, "", [
         (G + 1025, 8419, -6491.0, -964.0, 335.0, 3.0),
     ]),
-    (141, 10, "Rekk'tilac", 13, 32, 450, 0, "", [
+    (141, 10, "Rekk'tilac", 13, 32, 360, 0, "", [
         (G + 1026, 8277, -6536.0, -1656.0, 288.0, 2.0),
         (G + 1027, 5858, -6529.5, -1650.0, 288.0, 4.0),
     ]),
-    (142, 10, "The Steamsmith's Forge", 13, 30, 450, 0, "", [
+    (142, 10, "The Steamsmith's Forge", 13, 30, 360, 0, "", [
         (G + 1028, 5840, -6839.8, -1162.7, 241.0, 1.0),
         (G + 1029, 5854, -6832.0, -1158.0, 241.0, 3.8),
         (G + 1030, 5840, -6847.0, -1170.0, 241.0, 0.4),
     ]),
-    (143, 10, "Dark Iron Lookouts", 15, 32, 350, 0, "", [
+    (143, 10, "Dark Iron Lookouts", 15, 32, 280, 0, "", [
         (G + 1031, 8566, -6976.0, -1505.0, 243.0, 1.0),
         (G + 1032, 8566, -6972.0, -1518.0, 246.0, 2.0),
         (G + 1033, 8566, -6966.0, -1496.0, 240.0, 4.0),
     ]),
-    (144, 10, "Smoldar", 13, 32, 500, 0, "", [
+    (144, 10, "Smoldar", 13, 32, 400, 0, "", [
         (G + 1034, 8278, -7029.0, -982.0, 250.0, 0.0),
         (G + 1035, 5852, -7022.0, -976.0, 250.0, 3.8),
     ]),
-    (145, 10, "Inferno Elementals", 12, 28, 350, 0, "", [
+    (145, 10, "Inferno Elementals", 12, 28, 280, 0, "", [
         (G + 1036, 5852, -6971.0, -1209.0, 145.0, 1.0),
         (G + 1037, 5852, -6968.0, -1223.0, 145.0, 3.2),
     ]),
-    (146, 10, "Twilight Geomancers", 13, 30, 350, 0, "", [
+    (146, 10, "Twilight Geomancers", 13, 30, 280, 0, "", [
         (G + 1038, 5860, -6644.0, -848.0, 246.0, 1.0),
         (G + 1039, 5862, -6637.5, -842.0, 246.0, 4.0),
     ]),
-    (147, 10, "Tempered War Golems", 12, 28, 300, 0, "", [
+    (147, 10, "Tempered War Golems", 12, 28, 240, 0, "", [
         (G + 1040, 5853, -6598.0, -1842.0, 244.0, 1.0),
         (G + 1041, 5853, -6590.0, -1852.0, 244.0, 2.0),
     ]),

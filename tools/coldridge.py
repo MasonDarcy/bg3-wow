@@ -78,45 +78,45 @@ DIALOGUE_SETTINGS = {8: dialogue_tinker.SETTINGS, **dialogue_claim.SETTINGS, **d
 #  line for a character who already resolved it, [(guid, entry, x, y, z, o)])
 # Heights are snapped to the ground by the server, so spawn z only has to be close.
 ENCOUNTERS = [
-    (1, 1, "Hungry Wolves", 12, 30, 25, 0, "", [
+    (1, 1, "Hungry Wolves", 12, 30, 20, 0, "", [
         (CUSTOM_GUID + 1, 705, -6287.2, 328.1, 376.7, 2.41),
         (CUSTOM_GUID + 2, 705, -6290.0, 332.0, 377.0, 2.10),
     ]),
-    (2, 1, "Rockjaw Ambush", 12, 30, 30, 0, "", [
+    (2, 1, "Rockjaw Ambush", 12, 30, 25, 0, "", [
         (CUSTOM_GUID + 11, 707, -6322.9, 320.9, 378.4, 2.59),
         (CUSTOM_GUID + 12, 724, -6325.5, 315.5, 378.7, 2.71),
     ]),
-    (3, 1, "Boar Wallow", 12, 30, 20, 0, "", [
+    (3, 1, "Boar Wallow", 12, 30, 15, 0, "", [
         (CUSTOM_GUID + 31, 708, -6275.4, 412.5, 383.9, 4.71),
         (CUSTOM_GUID + 32, 708, -6276.2, 422.8, 384.8, 4.20),
         (CUSTOM_GUID + 33, 708, -6268.0, 418.0, 384.5, 3.60),
     ]),
-    (4, 1, "Timber Wolf Pack", 14, 30, 30, 0, "", [
+    (4, 1, "Timber Wolf Pack", 14, 30, 25, 0, "", [
         (CUSTOM_GUID + 41, 704, -6375.0, 425.0, 376.6, 5.50),
         (CUSTOM_GUID + 42, 705, -6370.0, 431.0, 377.0, 5.20),
         (CUSTOM_GUID + 43, 705, -6381.0, 419.0, 377.0, 5.80),
     ]),
-    (5, 1, "Rockjaw Dig Site", 13, 30, 35, 0, "", [
+    (5, 1, "Rockjaw Dig Site", 13, 30, 30, 0, "", [
         (CUSTOM_GUID + 51, 724, -6248.4, 513.6, 386.5, 4.71),
         (CUSTOM_GUID + 52, 707, -6237.9, 512.0, 386.2, 4.40),
         (CUSTOM_GUID + 53, 707, -6263.6, 516.6, 386.2, 5.00),
     ]),
-    (6, 1, "Frostmane Scouts", 14, 32, 35, 0, "", [
+    (6, 1, "Frostmane Scouts", 14, 32, 30, 0, "", [
         (CUSTOM_GUID + 61, 946, -6522.2, 422.7, 386.2, 5.80),
         (CUSTOM_GUID + 62, 706, -6511.9, 418.9, 386.5, 5.50),
         (CUSTOM_GUID + 63, 706, -6538.7, 424.2, 385.9, 6.00),
     ]),
-    (7, 1, "Claim Jumpers", 10, 30, 35, 701, 'Grumbold grunts without looking up. "Still here? Go on, I\'ve diggin\' to do."', [
+    (7, 1, "Claim Jumpers", 10, 30, 30, 701, 'Grumbold grunts without looking up. "Still here? Go on, I\'ve diggin\' to do."', [
         (CUSTOM_GUID + 71, 9100001, -6172.5, 684.0, 388.4, 3.14),   # by his diggers (was inside a tree; tools/check_trees.py)
         (CUSTOM_GUID + 72, 9100002, -6180.3, 688.4, 386.3, 3.60),
         (CUSTOM_GUID + 73, 9100002, -6175.0, 678.0, 387.0, 2.80),
     ]),
-    (8, 1, "The Tinker's Grudge", 10, 30, 30, 801, "Fizzik waves you off without looking up from his notes.", [
+    (8, 1, "The Tinker's Grudge", 10, 30, 25, 801, "Fizzik waves you off without looking up from his notes.", [
         (CUSTOM_GUID + 81, 9100003, -6158.2, 512.0, 387.9, 3.14),   # (was under a snowy tree)
         (CUSTOM_GUID + 82, 9100004, -6159.7, 508.5, 387.0, 3.00),   # between Fizzik and Brakk (was in a tree)
         (CUSTOM_GUID + 83, 9100005, -6161.0, 502.0, 388.4, 2.90),
     ]),
-    (9, 1, "Grik'nir's Camp", 14, 35, 60, 0, "", [
+    (9, 1, "Grik'nir's Camp", 14, 35, 40, 0, "", [
         (CUSTOM_GUID + 21, 808, -6474.0, 352.0, 377.5, 0.0),
         (CUSTOM_GUID + 22, 706, -6474.8, 345.8, 377.6, 4.54),
         (CUSTOM_GUID + 23, 706, -6472.7, 358.1, 377.5, 3.48),

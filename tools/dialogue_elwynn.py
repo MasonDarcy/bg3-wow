@@ -446,3 +446,10 @@ DIALOGUE.update({
             [("(Brace.)", "", 0, FIGHT, FIGHT, "")], {"speaker": 0}),
 })
 story_on(DIALOGUE, 20208, "lean+1")                             # the feud's real cause out in the open
+
+# ---- the quests (tools/quests_elwynn.py): how each scene ended, for the Journal
+for _n, _f in [(19805, "bailiff_judged"), (19806, "bailiff_warrant"), (19807, "bailiff_hanged"),
+               (19304, "gruff_west"), (19306, "gruff_totem"), (19307, "gruff_cowed"),
+               (19603, "tide_fed"), (19604, "tide_charm"), (19605, "tide_chief"),
+               (20207, "princess_split"), (20208, "feud_cause"), (20209, "princess_penned")]:
+    story_on(DIALOGUE, _n, _f)

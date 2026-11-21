@@ -56,24 +56,40 @@ EXTRA_WORLD = """
 # mod-dnd
 #    Dnd.LogFile           - dice / combat log (relative to the worldserver folder)
 #    Dnd.PlayerTurnSeconds - auto end a player's turn after this many seconds (0 = never)
-#    Dnd.PartySize         - the party every fight is tuned for, whoever turns up (3: the real game; 2 while testing)
+#    Dnd.PartySize         - the party every fight is tuned for, whoever turns up (4: the real game; 2 while testing)
 Dnd.LogFile = "logs/dnd.log"
 Dnd.PlayerTurnSeconds = 0
 Dnd.RestoreSlotsOnDeath = 1
-Dnd.PartySize = 3
+Dnd.PartySize = 4
 """
 
 
-def write(name, values, extra=""):
+# The test realm (realm 2, "BG3-WoW Test"; scripts/start-test.ps1, tools/hostctl.py --realm test): a second worldserver
+# in server-test\ with its own databases, ports and logs - the self-tests run there while the play realm stays up.
+# Same login server and accounts; the map data is the play realm's (read-only). GM accounts only (realmlist).
+TEST_ROOT = ROOT / "server-test"
+TEST_WORLD = dict(WORLD, **{
+    "RealmID": "2",
+    "WorldDatabaseInfo": f'"{DB.format("bg3_world_test")}"',
+    "CharacterDatabaseInfo": f'"{DB.format("bg3_characters_test")}"',
+    "DataDir": f'"{(ROOT / "server" / "data").as_posix()}"',
+    "WorldServerPort": "8106",
+    "SOAP.Port": "7980",
+})
+
+
+def write(name, values, extra="", conf_dir=CONF):
     text = (CONF / f"{name}.conf.dist").read_text(encoding="utf-8")
     for k, v in values.items():
         pat = re.compile(rf"^{re.escape(k)}\s*=.*$", re.M)
         if not pat.search(text):
             raise SystemExit(f"{name}: no key {k}")
         text = pat.sub(f"{k} = {v}".replace("\\", "\\\\"), text, count=1)
-    (CONF / f"{name}.conf").write_text(text + extra, encoding="utf-8")
+    conf_dir.mkdir(parents=True, exist_ok=True)
+    (conf_dir / f"{name}.conf").write_text(text + extra, encoding="utf-8")
 
 
 write("authserver", AUTH)
 write("worldserver", WORLD, EXTRA_WORLD)
-print("configs written")
+write("worldserver", TEST_WORLD, EXTRA_WORLD, TEST_ROOT / "configs")
+print("configs written (the play realm's, and the test realm's in server-test\\configs)")

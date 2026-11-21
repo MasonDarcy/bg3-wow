@@ -569,3 +569,15 @@ for _n in (5308, 5309, 5310, 5311):
     story_on(DIALOGUE, _n, "lean+1")                           # Dannel let go, or let be
 for _n in (5906, 5907, 5909):
     story_on(DIALOGUE, _n, "lean+1")                           # Wendel Hask cut down at last
+
+# ---- the quests (tools/quests_wetlands.py): how each scene ended, for the Journal
+for _n, _f in [
+        (5103, "gobbler_gone"), (5105, "gobbler_gone"), (5107, "gobbler_gone"),
+        (5106, "gobbler_fed"), (5108, "gobbler_fed"),
+        (5603, "mosshide_scattered"), (5604, "mosshide_scattered"), (5606, "mosshide_scattered"),
+        (5607, "mosshide_scattered"),
+        (6103, "gnawbone_cursed"), (6105, "gnawbone_wrestled"), (6106, "gnawbone_fooled"), (6107, "gnawbone_great_bone"),
+        (5905, "lodestone_seen"), (5906, "lodestone_seen,hask_cleared"), (5907, "crew_sang"), (5909, "court_adjourned"),
+        (6003, "roll_answered"), (6005, "captain_relieved"), (6006, "eight_bells"),
+        (5308, "dannel_cured"), (5309, "dannel_unbound"), (5310, "dannel_left"), (5311, "ledger_taken")]:
+    story_on(DIALOGUE, _n, _f)

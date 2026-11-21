@@ -589,3 +589,8 @@ DIALOGUE.update({
 })
 story_on(DIALOGUE, 17407, "lean+1,rep:stormwind+1")             # the true confession
 story_on(DIALOGUE, 17408, "lean+1,rep:stormwind-1")             # the boy saved, the killer loose
+
+# ---- the quests (tools/quests_stormwind.py): how each scene ended, for the Journal
+for _n, _f in [(17705, "si7_spotted"), (17405, "cells_locked"), (17407, "targorr_confessed"),
+               (17408, "targorr_walked"), (17504, "hamhock_beaten"), (17507, "bazil_moved")]:
+    story_on(DIALOGUE, _n, _f)

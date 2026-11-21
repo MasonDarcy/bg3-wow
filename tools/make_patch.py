@@ -35,7 +35,8 @@ R_SELF, R_MELEE, R_20, R_30 = 1, 2, 3, 4
 DUR_NONE, DUR_1MIN, DUR_INFINITE = 0, 3, 21
 RAD_1, RAD_4, RAD_5 = 16, 26, 8
 RAD_3, RAD_6 = 15, 29
-R_JUMP = 300                    # custom SpellRange row: 4 m (Strength 8 / 2)
+R_JUMP = 300                    # custom SpellRange row: 60 m - the client mustn't stop the click; the engine's
+                                # JumpDistance (Strength x 0.75, Athlete, Enhanced Leap...) clamps the leap itself
 R_NINE = 301                    # custom SpellRange row: 9 m (5e's 30 feet: Thorn Whip, Sanctuary, Haste...)
 R_FAR = 302                     # custom SpellRange row: 45 m (Dimension Door)
 DND_FAMILY = 12                 # unused spell family: Enhanced Leap's range bonus only touches Jump
@@ -49,7 +50,7 @@ def build_ranges():
     for i in (1, 2):
         r.set(R_JUMP, i, 0.0)
     for i in (3, 4):
-        r.set(R_JUMP, i, 4.0)
+        r.set(R_JUMP, i, 60.0)
     r.clone(12, R_NINE)
     for i in (1, 2):
         r.set(R_NINE, i, 0.0)
@@ -161,9 +162,9 @@ def build_spells():
     make(200002, 1752, "Attack", "Action", "Make a melee attack with your main-hand weapon:\nd20 + ability modifier + "
          "proficiency against the target's Armour Class.", hit, R_MELEE, icon=26)
     make(200003, 2983, "Dash", "Action", "Double your movement speed for this turn.", selfd, R_SELF, icon=516)
-    make(200004, 5277, "Disengage", "Bonus Action", "Moving this turn doesn't provoke Opportunity Attacks.", selfd,
+    make(200004, 5277, "Disengage", "Action", "Moving this turn doesn't provoke Opportunity Attacks.", selfd,
          R_SELF, icon=539)
-    make(200005, 10, "Jump", "Bonus Action", "Leap to a spot up to (Strength / 2) m away, minimum 3 m. Jumping "
+    make(200005, 10, "Jump", "Bonus Action", "Leap to a spot up to (Strength x 0.75) m away, minimum 4.5 m. Jumping "
          "doesn't use movement and doesn't provoke Opportunity Attacks.", [E(DUMMY, T_DEST_DEST, radius=RAD_1)], R_JUMP,
          icon=3149, visual=0, clear_attr_ex=True, family=FLAG_JUMP)
     make(200006, 11976, "Shove", "Bonus Action", "Athletics contest against the target's Athletics or Acrobatics. "
@@ -696,7 +697,130 @@ def build_spells():
         name, desc = next((n, d) for sp, n, d, *_ in endgame.ELIXIRS.values() if sp == spell)
         make(ELIXIR_AURA_BASE + i, spell, name, "", name + ".", aura, R_SELF, duration=DUR_INFINITE,
              tooltip=desc.replace("Drink: ", ""), gcd=0)
+    apply_icons(s)
     return s
+
+
+# ---------------------------------------------------------------------------- icons: every spell its own
+# Each D&D spell, condition and weather shows its own art. A spell's own effect looks like it on purpose (AURA_OF: a
+# condition it lays, a buff, a readied state, its area on the ground - you know it on sight); a creature's copy of a
+# player spell (200900-200999) is the same spell. Everything else may never share an icon (asserted in apply_icons).
+# ICONS: spell -> icon texture names (Interface\Icons\..., SpellIcon.dbc), the first that exists and isn't taken.
+ICONS = {
+    # fire
+    201101: ("Spell_Fire_Flare",),                         # Produce Flame
+    200131: ("Spell_Fire_Fireball02",),                    # Fireball
+    200113: ("Spell_Fire_Fireball",),                      # Chromatic Orb: Fire
+    200121: ("Spell_Fire_FireBolt02", "Spell_Fire_Volcano"),   # Scorching Ray
+    201401: ("Ability_SearingArrow",),                     # Arrow of Fire
+    201709: ("Spell_Fire_Fire",),                          # Create Bonfire
+    201727: ("INV_Elemental_Mote_Fire01", "Spell_Fire_MasterOfElements"),   # Flaming Sphere
+    201411: ("INV_Ammo_FireTar",),                         # Alchemist's Fire
+    201413: ("INV_Misc_Bomb_02",),                         # Smokepowder Bomb
+    201415: ("INV_Misc_Bomb_04",),                         # Frost Bomb
+    201412: ("INV_Potion_12", "Ability_Creature_Poison_02"),   # Acid Vial
+    201414: ("INV_Potion_01", "Spell_Holy_HolyProtection"),    # Holy Water
+    200804: ("Spell_Fire_FelImmolation", "Spell_Fire_SoulBurn"),   # Hellish Rebuke (Burning keeps Immolation)
+    # lightning, thunder, earth
+    201105: ("Spell_Lightning_LightningBolt01",),          # Call Lightning
+    201212: ("Spell_Nature_LightningOverload",),           # Witch Bolt
+    200115: ("Spell_Nature_LightningShield",),             # Chromatic Orb: Lightning
+    201343: ("Spell_Nature_UnrelentingStorm",),            # Channel Divinity: Destructive Wrath
+    200103: ("Spell_Nature_LightningBolt",),               # Shocking Grasp
+    201714: ("Spell_Nature_Earthquake",),                  # Earth Tremor
+    201734: ("Spell_Shaman_ThunderStorm",),                # Thunder Step
+    201705: ("Ability_ThunderClap",),                      # Thunderclap
+    201721: ("Spell_Holy_Vindication", "Spell_Holy_SealOfFury"),   # Spiritual Weapon
+    200123: ("Ability_Warrior_ShatteringThrow", "Spell_Frost_IceShock"),   # Shatter
+    # frost
+    201702: ("Spell_Frost_Frostbolt", "Spell_Frost_ChillingBolt"),   # Frostbite
+    200119: ("Ability_Rogue_Trip",),                       # Grease
+    200304: ("Spell_Frost_ArcticWinds",),                  # Blizzard (weather; Ice Storm keeps the ice storm)
+    201233: ("Spell_Shadow_PlagueCloud",),                 # Hunger of Hadar
+    201234: ("Spell_Frost_FreezingBreath",),               # Sleet Storm
+    201726: ("INV_Ammo_Snowball",),                        # Snowball Swarm
+    200301: ("Spell_Frost_Glacier", "Spell_Frost_SummonWaterElemental"),   # Fog (weather)
+    # holy and healing
+    201002: ("INV_Misc_Drum_02", "INV_Misc_Drum_01", "Spell_Holy_SealOfFury"),   # Bardic Inspiration
+    201214: ("Ability_Warrior_BattleShout",),              # Heroism
+    201321: ("Spell_Holy_PrayerOfFortitude",),             # Aid
+    201332: ("Spell_Holy_Heal02",),                        # Mass Healing Word
+    200010: ("Spell_Holy_HealingAura",),                   # Help
+    200703: ("Spell_Arcane_FocusedPower",),                # Heightened Spell
+    # shadow, mind, poison
+    201203: ("Spell_Nature_CorrosiveBreath", "Ability_Creature_Poison_02"),   # Poison Spray
+    201211: ("Spell_Shadow_CreepingPlague",),              # Ray of Sickness
+    201507: ("Ability_Creature_Poison_03",),               # Poisoned
+    201001: ("Spell_Shadow_SoothingKiss", "Ability_Warrior_Challange"),   # Vicious Mockery
+    201703: ("Spell_Shadow_MindShear",),                   # Mind Sliver
+    200806: ("Spell_Shadow_MindTwisting",),                # Dissonant Whispers
+    201006: ("Spell_Arcane_MindMastery",),                 # Hypnotic Pattern
+    201201: ("Spell_Shadow_ChillTouch", "Spell_Frost_ChillingBolt"),   # Chill Touch
+    201302: ("INV_Misc_Bell_01",),                         # Toll the Dead
+    201742: ("Spell_Shadow_BlackPlague",),                 # Blight
+    201750: ("Spell_Shadow_MindBomb",),                    # Phantasmal Killer
+    200809: ("Spell_Shadow_Charm",),                       # Fey Presence
+    201718: ("Spell_Arcane_PrismaticCloak",),              # Color Spray
+    # acid
+    201743: ("Spell_Nature_AcidBreath", "Ability_Creature_Poison_05"),   # Vitriolic Sphere
+    201403: ("Ability_PoisonArrow",),                      # Arrow of Acid
+    # movement and the common actions
+    201748: ("Spell_Arcane_PortalDalaran", "Spell_Arcane_Arcane04"),   # Dimension Door
+    200701: ("INV_Misc_PocketWatch_02", "Spell_Arcane_Arcane01"),     # Quickened Spell
+    200011: ("Ability_Rogue_QuickRecovery",),              # Flee
+    200502: ("Ability_Rogue_FleetFooted",),                # Cunning Action: Dash
+    200503: ("Ability_Rogue_Distract",),                   # Cunning Action: Disengage
+    200950: ("Ability_Rogue_FeignDeath",),                 # Fallen
+    # warriors, barbarians, monks
+    200201: ("Ability_Warrior_SecondWind",),               # Second Wind
+    200402: ("Ability_Warrior_UnrelentingAssault",),       # Reckless Attack
+    200204: ("Ability_Warrior_BullRush", "Ability_Warrior_Charge"),   # Pushing Attack
+    200205: ("Ability_Warrior_WarCry",),                   # Menacing Attack
+    200124: ("Spell_Holy_SealOfMight",),                   # Hold Person (Held follows it)
+    201715: ("Spell_Nature_EarthShock", "INV_Stone_15"),   # Catapult (a hurled stone)
+    # druids
+    201701: ("Spell_Nature_Thorns",),                      # Thorn Whip
+    201112: ("Ability_Mount_WhiteDireWolf", "Ability_Hunter_Pet_Wolf"),   # Wild Shape: Dire Wolf
+    201114: ("Spell_Nature_Polymorph", "Ability_Druid_CatFormOverlay", "Spell_Nature_WispHeal"),   # Revert
+}
+# a spell's own effect: aura -> the spell it belongs to (it takes that spell's icon)
+AURA_OF = {
+    200409: 200401, 200811: 200802, 200812: 200804, 200813: 200803, 200609: 200603,   # Raging, Hexed, Readied...
+    200509: 200501, 200510: 200501,                                                  # Hidden, Sneaking: Hide
+    201501: 201213, 201502: 200124, 201503: 201222, 201504: 201006, 201505: 201231,  # Asleep, Held, Restrained...
+    201506: 201341, 201508: 201411, 201509: 200807, 201510: 201311, 201511: 201314,  # Turned, Burning, Outlined...
+    201512: 201106, 201513: 201223, 201514: 201331, 201516: 201214, 201518: 201723,
+    201519: 201713, 201520: 201731, 201521: 201732, 201522: 201717, 201523: 201724,
+    201524: 201728, 201525: 201712, 201526: 201708, 201527: 201744, 201528: 201745,
+    201529: 201746, 201530: 201747, 201531: 201751,
+    201601: 201221, 201602: 201104, 201603: 201232, 201604: 201233, 201605: 201234,  # areas on the ground
+    201606: 201709, 201607: 201727, 201608: 201749,
+}
+
+
+def apply_icons(s):
+    icons = Dbc("SpellIcon")
+    by_name = {}
+    for rid in icons.order:
+        by_name.setdefault(icons.string(icons.get(rid, 1)).split("\\")[-1].lower(), rid)
+    ours = [rid for rid in s.order if 200000 <= rid < 210000]
+    taken = {s.get(rid, 133) for rid in ours if rid not in ICONS and rid not in AURA_OF}
+    for spell, names in ICONS.items():
+        pick = next((by_name[n.lower()] for n in names if n.lower() in by_name and by_name[n.lower()] not in taken), None)
+        assert pick, f"spell {spell}: none of {names} exists and is free"
+        s.set(spell, 133, pick)
+        taken.add(pick)
+    for aura, spell in AURA_OF.items():
+        s.set(aura, 133, s.get(spell, 133))
+    # every spell its own icon (a creature's copy of a spell and a spell's own effects excepted)
+    seen = {}
+    for rid in ours:
+        if 200900 <= rid < 201000 or rid in AURA_OF:
+            continue
+        icon = s.get(rid, 133)
+        assert icon not in seen, (f"spells {seen.get(icon)} and {rid} share icon {icon} - give one its own (ICONS in "
+                                  f"tools/make_patch.py)")
+        seen[icon] = rid
 
 
 # status auras: (id, stock spell for the look and icon, name, tooltip) - keep the ids in step with Dnd.h (SPELL_STATUS_*)

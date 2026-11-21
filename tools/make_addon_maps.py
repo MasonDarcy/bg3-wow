@@ -20,6 +20,32 @@ for rid, _ in w.rows():
         continue
     lines.append(f'    ["{name}"] = {{ {mid}, {l:.2f}, {r:.2f}, {t:.2f}, {b:.2f} }},')
 lines.append("}")
+
+# the D&D zones on the world map (DnDZoneMap.lua): name, its map file, its level, open or not (level 99: not built
+# yet - shut), and a point (world x, y) for a zone with no map of its own
+ZONE_MAP = {
+    # (Coldridge and Dun Morogh share a map, and Ironforge sits in it: points apart, so the labels don't pile up)
+    "Coldridge Valley": ("DunMorogh", (-6330.0, 420.0)), "Dun Morogh": ("DunMorogh", (-5650.0, -150.0)),
+    "Loch Modan": ("LochModan", None), "Wetlands": ("Wetlands", None), "Badlands": ("Badlands", None),
+    "Searing Gorge": ("SearingGorge", None), "Burning Steppes": ("BurningSteppes", None),
+    "Ironforge": ("Ironforge", None), "Stormwind City": ("Stormwind", None), "Elwynn Forest": ("Elwynn", None),
+    "Westfall": ("Westfall", None), "Redridge Mountains": ("Redridge", None), "Duskwood": ("Duskwood", None),
+    "Arathi Highlands": ("Arathi", None), "Hillsbrad Foothills": ("Hilsbrad", None), "Alterac Mountains": ("Alterac", None),
+    "Undercity": ("Undercity", None), "Tirisfal Glades": ("Tirisfal", None), "Thunder Bluff": ("ThunderBluff", None),
+    "Mulgore": ("Mulgore", None), "Orgrimmar": ("Ogrimmar", None), "Durotar": ("Durotar", None),
+}
+sys.argv = sys.argv[:1]
+from coldridge import ZONES  # noqa: E402
+known = {w.string(w.get(rid, 3)) for rid, _ in w.rows()}
+lines += ["", "-- generated too: the D&D zones - { name, map file, level, open, world x, world y } (no point: the map's middle)",
+          "DnDZones = {"]
+for zid, name, level, *_ in ZONES:
+    assert name in ZONE_MAP, f"zone {name}: add it to ZONE_MAP in tools/make_addon_maps.py"
+    mapfile, point = ZONE_MAP[name]
+    assert mapfile in known, f"zone {name}: no map file {mapfile}"
+    x, y = point or ("nil", "nil")
+    lines.append(f'    {{ "{name}", "{mapfile}", {level}, {"false" if level >= 99 else "true"}, {x}, {y} }},')
+lines.append("}")
 out = ROOT / "addon" / "DnD" / "DnDMaps.lua"
 out.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 print(f"{len(lines) - 3} maps -> {out}")

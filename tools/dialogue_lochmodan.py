@@ -469,3 +469,32 @@ DIALOGUE.update({
            "satchel and go.", [("(Go.)", "", 0, SOUR, SOUR, "")], {"speaker": 0, "leaves": "0"}),
 })
 story_on(DIALOGUE, 4013, "rep:ironforge+1")                     # the right man named
+
+
+# ---- the quests (tools/quests_lochmodan.py): how each scene went, for the Journal (fights: story.py OUTCOMES)
+story_on(DIALOGUE, 3102, "kobold_warned")                      # Dark Iron boom-powder, by the big wall of water
+story_on(DIALOGUE, 3106, "candle_maker")
+story_on(DIALOGUE, 3108, "candle_gift")
+story_on(DIALOGUE, 3205, "toll_to_chief")
+story_on(DIALOGUE, 3207, "toll_counted")
+story_on(DIALOGUE, 3208, "toll_pebbles")
+story_on(DIALOGUE, 3271, "toll_drunk")
+story_on(DIALOGUE, 3307, "miner_bought")
+for _n in (3310, 3311):
+    story_on(DIALOGUE, _n, "shaman_exposed")
+story_on(DIALOGUE, 3313, "miner_offered")
+story_on(DIALOGUE, 3404, "dam_bluffed")
+story_on(DIALOGUE, 3406, "dam_fuses")
+story_on(DIALOGUE, 3407, "dam_wet")
+story_on(DIALOGUE, 3408, "dam_exposed")
+for _n in (4106, 4109, 4110):
+    story_on(DIALOGUE, _n, "exile_carried")
+story_on(DIALOGUE, 4109, "shooter_known")
+story_on(DIALOGUE, 4206, "stones_broken")
+story_on(DIALOGUE, 4207, "shamans_freed")
+story_on(DIALOGUE, 4208, "idol_shown")
+story_on(DIALOGUE, 4011, "named_pike")
+story_on(DIALOGUE, 4012, "named_widow")
+story_on(DIALOGUE, 4013, "named_hamm")
+story_on(DIALOGUE, 4014, "suspect_hamm")
+story_on(DIALOGUE, 4091, "scene_lost")

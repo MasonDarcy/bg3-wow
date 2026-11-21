@@ -2,10 +2,12 @@
 turned into SQL by tools/make_world_sql.py.
 
 The second level-4 zone: like the Wetlands it branches off Loch Modan (the pass south, past the Uldaman dig), and like
-the Wetlands clearing it is worth exactly one level from level 4 (3800 XP). A character who clears both arrives in
-Arathi half-way to level 6. Eighteen encounters, seven of them conversations (tools/dialogue_badlands.py). Every
-leader stands on a stock spawn point of its own kind. There is no Alliance town: Kargath, the Horde's outpost, is
-cleared out (HORDE_TOWN below); the dig camps and Lotwil's camp are what's left of company out here.
+the Wetlands clearing it is worth exactly one level from level 4 (3800 XP: the encounters 3040, the zone's quests 760 -
+tools/quests_badlands.py). A character who clears both arrives in Arathi half-way to level 6. Eighteen encounters,
+nine of them conversations (tools/dialogue_badlands.py). Every leader stands on a stock spawn point of its own kind.
+There is no Alliance town: Kargath, the Horde's outpost, is cleared out (HORDE_TOWN below); the camps - the lookout
+at the pass, Hammertoe's, the League's, Lotwil's, the old trading post - are what's left of company out here, and they
+talk (tools/villagers_badlands.py; the Badlands is a townsfolk zone for them).
 Stat blocks are sized for a solo level-4 character, like the Wetlands': rank and file about CR 1/2 - 1, bosses CR 2 - 3.
 """
 import dialogue_badlands
@@ -103,84 +105,84 @@ VENOM = {}
 
 # (id, zone, name, aggro range, join range, xp, dialogue node, after-text, [(guid, entry, x, y, z, o)])
 ENCOUNTERS = [
-    (110, 6, "Crag Coyote Pack", 14, 30, 150, 0, "", [
+    (110, 6, "Crag Coyote Pack", 14, 30, 120, 0, "", [
         (G + 901, 2729, -6956.0, -2950.0, 242.0, 1.0),
         (G + 902, 2728, -6949.5, -2944.0, 242.0, 4.0),
         (G + 903, 2728, -6962.5, -2943.5, 242.0, 5.5),
     ]),
-    (111, 6, "Ridge Stalkers", 14, 30, 180, 0, "", [
+    (111, 6, "Ridge Stalkers", 14, 30, 144, 0, "", [
         (G + 904, 2734, -6993.0, -2783.0, 242.0, 2.0),
         (G + 905, 2732, -6986.0, -2777.0, 242.0, 4.0),
         (G + 906, 2731, -7000.0, -2776.5, 242.0, 5.2),
     ]),
-    (112, 6, "Boss Tho'grun", 13, 32, 300, 0, "", [
+    (112, 6, "Boss Tho'grun", 13, 32, 240, 0, "", [
         (G + 907, 2944, -7142.0, -2393.0, 241.0, 0.5),
         (G + 908, 2717, -7141.0, -2415.0, 241.0, 1.4),
         (G + 909, 2718, -7131.0, -2385.0, 241.0, 3.6),
     ]),
-    (113, 6, "The Dustbelcher Camp", 13, 30, 200, 0, "", [
+    (113, 6, "The Dustbelcher Camp", 13, 30, 160, 0, "", [
         (G + 910, 2701, -7053.0, -3620.0, 242.0, 2.0),
         (G + 911, 2715, -7043.0, -3644.0, 242.0, 1.2),
     ]),
-    (114, 6, "Hammertoe's Dig", 13, 30, 250, 0, "", [
+    (114, 6, "Hammertoe's Dig", 13, 30, 200, 0, "", [
         (G + 912, 2932, -6190.0, -3042.0, 220.0, 3.0),
         (G + 913, 4846, -6185.0, -3072.0, 220.0, 1.6),
         (G + 914, 4844, -6204.0, -3056.0, 220.0, 0.6),
     ]),
-    (115, 6, "Shadowforge Tunnelers", 13, 30, 180, 0, "", [
+    (115, 6, "Shadowforge Tunnelers", 13, 30, 144, 0, "", [
         (G + 915, 2739, -6444.0, -3424.0, 230.0, 1.0),
         (G + 916, 2739, -6431.0, -3406.0, 230.0, 4.0),
         (G + 917, 2740, -6450.0, -3416.0, 230.0, 5.5),
     ]),
-    (116, 6, "Murdaloc's Warren", 13, 30, 250, 0, "", [
+    (116, 6, "Murdaloc's Warren", 13, 30, 200, 0, "", [
         (G + 918, 2945, -6989.0, -3314.0, 245.0, 2.4),
         (G + 919, 2893, -6994.5, -3316.3, 245.0, 1.0),
         (G + 920, 2894, -6982.7, -3318.8, 244.1, 0.2),
     ]),
-    (117, 6, "Walking Stones", 12, 28, 160, 0, "", [
+    (117, 6, "Walking Stones", 12, 28, 128, 0, "", [
         (G + 921, 92, -7109.0, -3036.0, 245.0, 1.0),
         (G + 922, 92, -7101.5, -3030.0, 245.0, 4.0),
     ]),
-    (118, 6, "The Guardian of Lethlor", 14, 32, 300, 0, "", [
+    (118, 6, "The Guardian of Lethlor", 14, 32, 240, 0, "", [
         (G + 923, 2726, -6778.0, -4080.0, 265.0, 1.5),
         (G + 924, 2725, -6771.0, -4073.0, 265.0, 4.0),
         (G + 925, 2725, -6785.5, -4073.5, 265.0, 5.5),
     ]),
-    (119, 6, "Scalding Whelps", 14, 30, 180, 0, "", [
+    (119, 6, "Scalding Whelps", 14, 30, 144, 0, "", [
         (G + 926, 2725, -6463.0, -4129.0, 268.0, 1.0),
         (G + 927, 2725, -6456.0, -4123.0, 268.0, 4.0),
         (G + 928, 2725, -6470.0, -4122.5, 268.0, 5.4),
     ]),
-    (120, 6, "The Runaway Golem", 12, 30, 220, 0, "", [
+    (120, 6, "The Runaway Golem", 12, 30, 176, 0, "", [
         (G + 929, 2749, -6721.0, -2689.0, 242.0, 0.3),
     ]),
-    (121, 6, "Circling Buzzards", 15, 30, 130, 0, "", [
+    (121, 6, "Circling Buzzards", 15, 30, 104, 0, "", [
         (G + 930, 2831, -6913.0, -2481.0, 243.0, 1.0),
         (G + 931, 2830, -6906.5, -2475.0, 243.0, 4.0),
         (G + 932, 2830, -6919.5, -2474.5, 243.0, 5.4),
     ]),
-    (122, 6, "Angor Fortress", 13, 30, 280, 0, "", [
+    (122, 6, "Angor Fortress", 13, 30, 224, 0, "", [
         (G + 933, 2744, -6351.4, -3071.8, 310.8, 3.6),
         (G + 934, 2743, -6357.8, -3080.0, 310.8, 0.8),
         (G + 935, 2742, -6343.0, -3080.2, 310.8, 0.6),
     ]),
-    (123, 6, "The Rumbler", 13, 32, 250, 0, "", [
+    (123, 6, "The Rumbler", 13, 32, 200, 0, "", [
         (G + 936, 2752, -7246.0, -2198.0, 292.0, 2.0),
         (G + 937, 2736, -7254.0, -2216.0, 285.0, 1.0),
     ]),
-    (124, 6, "Anathemus", 14, 32, 300, 0, "", [
+    (124, 6, "Anathemus", 14, 32, 240, 0, "", [
         (G + 938, 2754, -7119.0, -2669.0, 242.0, 0.8),
     ]),
-    (125, 6, "Zaricotl's Roost", 15, 30, 150, 0, "", [
+    (125, 6, "Zaricotl's Roost", 15, 30, 120, 0, "", [
         (G + 939, 2931, -6913.0, -3475.0, 243.0, 2.0),
         (G + 940, 2830, -6906.5, -3469.0, 243.0, 4.0),
     ]),
-    (126, 6, "The Stonevault Seers", 13, 30, 180, 0, "", [
+    (126, 6, "The Stonevault Seers", 13, 30, 144, 0, "", [
         (G + 941, 2892, -6611.0, -3689.0, 266.0, 1.0),
         (G + 942, 6733, -6618.0, -3696.2, 266.4, 0.8),
         (G + 943, 2892, -6603.0, -3683.0, 264.0, 3.6),
     ]),
-    (127, 6, "Broken Tooth", 14, 30, 140, 0, "", [
+    (127, 6, "Broken Tooth", 14, 30, 112, 0, "", [
         (G + 944, 2850, -6380.1, -3562.0, 266.3, 1.5),
     ]),
 ]

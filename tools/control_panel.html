@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BG3-WoW Host Panel</title>
+<style>
+  :root {
+    --bg: #15110d; --panel: #201914; --panel2: #2a211a; --line: #4a3a28; --gold: #e8c060; --gold-dim: #a88a4a;
+    --text: #eadcbc; --muted: #9a8a70; --good: #6fbf5a; --bad: #d0503c; --warn: #e09a3a; --accent: #8c2a1e;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 Georgia, "Times New Roman", serif; }
+  main { max-width: 880px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 26px; color: var(--gold); margin: 0 0 4px; letter-spacing: .5px; font-weight: normal; }
+  .sub { color: var(--muted); margin: 0 0 22px; font-size: 14px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 16px 18px; margin-bottom: 16px; }
+  h2 { font-size: 16px; color: var(--gold); margin: 0 0 12px; font-weight: normal; text-transform: uppercase; letter-spacing: 1.5px; }
+  .status { display: flex; flex-wrap: wrap; gap: 10px 22px; }
+  .stat { display: flex; align-items: center; gap: 8px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex: none; }
+  .dot.on { background: var(--good); box-shadow: 0 0 6px var(--good); }
+  .dot.off { background: var(--bad); }
+  .dot.warn { background: var(--warn); }
+  button { font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--gold-dim); border-radius: 4px;
+           padding: 8px 14px; cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--gold); color: #fff; }
+  button:disabled { opacity: .45; cursor: default; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .seg button { min-width: 64px; }
+  .seg button.cur { background: var(--gold-dim); color: #1a120a; border-color: var(--gold); }
+  .hint { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+  td, th { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: normal; }
+  .danger { border-color: var(--accent); }
+  .danger h2 { color: #e0705a; }
+  .danger button.go { background: var(--accent); border-color: #c04030; color: #fff; }
+  input[type=text], select { font: inherit; background: var(--bg); color: var(--text); border: 1px solid var(--line);
+                             border-radius: 4px; padding: 7px 10px; }
+  input[type=text] { width: 110px; letter-spacing: 2px; }
+  label { color: var(--muted); font-size: 14px; }
+  #log { background: #0e0b08; border: 1px solid var(--line); border-radius: 4px; padding: 10px; height: 230px; overflow-y: auto;
+         font: 12.5px/1.5 Consolas, "Courier New", monospace; color: #cbbd9e; white-space: pre-wrap; margin: 0; }
+  .busy { color: var(--warn); font-size: 14px; margin-left: 8px; }
+  .backups { max-height: 190px; overflow-y: auto; }
+  .realms { display: flex; gap: 8px; margin: 0 0 16px; }
+  .realms button { flex: 1; text-align: left; padding: 10px 14px; }
+  .realms button.cur { background: var(--gold-dim); color: #1a120a; border-color: var(--gold); }
+  .realms small { display: block; font-size: 12px; opacity: .8; }
+  @media (max-width: 560px) { .seg button { min-width: 52px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>BG3-WoW Host Panel</h1>
+  <p class="sub">Run the server without opening the game. Only this PC can open this page.</p>
+  <div class="realms" id="realms">
+    <button data-realm="live"><b>Play realm</b><small id="rs-live">-</small></button>
+    <button data-realm="test"><b>Test realm</b><small id="rs-test">-</small></button>
+  </div>
+
+  <section>
+    <h2>Status <span class="busy" id="busy"></span></h2>
+    <div class="status">
+      <div class="stat"><span class="dot" id="d-mysql"></span>Database</div>
+      <div class="stat"><span class="dot" id="d-auth"></span>Login server</div>
+      <div class="stat"><span class="dot" id="d-world"></span><span id="t-world">World server</span></div>
+      <div class="stat"><span class="dot" id="d-client"></span><span id="t-client">Game on this PC</span></div>
+      <div class="stat"><span id="t-players">Players online: -</span></div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button data-act="start">Start</button>
+      <button data-act="restart">Restart</button>
+      <button data-act="stop">Stop</button>
+      <button data-act="client">Start everything + the game</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Party size</h2>
+    <div class="row seg" id="party">
+      <button data-n="1">1</button><button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button>
+      <span class="hint" id="party-from" style="margin:0 0 0 6px"></span>
+    </div>
+    <p class="hint">Every fight is tuned for this many players, whoever turns up. More players: creatures with more hit
+      points, lone creatures with legendary actions, casters with an extra use of each spell; for 3 or more each zone's
+      bosses gain a lair action, and for 4 they can call for help. Changes apply from the next fight - no restart.</p>
+  </section>
+
+  <section>
+    <h2>Difficulty</h2>
+    <div class="row seg" id="difficulty">
+      <button data-hp="100" data-dc="100">As written</button>
+      <button data-hp="130" data-dc="120">Harder</button>
+      <button data-hp="160" data-dc="140">Hardest</button>
+      <span class="hint" id="diff-now" style="margin:0 0 0 6px"></span>
+    </div>
+    <p class="hint">On top of the party size: creatures' hit points, and the DCs of the checks that talk your way out of
+      an encounter (villagers' little checks and finds stay as written). Harder: hit points +30%, checks +20% (DC 15
+      becomes 18). From the next fight and the next check - no restart.</p>
+  </section>
+
+  <section>
+    <h2>Backups</h2>
+    <div class="row"><button data-act="backup">Back up characters now</button></div>
+    <div class="backups"><table><thead><tr><th>Backup</th><th></th></tr></thead><tbody id="backups"></tbody></table></div>
+    <p class="hint">A wipe always backs up first. Restoring replaces every character with the backup's.</p>
+  </section>
+
+  <section class="danger">
+    <h2>Fresh start (wipe)</h2>
+    <p class="hint" style="margin:0 0 12px">Deletes <b>every character</b> on the <b id="wipe-realm">play realm</b> (accounts stay): every encounter,
+      find, villager and story thread back to the start, every find back in the world. Everyone makes a new character.</p>
+    <div class="row">
+      <label for="wipe-n">Party size</label>
+      <select id="wipe-n"><option value="">keep</option><option>1</option><option>2</option><option>3</option><option>4</option></select>
+      <label for="wipe-confirm">Type WIPE</label>
+      <input type="text" id="wipe-confirm" autocomplete="off" spellcheck="false">
+      <button class="go" id="wipe-go" disabled>Wipe the server</button>
+    </div>
+  </section>
+
+  <div class="row" id="force-row" style="display:none; margin: -4px 0 16px">
+    <input type="checkbox" id="force"><label for="force">The game is open on this PC - restart, stop, wipe or restore anyway</label>
+  </div>
+
+  <section>
+    <h2>Log</h2>
+    <pre id="log"></pre>
+  </section>
+</main>
+<script>
+const TOKEN = "__TOKEN__";
+const $ = id => document.getElementById(id);
+let last = null;
+let realm = (() => { try { return localStorage.getItem("realm") || "live"; } catch (e) { return "live"; } })();
+const REALM_NAME = { live: "play realm", test: "test realm" };
+
+async function api(path, body) {
+  const opt = { headers: { "X-Token": TOKEN } };
+  if (body !== undefined) {
+    opt.method = "POST";
+    opt.headers["Content-Type"] = "application/json";
+    opt.body = JSON.stringify(Object.assign({ force: $("force").checked, realm }, body));
+  }
+  const r = await fetch(path, opt);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok && j.error) alert(j.error);
+  return j;
+}
+
+function dot(id, state) { $(id).className = "dot " + state; }
+
+function render(s) {
+  last = s;
+  dot("d-mysql", s.mysql ? "on" : "off");
+  dot("d-auth", s.auth ? "on" : "off");
+  const r = (s.realms || {})[realm] || {};
+  for (const k of ["live", "test"]) {
+    const x = (s.realms || {})[k];
+    $("rs-" + k).textContent = !x ? "not set up" : (x.world ? "up" : "down") + (x.players != null ? " - " + x.players + " online" : "") +
+      (x.party ? " - party of " + x.party : "");
+  }
+  document.querySelectorAll("#realms button").forEach(b => b.classList.toggle("cur", b.dataset.realm === realm));
+  $("t-world").textContent = "World server (" + REALM_NAME[realm] + ")";
+  $("wipe-realm").textContent = REALM_NAME[realm];
+  dot("d-world", r.world ? "on" : "off");
+  dot("d-client", s.client ? "warn" : "");
+  $("t-client").textContent = s.client ? "Game open on this PC" : "Game closed on this PC";
+  $("force-row").style.display = s.client ? "flex" : "none";
+  $("t-players").textContent = "Players online: " + (r.players ?? "-");
+  $("busy").textContent = s.job ? "working: " + s.job + "..." : "";
+  document.querySelectorAll("#party button").forEach(b => b.classList.toggle("cur", +b.dataset.n === r.party));
+  document.querySelectorAll("#difficulty button").forEach(b => b.classList.toggle("cur", +b.dataset.hp === r.hp_pct && +b.dataset.dc === r.dc_pct));
+  $("diff-now").textContent = r.hp_pct ? "(now: hit points " + r.hp_pct + "%, checks " + r.dc_pct + "%)" : "";
+  $("party-from").textContent = r.party ? ({ server: "(live)", saved: "(saved - used when it starts)",
+    config: "(the config's default)" }[r.party_from] || "") : "";
+  const busy = !!s.job;
+  document.querySelectorAll("button").forEach(b => { if (b.id !== "wipe-go") b.disabled = busy; });
+  $("wipe-go").disabled = busy || $("wipe-confirm").value !== "WIPE";
+  const log = $("log"), atEnd = log.scrollTop + log.clientHeight >= log.scrollHeight - 4;
+  log.textContent = (s.log || []).join("\n");
+  if (atEnd) log.scrollTop = log.scrollHeight;
+  $("backups").innerHTML = "";
+  for (const f of (s.backups || {})[realm] || []) {
+    const tr = document.createElement("tr");
+    const td = document.createElement("td"); td.textContent = f;
+    const td2 = document.createElement("td");
+    const b = document.createElement("button"); b.textContent = "Restore"; b.disabled = busy;
+    b.onclick = () => { if (confirm("Replace every character on the " + REALM_NAME[realm] + " with " + f + "?")) api("/api/restore", { file: f }).then(poll); };
+    td2.appendChild(b); tr.append(td, td2); $("backups").appendChild(tr);
+  }
+}
+
+async function poll() { try { render(await api("/api/status")); } catch (e) { $("busy").textContent = "panel not answering"; } }
+
+document.querySelectorAll("#realms button").forEach(b => b.onclick = () => {
+  realm = b.dataset.realm;
+  try { localStorage.setItem("realm", realm); } catch (e) { }
+  if (last) render(last);
+});
+document.querySelectorAll("button[data-act]").forEach(b => b.onclick = () => api("/api/" + b.dataset.act, {}).then(poll));
+document.querySelectorAll("#party button").forEach(b => b.onclick = () => api("/api/party", { n: +b.dataset.n }).then(poll));
+document.querySelectorAll("#difficulty button").forEach(b => b.onclick = () => api("/api/difficulty", { hp: +b.dataset.hp, dc: +b.dataset.dc }).then(poll));
+$("wipe-confirm").oninput = () => { $("wipe-go").disabled = !!(last && last.job) || $("wipe-confirm").value !== "WIPE"; };
+$("wipe-go").onclick = () => {
+  if (!confirm("Last chance: delete every character on the " + REALM_NAME[realm] + "? (A backup is taken first.)")) return;
+  api("/api/wipe", { confirm: $("wipe-confirm").value, n: $("wipe-n").value }).then(() => { $("wipe-confirm").value = ""; poll(); });
+};
+poll();
+setInterval(poll, 2500);
+</script>
+</body>
+</html>

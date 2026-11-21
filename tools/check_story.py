@@ -7,8 +7,11 @@ nothing), factions nobody moves, and threads nothing can open.
 import re
 import sys
 
+import quests
 import story
 from coldridge import DIALOGUE
+
+STAGES, _PLACES = quests.compile_into(story)      # the quests (tools/quests.py): Journal threads, hint rumours, stages
 
 FLAG = re.compile(r"^(!?)story:([a-z0-9_]+)")
 
@@ -24,7 +27,8 @@ def effects_flags(effects):
 
 
 def cond_flags(cond):
-    return {m.group(2) for c in cond.split(",") if (m := FLAG.match(c.strip()))}
+    # (anywhere in a condition: inside "count:story:a|story:b>=1" too)
+    return set(re.findall(r"story:([a-z0-9_]+)", cond))
 
 
 def main():
@@ -66,17 +70,22 @@ def main():
         readf(cond_flags(cond), f"world spawn {guid}")
     for i, (_zone, cond, _text) in enumerate(story.RUMORS, 1):
         readf(cond_flags(cond), f"rumor {i}")
+    for _sort, sid, _title, cond, effects, *_rest in STAGES:
+        readf(cond_flags(cond), f"stage {sid}")
+        f, r = effects_flags(effects)
+        setf({x for x in f if not x.startswith(("take:", "give:"))}, f"stage {sid}")
+        moved |= r
 
     # "found:<flag>" in the story's own conditions: a real find's flag (check_treats.ZONES lists every zone's finds)
     import check_treats
     flags = {t["flag"] for _, m in check_treats.ZONES for t in m.TREATS if t.get("flag")}
     conds = [c for _, _, items in story.THREADS for c, _ in items] + [c for alts in story.STARTS.values() for c, _ in alts]
     conds += list(story.ABSENT.values()) + [c for _, c in story.WORLD] + [c for _, c, _ in story.RUMORS]
+    conds += [row[3] for row in STAGES]
     for cond in conds:
-        for c in cond.split(","):
-            f = c.strip().lstrip("!")
-            if f.startswith("found:") and f[6:] not in flags:
-                wrong_starts.append(f"  NO SUCH FIND  {f} (in '{cond}')")
+        for f in re.findall(r"found:([a-z_]+)", cond):
+            if f not in flags:
+                wrong_starts.append(f"  NO SUCH FIND  found:{f} (in '{cond}')")
     bad = len(wrong_starts)
     print("\n".join(wrong_starts)) if wrong_starts else None
     never_set = sorted(set(reads) - set(sets))
