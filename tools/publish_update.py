@@ -13,10 +13,11 @@ import shutil
 import time
 from pathlib import Path
 
+from hostenv import FRIEND_DIR
 from server_net import AUTH_PORT, LAN_ADDRESS, WORLD_PORT, ZEROTIER_NETWORK
 
 ROOT = Path(__file__).resolve().parent.parent
-UPD = Path("C:/dev/bg3-wow-friend/updates")
+UPD = FRIEND_DIR / "updates"           # C:/dev/bg3-wow-friend/updates on Mason's PC (tools/hostenv.py)
 FILES = UPD / "files"
 UPDATE_PORT = 8087
 PLAY_CMD = ('@echo off\r\n'

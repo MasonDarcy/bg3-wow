@@ -35,3 +35,9 @@ __pycache__/
 *.pyc
 .vscode/
 data/previews/
+
+# this PC's paths and name (tools/hostenv.py; written by scripts/setup-host.ps1)
+local.json
+# links made by scripts/setup-host.ps1 on a friend's PC
+sounds-src
+client

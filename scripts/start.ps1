@@ -4,9 +4,12 @@
 #   .\scripts\start.ps1 -NoClient  # servers only
 #   .\scripts\start.ps1 -Restart   # restart the worldserver (after a build or SQL change)
 param([switch]$NoClient, [switch]$Restart, [switch]$Two)
-$root   = 'C:\dev\bg3-wow'
+$root   = (Resolve-Path "$PSScriptRoot\..").Path      # the repo, wherever it was cloned
+# MySQL comes from local.json "mysql_dir" (tools/hostenv.py; written by scripts/setup-host.ps1) - Mason's PC: the WotLK project's
+$mysqlDir = 'C:\dev\wotlk-server\mysql'
+if (Test-Path "$root\local.json") { $cfg = Get-Content "$root\local.json" -Raw | ConvertFrom-Json; if ($cfg.mysql_dir) { $mysqlDir = $cfg.mysql_dir } }
+$mysqld = Join-Path $mysqlDir 'bin\mysqld.exe'
 $server = "$root\server"
-$mysqld = 'C:\dev\wotlk-server\mysql\bin\mysqld.exe'
 
 function Test-Port($port) {
     [bool](Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue)
@@ -18,6 +21,13 @@ function Wait-Port($port, $seconds) {
 # processes started from this folder only: the wotlk server runs exes with the same names
 function Get-Ours($name) {
     Get-Process $name -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$server\*" }
+}
+
+# ONE world, hosted by one PC at a time (tools/baton.py): starting the play realm on a PC that doesn't hold the baton would
+# bring up a stale copy of it. tools/baton.py take sets BG3_IGNORE_BATON for its own calls mid-takeover.
+if (-not $env:BG3_IGNORE_BATON) {
+    python "$root\tools\baton.py" check
+    if ($LASTEXITCODE -ne 0) { exit 1 }
 }
 
 if (-not (Test-Port 3308)) {

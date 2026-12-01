@@ -2,6 +2,8 @@
 import re
 from pathlib import Path
 
+import hostenv
+
 ROOT = Path(__file__).resolve().parent.parent
 CONF = ROOT / "server" / "configs"
 PW = dict(l.split("=", 1) for l in (ROOT / "db-password.txt").read_text().split())["acore"]
@@ -30,8 +32,8 @@ WORLD = {
     "SOAP.Port": "7979",
     "Updates.EnableDatabases": "7",
     "Updates.AutoSetup": "1",
-    "SourceDirectory": '"C:/dev/bg3-wow/azerothcore"',
-    "MySQLExecutable": '"C:/dev/wotlk-server/mysql/bin/mysql.exe"',
+    "SourceDirectory": f'"{(ROOT / "azerothcore").as_posix()}"',
+    "MySQLExecutable": f'"{hostenv.MYSQL_EXE.as_posix()}"',
     "MapUpdate.Threads": "1",
     "MaxPlayerLevel": "60",
     "Rate.Talent": "0",

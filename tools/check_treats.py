@@ -26,7 +26,8 @@ import treats_thunderbluff  # noqa: E402
 import treats_orgrimmar  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-MYSQL = r"C:\dev\wotlk-server\mysql\bin\mysql.exe"
+from hostenv import MYSQL_EXE
+MYSQL = str(MYSQL_EXE)
 ZONES = (("Coldridge", treats_coldridge), ("Dun Morogh", treats_dunmorogh), ("Loch Modan", treats_lochmodan),
          ("Wetlands", treats_wetlands), ("Arathi Highlands", treats_arathi),
          ("Badlands", treats_badlands), ("Searing Gorge", treats_searinggorge),

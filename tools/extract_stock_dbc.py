@@ -6,7 +6,7 @@ import mpq
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "dbc.stock"
-REFERENCE = Path(r"C:\dev\wotlk-server\server\data\dbc")   # only used for the list of names
+from hostenv import DBC_REFERENCE as REFERENCE   # only used for the list of names (local.json "dbc_reference")
 OUT.mkdir(parents=True, exist_ok=True)
 names = sorted({p.name for p in REFERENCE.glob("*.dbc")})
 chain = mpq.Chain()

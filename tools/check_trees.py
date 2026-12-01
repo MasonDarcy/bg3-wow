@@ -15,7 +15,8 @@ import mpq  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 T = 533.33333
-MYSQL = r"C:\dev\wotlk-server\mysql\bin\mysql.exe"
+from hostenv import MYSQL_EXE
+MYSQL = str(MYSQL_EXE)
 NEAR = 2.5
 
 

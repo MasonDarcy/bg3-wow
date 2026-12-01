@@ -28,9 +28,10 @@ import time
 from pathlib import Path
 
 import gm
+import hostenv
 
 ROOT = Path(__file__).resolve().parent.parent
-MYSQL_BIN = Path(r"C:\dev\wotlk-server\mysql\bin")          # its binaries only, against our own database on 3308
+MYSQL_BIN = hostenv.MYSQL_BIN          # its binaries only, against our own database on 3308 (tools/hostenv.py)
 BACKUPS = ROOT / "backups"
 PORTS = {"mysql": 3308, "auth": 3725, "world": 8086}
 AUTH = "bg3_auth"

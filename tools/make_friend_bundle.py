@@ -17,10 +17,11 @@ import zipfile
 from pathlib import Path
 
 import publish_update
+from hostenv import FRIEND_DIR
 from server_net import AUTH_PORT, LAN_ADDRESS, ZEROTIER_NETWORK
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = Path("C:/dev/bg3-wow-friend")
+OUT = FRIEND_DIR                       # C:/dev/bg3-wow-friend on Mason's PC (tools/hostenv.py)
 CLIENT = OUT / "BG3-WoW"
 SKIP_DIRS = ["Cache", "Logs", "WTF", "Screenshots", "Errors"]
 README = """BG3-WoW - a turn-based, D&D-rules World of Warcraft (private server, on {host}'s PC)

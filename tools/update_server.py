@@ -7,8 +7,11 @@ import http.server
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import hostenv  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
-UPD = Path("C:/dev/bg3-wow-friend/updates")
+UPD = hostenv.FRIEND_DIR / "updates"   # C:/dev/bg3-wow-friend/updates on Mason's PC
 PORT = 8087
 (ROOT / "server" / "logs").mkdir(parents=True, exist_ok=True)
 LOG = open(ROOT / "server" / "logs" / "update-server.log", "a", buffering=1, encoding="utf-8")

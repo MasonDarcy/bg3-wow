@@ -7,6 +7,13 @@ $UpdatePort = __UPDATE_PORT__
 $AuthPort   = __AUTH_PORT__
 $WorldPort  = __WORLD_PORT__
 $NetworkId  = '__ZT_NETWORK__'
+# ONE world, passed between the crew's PCs (tools/baton.py): the host is whoever holds the baton in the synced BG3Shared
+# folder, so follow it rather than the address this launcher was published with. No BG3Shared (a friend outside the
+# crew's Syncthing): the published address, as before.
+$BatonFile = Join-Path $env:USERPROFILE 'BG3Shared\host\baton.json'
+if (Test-Path $BatonFile) {
+    try { $baton = Get-Content $BatonFile -Raw | ConvertFrom-Json; if ($baton.address) { $ServerIp = $baton.address } } catch { }
+}
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing

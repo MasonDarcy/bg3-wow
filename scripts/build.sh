@@ -1,14 +1,16 @@
 #!/bin/sh
 # Configure (first time) and build the bg3 core + mod-dnd into ../server
-ROOT=/c/dev/bg3-wow
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+# this PC's MySQL / Boost / OpenSSL: local.json via tools/hostenv.py (Mason's PC: the defaults)
+eval "$(python "$ROOT/tools/hostenv.py" --sh)"
 if [ ! -f "$ROOT/build/CMakeCache.txt" ]; then
   cmake -S "$ROOT/azerothcore" -B "$ROOT/build" -G "Visual Studio 17 2022" -A x64 \
-    -DCMAKE_INSTALL_PREFIX="C:/dev/bg3-wow/server" \
-    -DBOOST_ROOT="C:/local/boost_1_87_0" \
-    -DMYSQL_INCLUDE_DIR="C:/dev/wotlk-server/mysql/include" \
-    -DMYSQL_LIBRARY="C:/dev/wotlk-server/mysql/lib/libmysql.lib" \
-    -DMYSQL_EXECUTABLE="C:/dev/wotlk-server/mysql/bin/mysql.exe" \
-    -DOPENSSL_ROOT_DIR="C:/Program Files/OpenSSL-Win64" \
+    -DCMAKE_INSTALL_PREFIX="$BG3_ROOT/server" \
+    -DBOOST_ROOT="$BG3_BOOST_ROOT" \
+    -DMYSQL_INCLUDE_DIR="$BG3_MYSQL_DIR/include" \
+    -DMYSQL_LIBRARY="$BG3_MYSQL_DIR/lib/libmysql.lib" \
+    -DMYSQL_EXECUTABLE="$BG3_MYSQL_DIR/bin/mysql.exe" \
+    -DOPENSSL_ROOT_DIR="$BG3_OPENSSL_ROOT" \
     -DSCRIPTS=static -DMODULES=static -DAPPS_BUILD=all -DTOOLS_BUILD=none -DBUILD_TESTING=OFF \
     > "$ROOT/logs/cmake-configure.log" 2>&1 || { echo CONFIGURE FAILED; exit 1; }
 else

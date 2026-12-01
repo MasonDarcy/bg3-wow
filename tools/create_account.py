@@ -6,6 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from hostenv import MYSQL_EXE
 from server_net import LAN_ADDRESS, WORLD_PORT
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -15,7 +16,7 @@ g = 7
 
 
 def mysql(sql):
-    return subprocess.run([r"C:\dev\wotlk-server\mysql\bin\mysql.exe", "-h127.0.0.1", "-P3308", "-uacore", f"-p{PW}", "-N",
+    return subprocess.run([str(MYSQL_EXE), "-h127.0.0.1", "-P3308", "-uacore", f"-p{PW}", "-N",
                            "bg3_auth", "-e", sql], capture_output=True, text=True, check=True).stdout
 
 
