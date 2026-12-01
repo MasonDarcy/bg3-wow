@@ -40,7 +40,7 @@ running tests there (the bots and the party override would be in their world). `
   every encounter in order with a simple turn policy, levelling, resting, wiping and retrying, dying and being raised;
   invariants checked after each encounter, a numbers-only report (`Campaign` in `DndTest.cpp`). Run it before big
   changes and after adding a zone; its per-encounter lines (won, wipes, HP left) are the balance data.
-- Offline addon checks: `python tools/smoke_treat_games.py`, `python tools/smoke_tavern.py`, `python tools/smoke_inspect.py`, `python tools/smoke_throw.py`.
+- Offline addon checks: `python tools/smoke_treat_games.py`, `python tools/smoke_tavern.py`, `python tools/smoke_inspect.py`, `python tools/smoke_throw.py`, `python tools/smoke_upcast.py`.
 - Every new action, feature, rule or reward kind gets a test in `Catalogue()` (`DndTest.cpp`). Expected numbers are
   worked out from the rule, not read back from the engine.
 
@@ -61,6 +61,8 @@ a level when the road branches (the Wetlands and the Badlands both lead off Loch
    attack, an optional ranged one, resistances (comma-separated damage types), `VENOM` for poisonous bites. An entry may
    only have one stat block across all zones (asserted). Casters (shamans, seers, cultists, mages) get spells in
    `tools/casters.py` - a use or two of a leveled spell on top of their ranged attack; no hard controls below level 4.
+   Creatures also get **tricks** by kind and name (`tools/tricks.py`: pack tactics, a trip, a roar, a breath, a web,
+   parry, regeneration...; `python tools/tricks.py` lists who has what) - check a new zone's creatures got sensible ones.
 
 3. **Encounters** (`ENCOUNTERS`): 14 - 18 groups of one to three creatures. The leader stands on a stock spawn point of
    its own kind; companions on theirs or a few metres off. Give each an aggro range, join range and XP. **The zone's XP
@@ -81,6 +83,12 @@ a level when the road branches (the Wetlands and the Badlands both lead off Loch
    a fight option, a way to leave, a patience meter with a snap node (`SETTINGS`). Only about a quarter of a zone's
    talks may have a free (no roll, no requirement) way to peace. Never assume the player's class
    (`{{caster words|martial words}}`). Node ids are `<encounter id>01...`; they must not clash across files.
+   Give every scene a **tell** (`tools/tells_<zone>.py`, SPOILERS; `tells_coldridge.py` is the one to copy;
+   `dialogue_defs.retell`): what a passive look shows as it opens (10 + the better of Perception and Insight against
+   each tier's DC, `(0, ...)` first), written as something seen or heard - never advice - that points at the approach
+   that works (its clue gives that option advantage: `fits`) and away from one that backfires (`clashes`: that check at
+   disadvantage); a free look that handed out the winning clue becomes a check (`checks`), so no talk can be clicked
+   through, but a sharp-eyed character sees it anyway. Add the file to the `tells_*` loop at the end of `coldridge.py`.
 
 5. **Treats** (`tools/treats_<zone>.py`): about 20 - 26 small finds on stripped spawn points away from towns and
    encounters (`treat_anchors.anchors(box, town_radius=50)`, dry ground only). About half get a minigame, as many
@@ -197,5 +205,8 @@ buff or ground area that belongs to one spell goes in `AURA_OF` (it takes that s
 Items are not re-done per zone: weapons, armour and potions are the 5e list (`tools/shops.py`, stock items rewritten
 once); a zone only adds its shops and its magic rewards. What the fallen leave to loot (`tools/loot.py`) follows from
 each creature's type and attack name, so a new zone needs nothing for it - but a new kind of beast family, a new
-weapon word in an attack name or a new kind of person (their junk: `JUNK`) should get a line there. Keep loot scarce: about 1 - 2 pieces of gear a zone, no magic
-items from bodies (`python tools/loot.py` prints what each zone leaves on average; check it after changing chances).
+weapon word in an attack name or a new kind of person (their junk: `JUNK`) should get a line there. Good items drop (the user's
+change, 2026-11-23): about 3 - 6 magic pieces (`tools/premium.py`, by the zone's level) and 5 - 9 plain ones a zone; a zone's
+boss leaders always leave magic. Coin and consumables scale with the zone's level in drops (`COIN_MULT`), finds
+(`tools/find_rewards.py`) and talked-down scenes; a shop's magic item is 10 gold flat (`python tools/loot.py` prints what each zone leaves on average; check it after changing
+chances).

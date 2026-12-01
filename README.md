@@ -197,7 +197,7 @@ ChrClasses.dbc, and CharBaseInfo.dbc opens all nine to dwarves and gnomes - `mak
 Mockery, Healing Word, Cure Wounds, Thunderwave, Dissonant Whispers, Faerie Fire, Hold Person, Shatter, Hypnotic
 Pattern; Jack of All Trades, Song of Rest, Expertise, Font of Inspiration; Lore's Cutting Words (automatic) and Magical
 Secrets, Valor's martial weapons and Extra Attack. Druid (WIS, Land / Moon at 2): Produce Flame, Shillelagh, Entangle,
-Moonbeam (burns at turn start), Call Lightning (free recasts while concentrating), Barkskin (Land), the heals; Wild
+Moonbeam (burns at turn start; cast again while held to move it, no slot), Call Lightning (free recasts while concentrating), Barkskin (Land), the heals; Wild
 Shape (`sForms` in `DndClasses.cpp`: the beast's AC, attacks and speed, its HP as temporary HP in front of yours; the
 Moon's bonus-action shape and bigger beasts), Natural Recovery, Land's Stride. Cleric (WIS, Life / Tempest at 1): Sacred
 Flame, Toll the Dead, Bless (a d4 on attacks and saves that would fall short), Guiding Bolt, Inflict Wounds, Shield of
@@ -232,7 +232,11 @@ monk 200601-, sorcerer 200701-, warlock 200801-). Subclasses: Fighter Champion /
 Thief / Assassin, Monk Open Hand / Shadow, Sorcerer Draconic (red, white, blue) / Wild Magic, Warlock Fiend / Great Old
 One / Archfey (sorcerers and warlocks pick at 1, wizards at 2, the rest at 3). Warlock Pact Magic: `PactLevel` /
 `PactSlots` / `SlotToSpend` in `DndClasses.cpp` (every spell takes the one pact slot level and goes off at it; a short rest
-restores them); invocations (`inv:Name`, two at 2, three at 5) and the pact boon (`pact:Blade|Tome`, at 3) in
+restores them). Upcasting for everyone else (`ArmUpcast` / `SlotToSpend` / `CastLevel` in `DndClasses.cpp`, addon
+`DnDUpcast.lua`): hold the mouse over a leveled spell and pick a higher slot; the level a spell was cast at is kept
+per character and spell (`NoteCastLevel`), so its missiles, its area's turns and its free repeats use it, and a new
+spell that scales asks `CastLevel(p, spell->Id, its level)`. Tests: `selftest.py upcast.`, `tools/smoke_upcast.py`.
+Invocations (`inv:Name`, two at 2, three at 5) and the pact boon (`pact:Blade|Tome`, at 3) in
 `DndLevels.cpp`; Armor of Agathys, Hellish Rebuke and the patrons' damage reactions in `AfterDamage` (`DndSpells.cpp`,
 called by `ApplyDamage`). Starting gear and action bars: `SetupNewCharacter`. Addon side: `CLASS_SKILLS`,
 `RECOMMENDED`, `CLASS_CHOICES` (level-up pages, including the sorcerer's metamagic picks) and the `SPELLS` entries in
@@ -265,12 +269,21 @@ encounter for the first time (`CreatureDrops`, from `Victory`).
 What the fallen leave (`tools/loot.py`, spoilers -> `dnd_creature.drops`, "c:chance:min-max" coin and
 "chance:item/item:n-m" items): rolled with the leftovers for a first clear and left on the body - the loot window, on a
 right-click; the bodies take turns among those players (a group shares each one by its loot rules), and a laden body
-lingers 5 minutes. Restraint is the rule: people carry a purse (70%, XP to 3 x XP copper), a bite to eat, now and then a
-potion, scroll or flask, and rarely their weapon (4%) or a piece of armour (1.5%); beasts, dragonkin and the undead leave
+lingers 5 minutes. People carry a purse (70%, XP to 3 x XP copper, times `COIN_MULT` by the zone's level: x8 at 1 to x18 at 6), a
+bite to eat, a potion (15%, greater ones later), a scroll (8%, a caster 20%), a flask (6%) and from level 4 an
+elixir (5%), sometimes their weapon (10%) or a piece of armour (5%); beasts, dragonkin and the undead leave
 trophies a merchant pays a little for; elementals next to nothing. Each zone's boss leaders (its two best-paying
-encounters, if well above the median) always leave one thing worth having - a greater potion, a 2nd-level scroll, a
-flask, or (one in four) gear. Magic items never drop: they stay the finds' and the capitals'. All by creature type and
-attack name, so a new zone's creatures get theirs without a list. About 1 - 2 pieces of gear a zone. Tests:
+encounters, if well above the median) always leave a greater potion, a 2nd-level scroll or a flask, and always a
+magic item; whoever leads any other encounter may (15%, a beast 8%), and a person leading one a plain piece (30%).
+The magic is the merchants' prize pieces of the zone's level (`tools/premium.py`; they sell for a twentieth of their
+price); the finds' and the capitals' own stay theirs. All by creature type and
+attack name, so a new zone's creatures get theirs without a list. About 3 - 6 magic pieces and 5 - 9 plain ones a zone (`python tools/loot.py`). A scene talked to peace pays what
+its creatures carried instead (`TalkSpoils` in `DndDialogue.cpp`: coin and anything better than grey, half on a sour
+note). Finds pay by the zone's level too (`tools/find_rewards.py`: each zone's finds pay one character `TARGET_GP` between them -
+7 gold at level 1 to 22 in the capitals - in proportion to the coin written in the treats file, none below half the
+average; and about half the item-less finds hold a consumable of the zone's tier, said in their text). Every
+magic item in a shop costs 10 gold (`PRICE_GP` in `tools/premium.py`). `.dnd mailall <item> <count> <npc entry>`
+mails every character a delivery from that merchant. Tests:
 `selftest.py loot.`. Spell scrolls also sit in some finds (`tools/scroll_finds.py`: two or three a
 zone, by level, the claim text saying so), and the level 4 - 5 towns' alchemists sell 3rd-level scrolls (500 gp) and two
 of them 4th-level ones (1200 gp). Tests: `selftest.py carried.`.
@@ -455,7 +468,8 @@ fight knocks a player down (alive at 1 HP, lying there, can't act; only damage p
 outright). Death saves on their turns (10+; three successes stable, three failures dead; natural 20 up at 1 HP, natural
 1 two failures); damage while down is a failure (two from within reach); creatures ignore the downed. Help (200010, an
 Action, next to them; on every class's bar) gets them up at 1 HP; healing gets them up with what it heals; a healing
-potion used while a friend is targeted (18 m, in sight) is thrown to them (`spell_dnd_potion`). A won fight leaves the
+potion used while a friend is targeted (18 m, in sight), or clicked on the throw bar, is thrown to them
+(`spell_dnd_potion`): a Dexterity roll against 10 - caught, it heals; missed, it smashes and is lost. A won fight leaves the
 downed down (`sDownedOut`) until helped. Concentration ends when you go down.
 A wipe (nobody left standing) is a reload (`TakeSnapshot` / `Reload` in `DndCombat.cpp`): everyone in the fight, the
 dead too, wakes at the nearest graveyard at full HP with their sheet (slots, per-rest resources) and consumables as
@@ -513,6 +527,27 @@ vulnerabilities, venom; from DC + 5 the numbers - attack bonuses, damage, spells
 weakest save. The eye on the minimap watches: the panel stays open and follows whatever you target, read again
 (at most twice a second) as a target's health changes, until it's clicked again or the panel is closed (remembered per
 character). Tests: `selftest.py inspect.`, `python tools/smoke_inspect.py` (offline).
+Creature tricks (`tools/tricks.py` -> `dnd_creature.tricks`; `TrickOf`, `TrickOnHit`, `CreatureTrickAct`,
+`TrickTurnStart` in `DndSpells.cpp`): 5e monster traits and actions given by creature kind and name, for variety more than
+difficulty - Pack Tactics, Reckless, Parry, Regeneration (stopped by fire or acid), Undead Fortitude; on a hit Trip,
+Pounce, Grab, a paralysing touch; as its Action a roar (frightened), a breath weapon or a web / net (recharge 5-6), sand
+in the eyes, a shove; a healing potion when hurt. Every effect has a save; DCs are capped by the zone's level and the first
+zone has none. Inspect lists a creature's tricks once your read of it is good enough. Tests: `selftest.py tricks.`.
+Scene tells (`tools/tells_<zone>.py`, `dialogue_defs.retell`; `ReadTheScene` in `DndDialogue.cpp`, `dnd_dialogue_tell`):
+as a conversation opens, a passive look (10 + the better of Perception and Insight) shows the most detailed tier it
+reaches, under the opening line, and teaches its clues - the detail points at the approach that works (advantage) and
+away from the one that clashes, and the free looks that used to hand out a scene's answer are checks now. Reading closely
+pays and not reading costs: the tell stays pinned above the conversation panel for the whole talk (`DTL^`, `DnDTell.lua`)
+and shows as Demeanour in Inspect; a peace reached through an option the tell pointed to (`fits`) earns **Inspiration**
+(`Sheet.heroic`: the next failed attack, save or check of yours is rolled again - `SpendHeroic`); a clashing option costs
+patience the moment it's picked, rolls at disadvantage, and a failure goes straight to the scene's snap (or its sour end);
+and many scenes have a **trap** - a free option that sounds as good as the right one, which only a detail in the tell gives
+away. A low tier is true but partial and can point at the obvious answer. Done: all 119 scenes, every zone and capital
+(`tools/tells_<zone>.py`). A check is one try: once anyone fails it, nobody gets it again there - not by walking off
+and talking again, not a friend (`sFailedChecks` in `DndDialogue.cpp`) - and a failure that only leads to another line
+costs a point of patience; patience carries over between talks (`sPatienceLeft`; a fight clears it), and a scene written
+without a meter has one of 3 (out of it: they attack). `/bg3 hp` prints every HP this client shows (and logs it on the server beside the true
+values) - for a health bar that looks wrong on one screen. Tests: `selftest.py dialogue.a_scenes`.
 Throwing (`ThrowFromBag` in `DndSpells.cpp`; the throw bar `addon/DnD/DnDThrow.lua`, opened with `/bg3 throw` or its
 key binding; junk in `tools/throwables.py`): anything throwable you carry goes on the bar - spare throwing weapons
 (daggers, handaxes, javelins, spears, light hammers: their own dice, proficiency and magic), junk (rocks, bottles, a
@@ -521,8 +556,17 @@ Strength, proficient only with Tavern Brawler, some with a small effect on a hit
 DC 10) and the grenades - plus the main-hand weapon if it flies (Throw, which brings it back). A click throws it at your
 target as your Action (Extra Attack throws again); past normal range out to long range at disadvantage. What doesn't
 break lands at the target's feet on a hit, a few metres past on a miss: a glint anyone can click to pick it up
-(`go_dnd_thrown`, half an hour). The fallen leave junk by what they are (`JUNK` in `tools/loot.py`). Tests:
+(`go_dnd_thrown`, half an hour). Healing potions are on the bar too, thrown to a friend (see Down, above). The fallen leave junk by what they are (`JUNK` in `tools/loot.py`). Tests:
 `selftest.py throw.`, `python tools/smoke_throw.py` (offline).
+Falling (`FallDamage`, `PlayerFallMove` in `DndSpells.cpp`): 1d6 Bludgeoning for every 9 m fallen, 20d6 at most, dealt
+by the engine - a player's own fall measured from their movement (highest point against the landing; water is no
+landing), a creature shoved off a ledge on landing (the shover has the kill). WoW's own fall damage stays at the gate.
+Tests: `selftest.py fall.`.
+Lasting buffs (`PreBuff` in `DndSpells.cpp`): Bless, Shield of Faith, Sanctuary, Heroism, Haste, Greater Invisibility and
+Stoneskin last three fights - the one they're cast in or carried into counts - their icon showing the fights left; Death
+Ward until it's used. Concentration still holds them up: another concentration spell, or losing it in a fight, ends
+them. A long rest ends them all (`ApplyPreBuffs` hands them to a fight, `CarryBuffs` takes them back a fight fewer,
+`ForgetBuffs`). Tests: `selftest.py cleric.`.
 The placement review (`/bg3 review`, or `.dnd review [first|stop|good|note <text>]`; GM accounts only; `ReviewMessage` in
 `DndPlacement.cpp`, panel `addon/DnD/DnDReview.lua`): the host walks every built encounter group in level order, sent to
 a spot in sight of each (about 12 m from its middle, on walkable ground) in GM mode, so nothing aggros and no conversation
@@ -538,6 +582,12 @@ buff and condition worn with its rule text, and the magic on you - attuned (3 at
 (their "hit rating" line is the bonus), an elixir (`SG^` lines, `SendMagicGear` in `DndDialogue.cpp`). A weather button
 on the minimap shows the zone's weather (`W^`), greyed when you're sheltered, with its rules on hover.
 Addon: `/bg3` character sheet, `/bg3 log` toggle dice log, `/bg3 sound` toggle sounds, `/bg3 portraits` turn-bar click diagnostics, `/endturn`, `/bg3 reset` window positions (`/d20` too; `/dnd` is WoW's own Do Not Disturb).
+
+## Mounts
+
+Everyone knows their people's mount (WoW's own spell, +60%; `MountSpellOf` in `DndSpells.cpp`, taught by `EnsureKit`).
+Between fights only: joining one dismounts (`MakeCombatant`), and nobody mounts in a fight, down, in beast form or
+mid-conversation (`CanMount`, from `DndMountScript` in `dnd_loader.cpp`). Test: `selftest.py mount.`.
 
 ## Backups and friends
 
@@ -555,6 +605,9 @@ A friend on the home network: the server listens on every address (`BindIP` 0.0.
 the whole client to `C:\dev\bg3-wow-friend\BG3-WoW` (without your logs, cache and settings, with the newest patch,
 addon and a realmlist pointing here, a `Play BG3.cmd` and `FRIEND-README.txt`); after a patch or addon change,
 `make_friend_bundle.py update` makes `BG3-WoW-update.zip` (about 25 MB) to unzip over it.
+To see what friends see: `scripts/make-friend-view.ps1` makes `C:\dev\bg3-wow-friend-view` from the bundle (the game
+files hard-linked, so no extra disk; what the launcher and game write to copied, so the bundle stays clean) and a
+desktop shortcut, "BG3-WoW (friend launcher)", that opens it through the friends' launcher over the ZeroTier address.
 Updates go out by themselves: the friend's `Play BG3.cmd` opens a launcher (`tools/launcher/launcher.ps1`, adapted from
 the WotLK project's) that checks it can see this PC and the realm, downloads whatever changed (SHA-256 per file, from
 `manifest.json`), launches WoW and keeps checking from the tray while they play (addons: a /reload; the client patch:
