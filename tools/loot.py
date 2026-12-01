@@ -2,10 +2,12 @@
 encounter, and left on the body to loot (right-click it: the loot window). Folded into dnd_creature.drops by
 tools/make_world_sql.py; the engine rolls it in CreatureDrops (DndSpells.cpp).
 
-The rule is restraint: coin and a bite to eat are common, a potion or scroll now and then, and a piece of gear rare -
-a few in a whole zone. Beasts leave trophies (teeth, claws, pelts - a merchant pays a little for them), never coin. The
-leader of a zone's boss encounter (XP 60 or more) always leaves one thing worth having. Magic items never drop here:
-they stay the finds' and the capitals' rewards.
+Good things drop, from the ones who'd have them (the user's word, 2026-11-23; it was one or two plain pieces a zone and no
+magic before). Coin and a bite to eat are common, a potion or scroll now and then, plain weapons and armour from the rank
+and file sometimes. Whoever leads an encounter may carry a magic item (MAGIC_LEADER), and the leader of a zone's boss
+encounter always does, with a potion, scroll or flask besides. The magic items are the merchants' prize pieces
+(tools/premium.py), of the zone's level; the finds' and the capitals' own stay theirs. Beasts leave trophies (teeth,
+claws, pelts - a merchant pays a little for them), never coin.
 
 dnd_creature.drops: comma-separated tokens
     c:<chance>:<min>-<max>                coin (copper), at <chance> percent
@@ -14,7 +16,24 @@ dnd_creature.drops: comma-separated tokens
 
 import random
 
+import premium
 import shops
+
+# magic items by the level of the zone they drop in: the prize pieces of about that price (gp)
+MAGIC_TIERS = {1: (0, 1000), 2: (0, 1000), 3: (1500, 1600), 4: (2000, 3500), 5: (3000, 6000), 6: (3500, 6000)}
+MAGIC_LEADER, MAGIC_BEAST = 15, 8                         # percent: an encounter's leader (a beast: what its last meal wore)
+GEAR_LEADER = 30                                          # percent: a leader's plain weapon or armour
+WEAPON_CHANCE, ARMOUR_CHANCE = 10, 5                      # percent: the rank and file's
+MAGIC_PICKS = 8                                           # how many different pieces one creature might have
+# a purse: XP x this to 3 x XP x this, copper, by the zone's level (2026-11-30: purses worth the shops' prices)
+COIN_MULT = {1: 8, 2: 10, 3: 12, 4: 14, 5: 16, 6: 18}
+SUPERIOR_POTION = 1710
+
+
+def magic_pool(level):
+    lo, hi = MAGIC_TIERS[level]
+    return sorted(e for e, r in premium.PREMIUM.items() if lo <= r[6] <= hi)
+
 
 POTION, GREATER_POTION = 118, 858
 FOOD = [4540, 117, 2070, 4536, 414, 2287]                 # bread, jerky, cheese, an apple, meat: heal out of a fight
@@ -87,6 +106,19 @@ def boss_leaders(encounters):
     return {e[-1][0][1] for e in boss_encounters(encounters)}
 
 
+def leaders(encounters):
+    """who leads an encounter: {entry: the level of the (easiest) zone they do it in}, and every member's zone level"""
+    from coldridge import ZONES
+    zone = {z[0]: min(6, z[2]) for z in ZONES}
+    lead, level = set(), {}
+    for e in encounters:
+        if e[-1]:
+            lead.add(e[-1][0][1])
+        for spawn in e[-1]:
+            level[spawn[1]] = min(zone[e[1]], level.get(spawn[1], 6))
+    return lead, level
+
+
 def _weapon(name, table):
     words = name.lower().split()
     for keys, item in table:
@@ -101,9 +133,9 @@ def _token(chance, items, count=None):
     return tok + (f":{count[0]}-{count[1]}" if count else "")
 
 
-def column(entry, stat, ctype, family, caster, boss):
+def column(entry, stat, ctype, family, caster, boss, leader=False, level=1):
     """dnd_creature.drops for a creature: stat is its STATS tuple, ctype/family its creature_template type and family,
-    caster whether it casts (tools/casters.py), boss whether it leads a boss encounter"""
+    caster whether it casts (tools/casters.py), boss whether it leads a boss encounter, leader any encounter; level its zone's"""
     name = stat[0].lower()
     xp = stat[19]
     rng = random.Random(entry)                            # the same picks every time the world SQL is made
@@ -125,7 +157,7 @@ def column(entry, stat, ctype, family, caster, boss):
         out.append(_token(30, BONES))
         out.append(_token(15, [SKULL]))
         if any(s in name for s in SAILORS):
-            out += [f"c:60:{xp}-{xp * 3}", _token(10, [1175])]
+            out += [f"c:60:{xp * COIN_MULT[level]}-{xp * 3 * COIN_MULT[level]}", _token(10, [1175])]
     elif ctype == 4:                                      # elementals: nothing but what the golems are made of
         if "golem" in name:
             out.append(_token(50, [GOLEM_PARTS]))
@@ -135,11 +167,16 @@ def column(entry, stat, ctype, family, caster, boss):
         trophies(BRUTE_TROPHY)
         out.append(_token(10, FOOD))
     elif ctype == 7:                                      # people: a purse, food, now and then something more
-        out.append(f"c:70:{xp}-{xp * 3}")
+        k = COIN_MULT[level]
+        out.append(f"c:70:{xp * k}-{xp * 3 * k}")
         out.append(_token(15, FOOD))
-        out.append(_token(5, [POTION]))
-        out.append(_token(10 if caster else 3, shops.SCROLLS1))
-        out.append(_token(2, shops.GRENADES1))
+        out.append(_token(15, [POTION] if level < 4 else [POTION, GREATER_POTION] if level < 6 else [GREATER_POTION, SUPERIOR_POTION]))
+        scrolls = shops.SCROLLS1 if level < 4 else shops.SCROLLS2 if level < 6 or not caster else shops.SCROLLS3
+        out.append(_token(20 if caster else 8, scrolls))
+        out.append(_token(6, shops.GRENADES1 if level < 4 else shops.GRENADES2))
+        if level >= 4:
+            import endgame
+            out.append(_token(5, sorted(endgame.ELIXIRS)))
         out.append(_token(CANDLE_CHANCE if "kobold" in name else 8, [CANDLE] if "kobold" in name else CURIOS))
         weapon = _weapon(stat[10], WEAPONS)
         bow = _weapon(stat[14], RANGED)
@@ -147,14 +184,19 @@ def column(entry, stat, ctype, family, caster, boss):
             out.append(_token(8, shops.ARROWS1, (1, 2)))
         gear = [w for w in (weapon, bow) if w]
         if gear:
-            out.append(_token(4, gear))
-        out.append(_token(1.5, [rng.choice(ARMOUR)]))
+            out.append(_token(WEAPON_CHANCE, gear))
+        out.append(_token(ARMOUR_CHANCE, [rng.choice(ARMOUR)]))
         out.append(_token(JUNK_CHANCE, next((j for keys, j in JUNK if any(k in name for k in keys)), JUNK_ANY), (1, 2)))
     if boss:
-        # one thing worth having, always: a greater potion, a 2nd-level scroll, a flask to throw, or (one in four) gear
+        # a greater potion, a 2nd-level scroll or a flask to throw, always - and always a magic item
         pool = [GREATER_POTION] * 4 + rng.sample(shops.SCROLLS2, 3) + rng.sample(shops.GRENADES1, 2)
-        pool += (gear + rng.sample(ARMOUR, 3))[:3]
         out.append(_token(100, pool, (1, 1)))
+    if leader or boss:
+        magic = magic_pool(level)
+        chance = 100 if boss else MAGIC_BEAST if ctype == 1 else MAGIC_LEADER
+        out.append(_token(chance, sorted(rng.sample(magic, min(MAGIC_PICKS, len(magic))))))
+        if ctype == 7 and not boss:
+            out.append(_token(GEAR_LEADER, (gear + rng.sample(ARMOUR, 3))[:4]))
     s = ",".join(out)
     assert len(s) <= 400, f"creature {entry}: drops too long ({len(s)})"
     return s
@@ -168,11 +210,12 @@ def expected():
     from coldridge import STATS, ENCOUNTERS, ZONES
     templates = treat_anchors.by_entry("creature_template")
     bosses = boss_leaders(ENCOUNTERS)
+    lead, level = leaders(ENCOUNTERS)
     gear = {i for i, v in shops.ITEMS.items() if v[1] in ("weapon", "armor")}
     drops = {}
     for e, s in STATS.items():
         t = templates.get(e, {"type": "7", "family": "0"})
-        drops[e] = column(e, s, int(t["type"]), int(t["family"]), e in casters.CASTS, e in bosses)
+        drops[e] = column(e, s, int(t["type"]), int(t["family"]), e in casters.CASTS, e in bosses, e in lead, level.get(e, 1))
     names = {z[0]: z[1] for z in ZONES}
     per = collections.defaultdict(collections.Counter)
     for e in ENCOUNTERS:
@@ -185,7 +228,7 @@ def expected():
                     continue
                 items = f[1].split("/")
                 for i in map(int, items):
-                    kind = "gear" if i in gear else shops.ITEMS[i][1] if i in shops.ITEMS else "other"
+                    kind = "magic" if i in premium.PREMIUM else "gear" if i in gear else shops.ITEMS[i][1] if i in shops.ITEMS else "other"
                     per[e[1]][kind] += float(f[0]) / 100 / len(items)
     for z, c in per.items():
         print(f"{names.get(z, z):<20}" + "  ".join(f"{k} {v:.1f}" for k, v in sorted(c.items())))

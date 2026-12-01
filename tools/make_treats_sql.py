@@ -190,25 +190,31 @@ MAGIC = {
     13003: ('Plaguecleaver +1', 'weapon', (1, 12, 1), 'Martial melee weapon, two-handed. 1d12 Slashing. +1 to attack '
             'and damage rolls; a hit deals +1d6 Poison.', [('on_hit', '1d6 Poison')]),
     # Thunder Bluff's rewards (tools/thunderbluff.py REWARDS) and finds (treats_thunderbluff.py)
-    13959: ('Stonehoof Girdle', 'gear', None, "Belt. Your Strength is 19 while you wear it (if it isn't higher already).",
-            [('set_abil', 'STR 19')]),
-    13210: ('Mesa-Runner Boots', 'gear', None, 'Boots. +3 m movement and +1 to initiative.', [('speed', '3'), ('init', '1')]),
-    18728: ("Zamah's Phylactery", 'gear', None, 'Amulet. +2 to Wisdom saving throws, and resistance to Necrotic damage.',
-            [('save', 'WIS 2'), ('resist', 'Necrotic')]),
-    19621: ("Runetotem's Charm", 'gear', None, 'Amulet. 5 temporary hit points when a fight starts; a kill heals you 5.',
-            [('temp_hp', '5'), ('heal_kill', '5')]),
-    19615: ('Grimtotem Fetish', 'gear', None, 'Amulet. Your weapon hits deal +1d6 Poison.', [('on_hit', '1d6 Poison')]),
-    16864: ('Bloodhoof War Belt', 'gear', None, 'Belt. 8 temporary hit points when a fight starts; damage from enemies '
-            'is reduced by 1.', [('temp_hp', '8'), ('dr', '1')]),
-    17223: ('Bloodhoof Runespear +2', 'weapon', (1, 10, 2), 'Martial melee weapon, two-handed. 1d10 Piercing. +2 to '
-            'attack and damage rolls; a hit deals +1d6 Thunder. The High Chieftain\'s own.', [('on_hit', '1d6 Thunder')]),
-    19535: ("Plainsrunner's Medallion", 'gear', None, 'Amulet. +2 to Survival and +1 to Perception checks.',
-            [('skill', 'Survival 2'), ('skill', 'Perception 1')]),
-    19089: ('Kodo-hide Belt', 'gear', None, 'Belt. 6 temporary hit points when a fight starts.', [('temp_hp', '6')]),
-    10786: ('Windwalker Moccasins', 'gear', None, "Boots. +1.5 m movement, and you can't be knocked prone.",
-            [('speed', '1.5'), ('immune', 'prone')]),
-    19588: ('Stillwind Talisman', 'gear', None, 'Amulet. Resistance to Thunder and Lightning damage.',
-            [('resist', 'Thunder'), ('resist', 'Lightning')]),
+    13959: ('Stonehoof Girdle', 'gear', None, "Belt. Your Strength is 21 while you wear it (if it isn't higher already), "
+            "and +2 to Strength saving throws.", [('set_abil', 'STR 21'), ('save', 'STR 2')]),
+    13210: ('Mesa-Runner Boots', 'gear', None, "Boots. +3 m movement, +2 to initiative, and you can't be knocked prone.",
+            [('speed', '3'), ('init', '2'), ('immune', 'prone')]),
+    18728: ("Zamah's Phylactery", 'gear', None, "Amulet. +2 to Wisdom and Constitution saving throws; resistance to Necrotic "
+            "and Poison damage, and you can't be Poisoned.", [('save', 'WIS 2'), ('save', 'CON 2'), ('resist', 'Necrotic'),
+                                                               ('resist', 'Poison'), ('immune', 'poisoned')]),
+    19621: ("Runetotem's Charm", 'gear', None, 'Amulet. 10 temporary hit points when a fight starts; a kill heals you 8; '
+            '+1 to all saving throws.', [('temp_hp', '10'), ('heal_kill', '8'), ('save_all', '1')]),
+    19615: ('Grimtotem Fetish', 'gear', None, 'Amulet. Your weapon hits deal +1d8 Poison, and the struck make a DC 14 '
+            'Constitution save or are Poisoned.', [('on_hit', '1d8 Poison'), ('on_hit_cond', 'poisoned 14 CON')]),
+    16864: ('Bloodhoof War Belt', 'gear', None, 'Belt. 12 temporary hit points when a fight starts; damage from enemies '
+            'is reduced by 2.', [('temp_hp', '12'), ('dr', '2')]),
+    17223: ('Bloodhoof Runespear +3', 'weapon', (1, 10, 3), 'Martial melee weapon, two-handed. 1d10 Piercing. +3 to '
+            'attack and damage rolls; a hit deals +2d6 Thunder, and the struck make a DC 15 Strength save or are knocked '
+            'prone. The High Chieftain\'s own.', [('on_hit', '2d6 Thunder'), ('on_hit_cond', 'prone 15 STR')]),
+    19535: ("Plainsrunner's Medallion", 'gear', None, 'Amulet. +3 to Survival and Perception checks, advantage on '
+            'Perception, and +2 to initiative.', [('skill', 'Survival 3'), ('skill', 'Perception 3'),
+                                                  ('skill_adv', 'Perception'), ('init', '2')]),
+    19089: ('Kodo-hide Belt', 'gear', None, 'Belt. 10 temporary hit points when a fight starts, and +2 to Constitution '
+            'saving throws (concentration too).', [('temp_hp', '10'), ('save', 'CON 2')]),
+    10786: ('Windwalker Moccasins', 'gear', None, "Boots. +3 m movement, +1 to Dexterity saving throws, and you can't be "
+            "knocked prone.", [('speed', '3'), ('save', 'DEX 1'), ('immune', 'prone')]),
+    19588: ('Stillwind Talisman', 'gear', None, 'Amulet. Resistance to Thunder and Lightning damage, and +1 to all saving '
+            'throws.', [('resist', 'Thunder'), ('resist', 'Lightning'), ('save_all', '1')]),
     # Orgrimmar's rewards (tools/orgrimmar.py REWARDS) and finds (treats_orgrimmar.py)
     16411: ("Overlord's Warbelt", 'gear', None, 'Belt. +2 to initiative, and 5 temporary hit points when a fight starts.',
             [('init', '2'), ('temp_hp', '5')]),
@@ -294,6 +300,8 @@ def q(t):
 def build():
     import scroll_finds                      # spell scrolls tucked into some finds (tools/scroll_finds.py)
     scroll_finds.apply([t for _, _, mod, _ in ZONES for t in mod.TREATS])
+    import find_rewards                      # coin by the zone's level, and consumables in the empty-handed finds
+    find_rewards.apply(ZONES)
     kinds = list(TELLS)
     tmpl = [f"({TELL_BASE + i}, 10, {TELLS[k][0]}, '{q(TELLS[k][1])}', {TELLS[k][2]}, 'go_dnd_treat')"
             for i, k in enumerate(kinds)]

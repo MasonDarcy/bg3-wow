@@ -11,7 +11,8 @@ The second level-5 zone (like the Arathi Highlands and the Searing Gorge): it li
 exactly one level from 5 (7500 XP: the encounters 6000, the quests 1500 - tools/quests_elwynn.py). Sixteen
 encounters, eight of them conversations (tools/dialogue_elwynn.py). Leaders
 stand on stock spawn points of their own kind, companions on theirs or a few metres off. Stat blocks are sized for a
-solo level-5 character: rank and file about CR 1/2 - 1, the named ones CR 2 - 3. Goldshire is the town (townsfolk
+solo level-5 character, a fight about as strong as one in the Searing Gorge or Arathi (95 HP, 12 - 13 damage a round):
+rank and file about CR 1/2 - 1, the named ones CR 2 - 3. Goldshire is the town (townsfolk
 ELWYNN_ROLES in tools/townsfolk.py); Northshire Abbey, the Eastvale camp and the Westbrook garrison talk too.
 """
 import dialogue_elwynn
@@ -25,65 +26,65 @@ BOX = (-10120, -8650, -1350, 950)
 #         ranged name, bonus, dice, type, range, xp (ad-hoc fights only), resist)
 STATS = {
     # kobolds
-    475: ("Kobold Tunneler", 12, 16, 9, 10, 15, 12, 8, 9, 8, "Pick", 4, "1d6+2", "Piercing",
-          "Thrown Rock", 4, "1d4+2", "Bludgeoning", 12, 50, ""),
-    40: ("Kobold Miner", 12, 18, 9, 12, 14, 13, 8, 9, 8, "Mining Pick", 4, "1d8+2", "Piercing",
-         "", 0, "", "Piercing", 0, 50, ""),
-    476: ("Kobold Geomancer - a kobold hedge-mage", 11, 16, 9, 8, 13, 12, 13, 11, 9, "Candle-Staff", 2, "1d6",
-          "Bludgeoning", "Fire Bolt", 4, "2d6", "Fire", 18, 75, ""),
-    79: ("Narg the Taskmaster - Fargodeep's boss", 14, 34, 9, 15, 13, 14, 9, 10, 11, "Whip-Pick", 5, "1d10+3",
-         "Piercing", "", 0, "", "Piercing", 0, 200, ""),
+    475: ("Kobold Tunneler", 13, 24, 9, 10, 15, 12, 8, 9, 8, "Pick", 6, "1d10+5", "Piercing",
+          "Thrown Rock", 6, "1d8+5", "Bludgeoning", 12, 75, ""),
+    40: ("Kobold Miner", 13, 26, 9, 12, 14, 13, 8, 9, 8, "Mining Pick", 6, "1d12+5", "Piercing",
+         "", 0, "", "Piercing", 0, 75, ""),
+    476: ("Kobold Geomancer - a kobold hedge-mage", 12, 28, 9, 8, 13, 12, 13, 11, 9, "Candle-Staff", 4, "1d6+3",
+          "Bludgeoning", "Fire Bolt", 6, "3d8", "Fire", 18, 100, ""),
+    79: ("Narg the Taskmaster - Fargodeep's boss", 15, 50, 9, 15, 13, 14, 9, 10, 11, "Whip-Pick", 7, "1d12+5",
+         "Piercing", "", 0, "", "Piercing", 0, 250, ""),
     # Riverpaw gnolls
-    448: ("Hogger - the Riverpaw's chieftain", 14, 66, 9, 18, 12, 17, 7, 11, 9, "Claws", 6, "2d6+4", "Slashing",
+    448: ("Hogger - the Riverpaw's chieftain", 15, 84, 9, 18, 12, 17, 7, 11, 9, "Claws", 7, "2d8+4", "Slashing",
           "", 0, "", "Slashing", 0, 450, ""),
-    478: ("Riverpaw Outrunner", 13, 22, 9, 14, 14, 13, 8, 11, 8, "Spear", 4, "1d8+2", "Piercing",
-          "Javelin", 4, "1d6+2", "Piercing", 18, 75, ""),
-    97: ("Riverpaw Runt", 12, 13, 9, 11, 14, 11, 7, 10, 7, "Club", 3, "1d6+1", "Bludgeoning",
-         "", 0, "", "Bludgeoning", 0, 25, ""),
-    100: ("Gruff Swiftbite - a Riverpaw pack leader", 14, 40, 9, 16, 14, 15, 9, 12, 11, "Bone Axe", 5, "1d10+3",
-          "Slashing", "Javelin", 5, "1d6+3", "Piercing", 18, 200, ""),
-    472: ("Fedfennel - a Riverpaw raider", 13, 38, 9, 16, 13, 15, 8, 11, 9, "Great Club", 5, "1d10+3",
-          "Bludgeoning", "", 0, "", "Bludgeoning", 0, 200, ""),
-    # murlocs
-    732: ("Murloc Lurker", 13, 18, 9, 12, 15, 12, 8, 10, 7, "Spear", 4, "1d6+2", "Piercing",
-          "", 0, "", "Piercing", 0, 50, ""),
-    46: ("Murloc Forager", 12, 16, 9, 11, 14, 12, 8, 10, 7, "Claw", 4, "1d6+2", "Slashing",
-         "", 0, "", "Slashing", 0, 50, ""),
-    735: ("Murloc Streamrunner - a tidecaller", 13, 22, 9, 10, 15, 12, 10, 13, 9, "Coral Knife", 4, "1d4+2",
-          "Piercing", "Harpoon", 4, "1d8+2", "Piercing", 18, 100, "Cold"),
-    285: ("Murloc", 12, 13, 9, 11, 14, 11, 7, 9, 7, "Claw", 3, "1d6+1", "Slashing",
-          "", 0, "", "Slashing", 0, 25, ""),
-    # the Defias
-    99: ("Morgaine the Sly - a Defias spymistress", 15, 40, 9, 11, 17, 13, 14, 13, 15, "Stiletto", 6, "1d6+3",
-         "Piercing", "Hand Crossbow", 6, "1d6+3", "Piercing", 24, 200, ""),
-    94: ("Defias Cutpurse", 13, 18, 9, 11, 15, 12, 10, 10, 10, "Dagger", 4, "1d4+2", "Piercing",
-         "", 0, "", "Piercing", 0, 50, ""),
-    61: ("Thuros Lightfingers - a Defias road-captain", 15, 40, 9, 13, 16, 14, 11, 12, 12, "Twin Shortswords", 5,
-         "1d6+3", "Slashing", "", 0, "", "Slashing", 0, 200, ""),
-    474: ("Defias Rogue Wizard - a spell for hire", 12, 22, 9, 9, 13, 12, 16, 11, 12, "Staff", 2, "1d6",
-          "Bludgeoning", "Frost Bolt", 5, "2d8", "Cold", 18, 100, ""),
-    103: ("Garrick Padfoot - a Defias in the vineyards", 14, 36, 9, 14, 15, 14, 10, 11, 11, "Shortsword", 5, "1d6+3",
-          "Piercing", "Thrown Knife", 5, "1d4+3", "Piercing", 12, 150, ""),
-    38: ("Defias Thug", 12, 16, 9, 13, 12, 12, 8, 9, 8, "Cudgel", 3, "1d8+1", "Bludgeoning",
+    478: ("Riverpaw Outrunner", 14, 29, 9, 14, 14, 13, 8, 11, 8, "Spear", 5, "1d10+3", "Piercing",
+          "Javelin", 5, "1d8+3", "Piercing", 18, 100, ""),
+    97: ("Riverpaw Runt", 13, 21, 9, 11, 14, 11, 7, 10, 7, "Club", 5, "1d10+4", "Bludgeoning",
          "", 0, "", "Bludgeoning", 0, 50, ""),
-    # beasts
-    471: ("Mother Fang - the spider queen of Jasperlode", 13, 50, 9, 15, 16, 14, 2, 11, 4, "Bite", 5, "1d10+3",
-          "Piercing", "Web", 5, "1d4", "Bludgeoning", 12, 300, "Poison"),
-    43: ("Mine Spider", 13, 18, 9, 11, 15, 12, 2, 10, 3, "Bite", 4, "1d6+2", "Piercing",
-         "", 0, "", "Piercing", 0, 50, "Poison"),
-    330: ("Princess - the prize sow of Brackwell", 13, 50, 9, 18, 10, 17, 2, 10, 6, "Tusks", 6, "2d6+4", "Piercing",
-          "", 0, "", "Piercing", 0, 250, ""),
-    390: ("Porcine Entourage", 12, 18, 9, 14, 10, 13, 2, 9, 5, "Tusks", 4, "1d6+2", "Piercing",
-          "", 0, "", "Piercing", 0, 50, ""),
-    118: ("Prowler", 13, 22, 12, 13, 15, 12, 3, 12, 6, "Bite", 4, "1d8+2", "Piercing",
+    100: ("Gruff Swiftbite - a Riverpaw pack leader", 15, 56, 9, 16, 14, 15, 9, 12, 11, "Bone Axe", 7, "2d12+4",
+          "Slashing", "Javelin", 7, "2d6+4", "Piercing", 18, 300, ""),
+    472: ("Fedfennel - a Riverpaw raider", 14, 54, 9, 16, 13, 15, 8, 11, 9, "Great Club", 7, "2d12+4",
+          "Bludgeoning", "", 0, "", "Bludgeoning", 0, 300, ""),
+    # murlocs
+    732: ("Murloc Lurker", 14, 28, 9, 12, 15, 12, 8, 10, 7, "Spear", 6, "1d10+5", "Piercing",
           "", 0, "", "Piercing", 0, 75, ""),
-    1922: ("Gray Forest Wolf", 13, 18, 12, 12, 15, 12, 3, 12, 6, "Bite", 4, "1d6+2", "Piercing",
-           "", 0, "", "Piercing", 0, 50, ""),
-    822: ("Young Forest Bear", 12, 30, 9, 16, 10, 15, 2, 12, 6, "Claws", 5, "1d8+3", "Slashing",
-          "", 0, "", "Slashing", 0, 100, ""),
+    46: ("Murloc Forager", 13, 26, 9, 11, 14, 12, 8, 10, 7, "Claw", 6, "1d10+5", "Slashing",
+         "", 0, "", "Slashing", 0, 75, ""),
+    735: ("Murloc Streamrunner - a tidecaller", 14, 36, 9, 10, 15, 12, 10, 13, 9, "Coral Knife", 6, "1d8+5",
+          "Piercing", "Harpoon", 7, "1d12+5", "Piercing", 18, 150, "Cold"),
+    285: ("Murloc", 13, 23, 9, 11, 14, 11, 7, 9, 7, "Claw", 5, "1d10+4", "Slashing",
+          "", 0, "", "Slashing", 0, 50, ""),
+    # the Defias
+    99: ("Morgaine the Sly - a Defias spymistress", 16, 54, 9, 11, 17, 13, 14, 13, 15, "Stiletto", 8, "2d8+4",
+         "Piercing", "Hand Crossbow", 8, "2d8+4", "Piercing", 24, 300, ""),
+    94: ("Defias Cutpurse", 14, 25, 9, 11, 15, 12, 10, 10, 10, "Dagger", 6, "1d8+5", "Piercing",
+         "", 0, "", "Piercing", 0, 75, ""),
+    61: ("Thuros Lightfingers - a Defias road-captain", 16, 56, 9, 13, 16, 14, 11, 12, 12, "Twin Shortswords", 7,
+         "2d8+4", "Slashing", "", 0, "", "Slashing", 0, 300, ""),
+    474: ("Defias Rogue Wizard - a spell for hire", 13, 38, 9, 9, 13, 12, 16, 11, 12, "Staff", 4, "1d6+3",
+          "Bludgeoning", "Frost Bolt", 7, "3d8+4", "Cold", 18, 150, ""),
+    103: ("Garrick Padfoot - a Defias in the vineyards", 15, 52, 9, 14, 15, 14, 10, 11, 11, "Shortsword", 7, "2d8+4",
+          "Piercing", "Thrown Knife", 7, "2d6+4", "Piercing", 12, 300, ""),
+    38: ("Defias Thug", 13, 25, 9, 13, 12, 12, 8, 9, 8, "Cudgel", 6, "1d10+5", "Bludgeoning",
+         "", 0, "", "Bludgeoning", 0, 75, ""),
+    # beasts
+    471: ("Mother Fang - the spider queen of Jasperlode", 14, 66, 9, 15, 16, 14, 2, 11, 4, "Bite", 7, "2d10+4",
+          "Piercing", "Web", 7, "1d4+1", "Bludgeoning", 12, 450, "Poison"),
+    43: ("Mine Spider", 14, 25, 9, 11, 15, 12, 2, 10, 3, "Bite", 6, "1d6+4", "Piercing",
+         "", 0, "", "Piercing", 0, 75, "Poison"),
+    330: ("Princess - the prize sow of Brackwell", 14, 64, 9, 18, 10, 17, 2, 10, 6, "Tusks", 7, "2d10+4", "Piercing",
+          "", 0, "", "Piercing", 0, 300, ""),
+    390: ("Porcine Entourage", 13, 27, 9, 14, 10, 13, 2, 9, 5, "Tusks", 5, "1d8+4", "Piercing",
+          "", 0, "", "Piercing", 0, 75, ""),
+    118: ("Prowler", 14, 34, 12, 13, 15, 12, 3, 12, 6, "Bite", 7, "1d12+5", "Piercing",
+          "", 0, "", "Piercing", 0, 150, ""),
+    1922: ("Gray Forest Wolf", 14, 27, 12, 12, 15, 12, 3, 12, 6, "Bite", 6, "1d10+5", "Piercing",
+           "", 0, "", "Piercing", 0, 75, ""),
+    822: ("Young Forest Bear", 13, 44, 9, 16, 10, 15, 2, 12, 6, "Claws", 7, "3d6+4", "Slashing",
+          "", 0, "", "Slashing", 0, 150, ""),
 }
 
-VENOM = {471: (13, "2d6"), 43: (11, "1d6")}
+VENOM = {471: (14, "3d6"), 43: (12, "2d6")}
 
 # (id, zone, name, aggro range, join range, xp, dialogue node, after-text, [(guid, entry, x, y, z, o)])
 ENCOUNTERS = [

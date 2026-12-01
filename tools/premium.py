@@ -2,7 +2,8 @@
 (or win it at the tavern). Built into the world SQL with the magic items (tools/make_treats_sql.py magic_sql) and put at
 the end of each vendor's list (tools/shops.py sql). Prices in gp (1 gp = 1 silver, 100 copper: 1000 gp is 10 gold).
 
-Tiers by the town's level: 1 - 2 about 800 - 1000 gp, 3 about 1500, 4 about 2000 - 3000, 5 about 3000 - 6000.
+Tiers by the town's level: 1 - 2 about 800 - 1000 gp, 3 about 1500, 4 about 2000 - 3000, 5 about 3000 - 6000. That's
+their rank only (which zone's creatures may drop them: tools/loot.py): every one sells for PRICE_GP, 10 gold, flat.
 What a shop sells says what it keeps: weaponsmiths a +1 weapon (later with a rider, at the top +2), armourers +1 armour,
 leatherworkers and physicians gear, the general and alchemy stores a wand.
 
@@ -136,6 +137,9 @@ PREMIUM = {
 }
 
 KINDS = {"weapon", "armor", "ac", "gear", "wand"}
+# what every prize piece costs in the shop, whatever its tier (the user's call, 2026-11-30: 10 gold, flat); the gp in each
+# row still ranks them (tools/loot.py picks the drops of a zone's level by it)
+PRICE_GP = 1000
 
 
 def by_vendor():
@@ -166,7 +170,7 @@ def item_sql(effects_ok):
             desc += " Requires attunement (three at once)."
         sets = [f"`name` = '{q(name)}'", f"`description` = '{q(desc)}'", f"`Quality` = {2 if kind == 'gear' else 3}",
                 "`RequiredLevel` = 0", "`AllowableClass` = -1", "`AllowableRace` = -1", "`MaxDurability` = 0", "`bonding` = 0",
-                f"`BuyPrice` = {gp * 100}", f"`SellPrice` = {gp * 100 // 2}", "`BuyCount` = 1", "`RequiredSkill` = 0",
+                f"`BuyPrice` = {PRICE_GP * 100}", f"`SellPrice` = {PRICE_GP * 100 // 20}", "`BuyCount` = 1", "`RequiredSkill` = 0",
                 "`RequiredSkillRank` = 0", "`RequiredReputationFaction` = 0", "`RequiredReputationRank` = 0"]
         sets += [f"`stat_type{i}` = 0, `stat_value{i}` = 0" for i in range(2, 11)]
         sets += ["`holy_res` = 0", "`fire_res` = 0", "`nature_res` = 0", "`frost_res` = 0", "`shadow_res` = 0",

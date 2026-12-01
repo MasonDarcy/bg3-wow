@@ -33,39 +33,39 @@ UNDEAD = [3419]                 # the Forsaken apothecary
 STATS = {
     3057: ("Cairne Bloodhoof - High Chieftain of the tauren", 18, 110, 9, 22, 10, 20, 12, 16, 18, "Runespear", 9,
            "2d10+6", "Piercing", "", 0, "", "Piercing", 0, 1100, ""),
-    3083: ("Honor Guard - the chieftain's own braves", 17, 45, 9, 18, 11, 16, 9, 12, 10, "Glaive", 6, "1d10+4",
+    3083: ("Honor Guard - the chieftain's own braves", 17, 45, 9, 18, 11, 16, 9, 12, 10, "Glaive", 7, "1d10+5",
            "Slashing", "", 0, "", "Slashing", 0, 250, ""),
-    2993: ("Baine Bloodhoof - the chieftain's son", 17, 70, 9, 19, 11, 17, 11, 14, 15, "Runed Mace", 7, "2d6+4",
+    2993: ("Baine Bloodhoof - the chieftain's son", 17, 70, 9, 19, 11, 17, 11, 14, 15, "Runed Mace", 8, "2d8+4",
            "Bludgeoning", "", 0, "", "Bludgeoning", 0, 500, ""),
-    3084: ("Bluffwatcher - a tauren guard of the mesas", 16, 40, 9, 18, 11, 16, 9, 12, 10, "Halberd", 6, "1d10+4",
-           "Slashing", "Throwing Axe", 6, "1d6+4", "Slashing", 12, 225, ""),
+    3084: ("Bluffwatcher - a tauren guard of the mesas", 16, 40, 9, 18, 11, 16, 9, 12, 10, "Halberd", 7, "1d12+6",
+           "Slashing", "Throwing Axe", 7, "2d6+4", "Slashing", 12, 225, ""),
     6746: ("Innkeeper Pala - keeper of the rise's hearth", 11, 30, 9, 14, 10, 14, 11, 14, 14, "Ladle", 3, "1d6+2",
            "Bludgeoning", "", 0, "", "Bludgeoning", 0, 100, ""),
-    2998: ("Karn Stonehoof - master smith", 15, 55, 9, 19, 10, 17, 11, 12, 10, "Forge Hammer", 7, "2d6+4",
+    2998: ("Karn Stonehoof - master smith", 15, 63, 9, 19, 10, 17, 11, 12, 10, "Forge Hammer", 8, "3d6+6",
            "Bludgeoning", "", 0, "", "Bludgeoning", 0, 400, "Fire"),
-    3424: ("Thunderhawk Cloudscraper - a great storm bird", 13, 40, 12, 15, 15, 14, 2, 12, 6, "Talons", 5, "1d10+3",
-           "Slashing", "Thunder Screech", 5, "2d6", "Thunder", 9, 250, "Lightning"),
-    4117: ("Cloud Serpent - a winged serpent of the heights", 13, 30, 12, 13, 16, 12, 2, 12, 6, "Bite", 5, "1d8+3",
-           "Piercing", "Lightning Breath", 5, "2d6", "Lightning", 12, 200, "Lightning"),
-    10086: ("Hesuwa Thunderhorn - huntress of the Hunter Rise", 15, 55, 12, 13, 18, 14, 11, 16, 12, "Spear", 7,
-            "1d8+4", "Piercing", "Longbow", 7, "1d8+4", "Piercing", 30, 400, ""),
-    3042: ("Sark Ragetotem - a warrior of the Hunter Rise", 17, 52, 9, 18, 11, 16, 9, 11, 9, "Greataxe", 6, "1d12+4",
+    3424: ("Thunderhawk Cloudscraper - a great storm bird", 13, 46, 12, 15, 15, 14, 2, 12, 6, "Talons", 6, "2d10+3",
+           "Slashing", "Thunder Screech", 6, "3d6+1", "Thunder", 9, 250, "Lightning"),
+    4117: ("Cloud Serpent - a winged serpent of the heights", 13, 34, 12, 13, 16, 12, 2, 12, 6, "Bite", 6, "2d8+3",
+           "Piercing", "Lightning Breath", 6, "3d6+1", "Lightning", 12, 200, "Lightning"),
+    10086: ("Hesuwa Thunderhorn - huntress of the Hunter Rise", 15, 63, 12, 13, 18, 14, 11, 16, 12, "Spear", 8,
+            "2d8+5", "Piercing", "Longbow", 8, "2d8+5", "Piercing", 30, 400, ""),
+    3042: ("Sark Ragetotem - a warrior of the Hunter Rise", 17, 52, 9, 18, 11, 16, 9, 11, 9, "Greataxe", 7, "1d12+6",
            "Slashing", "", 0, "", "Slashing", 0, 300, ""),
-    3041: ("Torm Ragetotem - Sark's brother", 16, 45, 9, 18, 11, 15, 9, 11, 9, "Mace", 6, "1d8+4", "Bludgeoning",
-           "Throwing Axe", 6, "1d6+4", "Slashing", 12, 250, ""),
-    3419: ("Apothecary Zamah - a Forsaken among the tauren", 12, 45, 9, 9, 14, 12, 17, 13, 12, "Scalpel", 4, "1d4+2",
-           "Piercing", "Plague Flask", 6, "3d6", "Poison", 15, 400, "Poison,Necrotic"),
-    5769: ("Arch Druid Hamuul Runetotem - leader of the druids", 15, 60, 9, 14, 12, 15, 13, 18, 14, "Gnarled Staff", 6,
+    3041: ("Torm Ragetotem - Sark's brother", 16, 45, 9, 18, 11, 15, 9, 11, 9, "Mace", 7, "1d8+6", "Bludgeoning",
+           "Throwing Axe", 7, "1d6+5", "Slashing", 12, 250, ""),
+    3419: ("Apothecary Zamah - a Forsaken among the tauren", 12, 52, 9, 9, 14, 12, 17, 13, 12, "Scalpel", 5, "2d4+2",
+           "Piercing", "Plague Flask", 7, "5d6", "Poison", 15, 400, "Poison,Necrotic"),
+    5769: ("Arch Druid Hamuul Runetotem - leader of the druids", 15, 69, 9, 14, 12, 15, 13, 18, 14, "Gnarled Staff", 6,
            "1d8+3", "Bludgeoning", "Moonfire", 7, "3d8", "Radiant", 18, 450, ""),
-    11912: ("Grimtotem Brute - a clansman of Magatha's", 15, 45, 9, 18, 10, 16, 8, 10, 8, "Totem Club", 6, "2d6+4",
+    11912: ("Grimtotem Brute - a clansman of Magatha's", 15, 45, 9, 18, 10, 16, 8, 10, 8, "Totem Club", 7, "2d8+4",
             "Bludgeoning", "", 0, "", "Bludgeoning", 0, 300, ""),
-    7727: ("Grimtotem Shaman - a storm-caller of Magatha's", 13, 36, 9, 12, 12, 13, 11, 16, 12, "Staff", 4, "1d6+2",
-           "Bludgeoning", "Lightning Bolt", 6, "3d6", "Lightning", 18, 250, ""),
-    4046: ("Magatha Grimtotem - Elder Crone of the Grimtotem", 15, 65, 9, 12, 12, 14, 15, 18, 16, "Ritual Knife", 6,
-           "1d6+3", "Piercing", "Earth Shock", 7, "3d8", "Thunder", 18, 500, "Poison"),
-    2995: ("Tal - the wind rider master", 14, 45, 9, 15, 15, 14, 10, 14, 11, "Spear", 6, "1d8+4", "Piercing",
-           "Javelin", 6, "1d6+4", "Piercing", 18, 300, ""),
-    2224: ("Wind Rider - a winged, scorpion-tailed mount", 13, 34, 12, 16, 14, 14, 3, 12, 6, "Stinger", 5, "1d8+3",
+    7727: ("Grimtotem Shaman - a storm-caller of Magatha's", 13, 36, 9, 12, 12, 13, 11, 16, 12, "Staff", 5, "1d6+3",
+           "Bludgeoning", "Lightning Bolt", 7, "3d6+2", "Lightning", 18, 250, ""),
+    4046: ("Magatha Grimtotem - Elder Crone of the Grimtotem", 15, 75, 9, 12, 12, 14, 15, 18, 16, "Ritual Knife", 6,
+           "1d6+4", "Piercing", "Earth Shock", 7, "3d8+2", "Thunder", 18, 500, "Poison"),
+    2995: ("Tal - the wind rider master", 14, 45, 9, 15, 15, 14, 10, 14, 11, "Spear", 7, "2d8+5", "Piercing",
+           "Javelin", 7, "2d6+5", "Piercing", 18, 300, ""),
+    2224: ("Wind Rider - a winged, scorpion-tailed mount", 13, 34, 12, 16, 14, 14, 3, 12, 6, "Stinger", 6, "2d8+3",
            "Piercing", "", 0, "", "Piercing", 0, 225, ""),
 }
 
@@ -158,20 +158,20 @@ LAIR = {
 GP = 100     # copper
 # rewards, first clear only: encounter -> [(item, count, money, title)] (rare items: MAGIC in make_treats_sql.py)
 REWARDS = {
-    223: [(1710, 2, 50 * GP, 0)],                       # Potions of Superior Healing
-    224: [(3825, 2, 40 * GP, 0)],                       # Elixirs of Vigour
-    225: [(13959, 1, 80 * GP, 0)],                      # Stonehoof Girdle
-    226: [(9187, 1, 50 * GP, 0)],                       # Elixir of Quickness
-    227: [(13210, 1, 80 * GP, 0)],                      # Mesa-Runner Boots
-    228: [(3391, 1, 50 * GP, 0), (32413, 2, 0, 0)],     # Elixir of Hill Giant Strength, Frost Bombs
-    229: [(18728, 1, 80 * GP, 0)],                      # Zamah's Phylactery
-    230: [(19621, 1, 80 * GP, 0)],                      # Runetotem's Charm
-    231: [(1478, 1, 60 * GP, 0), (13454, 1, 0, 0)],     # Scroll of Fireball, Elixir of Clarity
-    232: [(19615, 1, 100 * GP, 0)],                     # Grimtotem Fetish
-    233: [(3031, 5, 50 * GP, 0)],                       # Arrows of Lightning
-    234: [(16864, 1, 100 * GP, 0)],                     # Bloodhoof War Belt
-    235: [(1712, 1, 60 * GP, 0), (13445, 1, 0, 0)],     # Scroll of Spirit Guardians, Elixir of Stoneskin
-    236: [(17223, 1, 300 * GP, 179)],                   # Bloodhoof Runespear +2; the title
+    223: [(1710, 3, 250 * GP, 0)],                      # Potions of Superior Healing
+    224: [(3825, 3, 200 * GP, 0)],                      # Elixirs of Vigour
+    225: [(13959, 1, 400 * GP, 0)],                     # Stonehoof Girdle
+    226: [(9187, 2, 250 * GP, 0)],                      # Elixirs of Quickness
+    227: [(13210, 1, 400 * GP, 0)],                     # Mesa-Runner Boots
+    228: [(3391, 2, 300 * GP, 0), (32413, 3, 0, 0)],    # Elixirs of Hill Giant Strength, Frost Bombs
+    229: [(18728, 1, 400 * GP, 0)],                     # Zamah's Phylactery
+    230: [(19621, 1, 400 * GP, 0)],                     # Runetotem's Charm
+    231: [(1478, 2, 300 * GP, 0), (13454, 2, 0, 0)],    # Scrolls of Fireball, Elixirs of Clarity
+    232: [(19615, 1, 500 * GP, 0)],                     # Grimtotem Fetish
+    233: [(3031, 8, 250 * GP, 0)],                      # Arrows of Lightning
+    234: [(16864, 1, 500 * GP, 0)],                     # Bloodhoof War Belt
+    235: [(1712, 2, 300 * GP, 0), (13445, 2, 0, 0)],    # Scrolls of Spirit Guardians, Elixirs of Stoneskin
+    236: [(17223, 1, 1500 * GP, 179)],                  # Bloodhoof Runespear +3; the title
 }
 
 # the zone itself: (zone id, name, level, AreaTable ids, gate text)

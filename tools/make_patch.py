@@ -603,8 +603,8 @@ def build_spells():
 
     # warlock (DndSpells.cpp): Pact Magic spells go off at the pact level (1, 2 at warlock 3, 3 at 5)
     make(200801, 686, "Eldritch Blast", "Cantrip", "Action  -  warlock cantrip\nA crackling beam: spell attack, 1d10 Force "
-         "damage. Two beams from level 5, each its own attack.\nAgonizing Blast: + Charisma to each beam. Repelling Blast: "
-         "each hit pushes 3 m.\nRange 27 m.", hit, R_30)
+         "damage. Two beams from level 5, each its own attack.\nAgonizing Blast: + Charisma to each beam. Searing Blast: "
+         "+2 to each beam.\nRange 27 m.", hit, R_30)
     make(200802, 980, "Hex", "Level 1 Enchantment", "Bonus Action  -  Pact Magic slot\nCurse a creature: your attacks deal "
          "+1d6 Necrotic to it for the rest of the fight. If it dies, cast Hex again to move it - no slot.\nRange 18 m.",
          hit, R_20)
@@ -792,7 +792,7 @@ AURA_OF = {
     201512: 201106, 201513: 201223, 201514: 201331, 201516: 201214, 201518: 201723,
     201519: 201713, 201520: 201731, 201521: 201732, 201522: 201717, 201523: 201724,
     201524: 201728, 201525: 201712, 201526: 201708, 201527: 201744, 201528: 201745,
-    201529: 201746, 201530: 201747, 201531: 201751,
+    201529: 201746, 201530: 201747, 201531: 201751, 201532: 201111,                  # ... Wild Shape: the bear
     201601: 201221, 201602: 201104, 201603: 201232, 201604: 201233, 201605: 201234,  # areas on the ground
     201606: 201709, 201607: 201727, 201608: 201749,
 }
@@ -856,6 +856,8 @@ STATUS_AURAS = [
     (201529, 20594, "Stoneskin", "Bludgeoning, piercing and slashing damage halved."),
     (201530, 47788, "Death Ward", "The first blow that would drop it leaves it at 1 hit point."),
     (201531, 2947, "Fire Shield", "Cold damage halved; a melee attacker takes 2d8 Fire."),
+    (201532, 1126, "Wild Shape", "A beast: its hit points - the count on this icon - take blows before your own. At 0 you're "
+     "yourself again, and the rest of the blow is yours."),
 ]
 # lasting areas on the ground: (id, stock spell for the look, name) - Dnd.h SPELL_GROUND_*
 GROUND_VISUALS = [

@@ -208,6 +208,7 @@ import guards  # noqa: E402
 from coldridge import NPCS, STATS, VENOM, ZONES, DIALOGUE, DIALOGUE_SETTINGS, ENCOUNTERS, CAMERA_ENTRY, GATES, MINIONS, LEGENDARY, ZONE_MAPS  # noqa: E402
 import endgame  # noqa: E402
 import throwables  # noqa: E402
+import tricks  # noqa: E402
 import casters  # noqa: E402
 import carried  # noqa: E402
 import loot  # noqa: E402
@@ -229,6 +230,7 @@ def coldridge_sql():
     zone_xp = lambda z: sum(e[5] for e in ENCOUNTERS if e[1] == z) + quests.quest_xp(z)  # noqa: E731
     templates = treat_anchors.by_entry("creature_template")
     bosses = loot.boss_leaders(ENCOUNTERS)
+    lead, zone_lvl = loot.leaders(ENCOUNTERS)
     for e, s in STATS.items():
         (comment, ac, hp, spd, st, dx, co, it, wi, ch, mn, mb, md, mt, rn, rb, rd, rt, rr, xp, res) = s
         cmt = comment.replace("'", "''")
@@ -236,7 +238,7 @@ def coldridge_sql():
         venom = "{}:{}".format(*VENOM[e]) if e in VENOM else ""
         t = templates.get(e, {"type": "7", "family": "0"})
         rows.append(f"({e}, '{cmt}', {ac}, {hp}, {spd}, {st}, {dx}, {co}, {it}, {wi}, {ch}, '{mn}', {mb}, '{md}', '{mt}', "
-                    f"'{rn}', {rb}, '{rd}', '{rt}', {rr}, {xp}, '{res}', '', '', '{venom}', '{casters.column(e)}', '{carried.column(e)}', '{loot.column(e, s, int(t['type']), int(t['family']), e in casters.CASTS, e in bosses)}')")
+                    f"'{rn}', {rb}, '{rd}', '{rt}', {rr}, {xp}, '{res}', '', '', '{venom}', '{casters.column(e)}', '{carried.column(e)}', '{loot.column(e, s, int(t['type']), int(t['family']), e in casters.CASTS, e in bosses, e in lead, zone_lvl.get(e, 1))}', '{tricks.column(e, s, int(t['type']), int(t['family']))}')")
     enc_rows, member_rows, spawn_rows = [], [], []
     q = lambda t: t.replace("\\", "\\\\").replace("'", "''")
     zone_rows = [f"({zid}, '{q(n)}', {lvl}, '{areas}', '{q(g)}', '{q(c)}')" for zid, n, lvl, areas, g, c in ZONES]
@@ -294,8 +296,19 @@ def coldridge_sql():
             o = opt[6] if len(opt) > 6 else {}
             for nxt in (ok, fail):
                 assert nxt <= 0 or nxt in DIALOGUE, f"node {nid}: option {i} leads to missing node {nxt}"
+            assert not o.get("clash") or skill, f"node {nid}: option {i} clashes - that needs a check to put at disadvantage"
             opt_rows.append(f"({nid}, {i}, '{q(otext)}', '{skill}', {dc}, {ok}, {fail}, '{req}', '{o.get('need', '')}', "
-                            f"'{o.get('adv', '')}', {1 if o.get('once') else 0})")
+                            f"'{o.get('adv', '')}', {1 if o.get('once') else 0}, {1 if o.get('clash') else 0}, {1 if o.get('fits') else 0})")
+    # the scenes' tells (dialogue_defs.py): what a passive look shows as a talk opens, by how good the look is
+    tell_rows = []
+    for eid, ds in DIALOGUE_SETTINGS.items():
+        tiers = ds.get("tell", [])
+        assert [t[0] for t in tiers] == sorted(t[0] for t in tiers), f"encounter {eid}: tells lowest DC first"
+        assert not tiers or tiers[0][0] == 0, f"encounter {eid}: a tell starts with what anyone sees (DC 0)"
+        for tier in tiers:
+            dc, text, clues = tier[0], tier[1], tier[2] if len(tier) > 2 else ""
+            assert len(text) <= 400, f"encounter {eid}: a tell of at most 400 characters"
+            tell_rows.append(f"({eid}, {dc}, '{q(text)}', '{clues}')")
     npc_sql = []
     for entry, (src, name, sub, displays, (w1, w2, w3)) in NPCS.items():
         subname = "NULL" if sub is None else f"'{q(sub)}'"
@@ -311,9 +324,17 @@ DROP TEMPORARY TABLE `dnd_tmp_ct`;""")
         if w1 or w2 or w3:
             npc_sql.append(f"INSERT INTO `creature_equip_template` (`CreatureID`, `ID`, `ItemID1`, `ItemID2`, `ItemID3`, "
                            f"`VerifiedBuild`) VALUES ({entry}, 1, {w1}, {w2}, {w3}, 0);")
-    def cr_level(xp):
-        return 1 if xp <= 50 else (2 if xp <= 100 else 3)
-    level_sql = "\n".join(f"UPDATE `creature_template` SET `minlevel` = {cr_level(st[19])}, `maxlevel` = {cr_level(st[19])}, "
+    # the level a creature shows (looks only, no roll reads it): its zone's, one more for who leads a boss fight
+    zone_level = {z[0]: z[2] for z in ZONES}
+    shown = {}
+    for enc in ENCOUNTERS:
+        for spawn in enc[-1]:
+            lvl = zone_level[enc[1]] + (1 if spawn[1] in bosses else 0)
+            shown[spawn[1]] = min(lvl, shown.get(spawn[1], lvl))
+
+    def show_level(entry, xp):
+        return shown.get(entry, 1 if xp <= 50 else (2 if xp <= 100 else 3))
+    level_sql = "\n".join(f"UPDATE `creature_template` SET `minlevel` = {show_level(e, st[19])}, `maxlevel` = {show_level(e, st[19])}, "
                           f"`rank` = 0 WHERE `entry` = {e};" for e, st in STATS.items())
     gate_rows = []
     # gameobjects take their scale from the template: one template per gate, so each can be its own size
@@ -355,6 +376,13 @@ SET @sql := IF(@have = 0, 'ALTER TABLE `dnd_creature` ADD COLUMN `spells` VARCHA
 PREPARE stmt FROM @sql;
 EXECUTE stmt;
 DEALLOCATE PREPARE stmt;
+-- what makes each creature fight its own way (tools/tricks.py)
+SET @have := (SELECT COUNT(*) FROM information_schema.COLUMNS
+               WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'dnd_creature' AND COLUMN_NAME = 'tricks');
+SET @sql := IF(@have = 0, 'ALTER TABLE `dnd_creature` ADD COLUMN `tricks` VARCHAR(160) NOT NULL DEFAULT \\'\\'', 'SELECT 1');
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
 -- what the fallen leave to loot (tools/loot.py)
 SET @have := (SELECT COUNT(*) FROM information_schema.COLUMNS
                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'dnd_creature' AND COLUMN_NAME = 'drops');
@@ -372,7 +400,7 @@ DEALLOCATE PREPARE stmt;
 DELETE FROM `dnd_creature` WHERE `entry` IN ({entries});
 INSERT INTO `dnd_creature` (`entry`, `comment`, `ac`, `hp`, `speed`, `str`, `dex`, `con`, `intel`, `wis`, `cha`,
   `melee_name`, `melee_bonus`, `melee_dice`, `melee_type`, `ranged_name`, `ranged_bonus`, `ranged_dice`, `ranged_type`,
-  `ranged_range`, `xp`, `resist`, `immune`, `vuln`, `venom`, `spells`, `carries`, `drops`) VALUES
+  `ranged_range`, `xp`, `resist`, `immune`, `vuln`, `venom`, `spells`, `carries`, `drops`, `tricks`) VALUES
 {(","+chr(10)).join(rows)};
 
 -- the engine drives these creatures; no SmartAI, no wandering
@@ -412,13 +440,24 @@ CREATE TABLE `dnd_dialogue_option` (
   `need` VARCHAR(255) NOT NULL DEFAULT '',
   `adv` VARCHAR(32) NOT NULL DEFAULT '',
   `once` TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  `clash` TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  `fits` TINYINT UNSIGNED NOT NULL DEFAULT 0,
   PRIMARY KEY (`node_id`, `idx`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+DROP TABLE IF EXISTS `dnd_dialogue_tell`;
+CREATE TABLE `dnd_dialogue_tell` (
+  `encounter_id` INT UNSIGNED NOT NULL,
+  `dc` TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  `text` VARCHAR(400) NOT NULL,
+  `clues` VARCHAR(64) NOT NULL DEFAULT '',
+  PRIMARY KEY (`encounter_id`, `dc`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 INSERT INTO `dnd_dialogue_node` (`id`, `text`, `shot`, `actor`, `emote`, `sets`, `patience`, `leaves`, `story`, `wound`) VALUES
 {(","+chr(10)).join(node_rows)};
 INSERT INTO `dnd_dialogue_option` (`node_id`, `idx`, `text`, `skill`, `dc`, `next_ok`, `next_fail`, `req`, `need`, `adv`,
-  `once`) VALUES
+  `once`, `clash`, `fits`) VALUES
 {(","+chr(10)).join(opt_rows)};
+{'INSERT INTO `dnd_dialogue_tell` (`encounter_id`, `dc`, `text`, `clues`) VALUES' + chr(10) + (','+chr(10)).join(tell_rows) + ';' if tell_rows else ''}
 DELETE FROM `smart_scripts` WHERE `source_type` = 0 AND `entryorguid` IN ({entries});
 -- Frostmane Novices are neutral in stock data; they stand with the (hostile) Frostmane whelps here
 UPDATE `creature_template` SET `faction` = 190 WHERE `entry` = 946;

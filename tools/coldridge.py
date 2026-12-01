@@ -279,6 +279,22 @@ for _cap in (thunderbluff, orgrimmar):
     ZONES = [z for z in ZONES if z[0] != _cap.ZONE[0]] + [_cap.ZONE + (_cap.CLEAR_TEXT,)] + [
         (zid, name, lvl, areas, gate, "") for zid, name, lvl, areas, gate in _cap.CLOSED]
 
+# the scenes' tells (tools/tells_<zone>.py, SPOILERS): what a passive look shows as a talk opens, and how the options
+# answer to it - laid over every zone's dialogue once it's all folded together
+import tells_coldridge  # noqa: E402
+import tells_lochmodan  # noqa: E402
+import tells_ironforge  # noqa: E402
+import tells_wetlands  # noqa: E402
+import tells_badlands  # noqa: E402
+import tells_arathi  # noqa: E402
+import tells_searinggorge  # noqa: E402
+import tells_stormwind  # noqa: E402
+import tells_elwynn  # noqa: E402
+import tells_capitals  # noqa: E402
+for _tells in (tells_coldridge, tells_lochmodan, tells_ironforge, tells_wetlands, tells_badlands, tells_arathi,
+               tells_searinggorge, tells_stormwind, tells_elwynn, tells_capitals):
+    _tells.apply(DIALOGUE, DIALOGUE_SETTINGS)
+
 # the map each zone's encounters stand on (zone id -> map; 0, Eastern Kingdoms, if it isn't listed)
 ZONE_MAPS = {thunderbluff.ZONE[0]: thunderbluff.MAP, orgrimmar.ZONE[0]: orgrimmar.MAP}
 assert set(VENOM) <= set(STATS), "venom for a creature without a stat block"
