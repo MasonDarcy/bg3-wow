@@ -72,7 +72,7 @@ DnD_SPELL_TEXT = {
     ["Dissonant Whispers|Level 1 Enchantment"] = "Action  -  Pact Magic slot (Great Old One)\nA discordant melody: a Wisdom save against 3d6 Psychic (+1d6 per slot level above 1st), half on a success; on a failure it is Frightened until your next turn.\nRange 18 m.",
     ["Drenched|Weather"] = "Downpour. Vulnerable to lightning and cold, resistant to fire. Movement -1.5 m, ranged attacks -2.",
     ["Earth Tremor|Level 1 Evocation"] = "Action  -  1st-level spell slot\nYou strike the ground: every foe within 3 m makes a Dexterity save or takes 1d6 Bludgeoning damage (+1d6 a slot level above 1st) and is knocked prone.",
-    ["Eldritch Blast|Cantrip"] = "Action  -  warlock cantrip\nA crackling beam: spell attack, 1d10 Force damage. Two beams from level 5, each its own attack.\nAgonizing Blast: + Charisma to each beam. Repelling Blast: each hit pushes 3 m.\nRange 27 m.",
+    ["Eldritch Blast|Cantrip"] = "Action  -  warlock cantrip\nA crackling beam: spell attack, 1d10 Force damage. Two beams from level 5, each its own attack.\nAgonizing Blast: + Charisma to each beam. Searing Blast: +2 to each beam.\nRange 27 m.",
     ["Elixir of Clarity|"] = "Elixir of Clarity.",
     ["Elixir of Fire Ward|"] = "Elixir of Fire Ward.",
     ["Elixir of Hill Giant Strength|"] = "Elixir of Hill Giant Strength.",
@@ -235,6 +235,7 @@ DnD_SPELL_TEXT = {
     ["Wild Shape: Dire Wolf|Action"] = "Action (a Bonus Action for the Circle of the Moon)  -  twice a short rest\nBecome a beast: its Armour Class, attacks and speed are yours, and its hit points stand in front of your own. When they run out you change back, and the rest of the blow carries over. No spells while shaped.\nAC 14, 37 hit points, 15 m. Bite +5, 2d6+3 Piercing; DC 13 Strength save or prone (Circle of the Moon).",
     ["Wild Shape: Sabre-tooth|Action"] = "Action (a Bonus Action for the Circle of the Moon)  -  twice a short rest\nBecome a beast: its Armour Class, attacks and speed are yours, and its hit points stand in front of your own. When they run out you change back, and the rest of the blow carries over. No spells while shaped.\nAC 12, 52 hit points. Claws +6, 2d6+5 Slashing, then a bite, 1d10+5 Piercing; DC 14 Strength save or prone (Circle of the Moon, level 6).",
     ["Wild Shape: Wolf|Action"] = "Action (a Bonus Action for the Circle of the Moon)  -  twice a short rest\nBecome a beast: its Armour Class, attacks and speed are yours, and its hit points stand in front of your own. When they run out you change back, and the rest of the blow carries over. No spells while shaped.\nAC 13, 11 hit points, 12 m. Bite +4, 2d4+2 Piercing; a creature it hits makes a DC 11 Strength save or falls prone.",
+    ["Wild Shape|"] = "Wild Shape.",
     ["Witch Bolt|Level 1 Evocation"] = "Action  -  1st-level spell slot (concentration)\nA crackling arc: spell attack, 1d12 Lightning damage (+1d12 a slot level above 1st). While the arc holds, cast it again on a later turn with no slot: at the same creature it hits by itself for 1d12.\nRange 18 m.",
     ["Word of Radiance|Cantrip"] = "Action  -  Evocation cantrip\nBurning radiance bursts from you: every foe right beside you makes a Constitution save or takes 1d6 Radiant damage (2d6 from level 5).",
 }

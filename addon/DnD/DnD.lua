@@ -924,7 +924,7 @@ local secureDirty = false
 local function RenderOrder()
     for _, s in pairs(slotByGuid) do s:Hide() end
     local list = {}
-    for _, c in ipairs(S.order) do if c then table.insert(list, c) end end
+    for _, c in ipairs(S.order) do if c and not c.gone then table.insert(list, c) end end
     local w = 70
     order:SetWidth(math.max(10, #list * w))
     secureDirty = false
@@ -1222,6 +1222,13 @@ do
         strip:Show()
         who:SetText(string.format("Level %d", sh.level))
         sub:SetText((sh.subclass or "") ~= "" and (sh.class .. " - " .. sh.subclass) or sh.class)
+        -- in Wild Shape: the beast's hit points are the bar (blows take them first), your own beside them
+        if sh.beast then
+            local bmax = math.max(1, sh.beastMax)
+            hpBar:SetWidth(math.max(1, 150 * math.max(0, sh.temp or 0) / bmax))
+            extraBar:Hide()
+            hpText:SetText(string.format("|cffd8b070%s|r %d / %d  |cffa0a0a0(you %d / %d)|r", sh.beast, sh.temp or 0, bmax, sh.hp, sh.maxhp))
+        else
         -- health, with temporary HP / the ward drawn after it
         local max = math.max(1, sh.maxhp)
         local extra = (sh.temp or 0) + (sh.ward or 0)
@@ -1236,6 +1243,7 @@ do
         end
         hpText:SetText(string.format("%d / %d%s%s", sh.hp, sh.maxhp, (sh.temp or 0) > 0 and (" |cff9ab8ff+" .. sh.temp .. "|r") or "",
             (sh.ward or 0) > 0 and (" |cff70e0ff(ward " .. sh.ward .. ")|r") or ""))
+        end
         acText:SetText(sh.ac)
         -- slots: only the levels this character has
         local rows = {}
@@ -1481,6 +1489,7 @@ local function ActionSpellName(action)
     return (GetSpellName(id, BOOKTYPE_SPELL))
 end
 
+if DnD_UpcastSetup then DnD_UpcastSetup(SPELLS, function() return S.sheet end) end
 local function Blocked(name)
     local sp = SPELLS[name]
     if not sp then return false end
@@ -1489,7 +1498,7 @@ local function Blocked(name)
     local picks = S.sheet and S.sheet.picks or ""
     local atWill = (name == "Mage Armor" and picks:find("inv:Armor of Shadows", 1, true)) or
         (name == "False Life" and picks:find("inv:Fiendish Vigour", 1, true))
-    if sp.slot and not atWill and SlotsLeft(sp.slot, true) <= 0 then return true end
+    if sp.slot and not atWill and SlotsLeft(DnD_UpcastLevel and DnD_UpcastLevel(name) or sp.slot, true) <= 0 then return true end
     if sp.res and S.sheet then                       -- Second Wind / Action Surge spent, out of dice, rage, ki, points
         for _, r in ipairs(S.sheet.res or {}) do
             if r.name == sp.res and (r.left or 0) < (sp.resCost or 1) then return true end
@@ -1646,7 +1655,10 @@ local function StripWowUi()
         TalentMicroButton:SetScript("OnShow", TalentMicroButton.Hide)
     end
     if SetActionBarToggles and not InCombatLockdown() then
-        SetActionBarToggles(1, nil, nil, nil, 1)
+        -- the bottom left bar always; the others as the player has them - and the bottom right once anything is on it
+        local _, br, r1, r2 = GetActionBarToggles()
+        for slot = 49, 60 do if HasAction(slot) then br = 1 break end end
+        SetActionBarToggles(1, br, r1, r2, 1)
         if MultiActionBar_Update then MultiActionBar_Update() end
     end
     if not InCombatLockdown() and not GetBindingKey("DND_ENDTURN") and (GetBindingAction("SHIFT-SPACE") or "") == "" then
@@ -2162,6 +2174,10 @@ local function ParseSheet(f)
     sh.ac, sh.hp, sh.maxhp, sh.temp = tonumber(f[10]), tonumber(f[11]), tonumber(f[12]), tonumber(f[13])
     sh.prof, sh.dc, sh.atk, sh.speed, sh.rests = tonumber(f[14]), tonumber(f[15]), tonumber(f[16]), f[17], tonumber(f[18])
     sh.ward, sh.subclass, sh.picks = tonumber(f[31]) or 0, f[32] or "", f[33] or ""
+    do  -- Wild Shape: "<beast>:<its hit points>" (empty: yourself)
+        local bn, bmax = strsplit(":", f[35] or "")
+        if bn and bn ~= "" then sh.beast, sh.beastMax = bn, tonumber(bmax) or 1 end
+    end
     sh.res = {}
     for name, left, max in string.gmatch(f[34] or "", "([^:,]+):(%d+):(%d+)") do
         table.insert(sh.res, { name = name, left = tonumber(left), max = tonumber(max) })
@@ -3130,7 +3146,7 @@ do
             } },
             inv = { "Eldritch Invocation - choose one:", {
                 { "Agonizing Blast", "pick^inv^Agonizing Blast", "+ your Charisma to each Eldritch Blast beam." },
-                { "Repelling Blast", "pick^inv^Repelling Blast", "Each Eldritch Blast hit pushes the target 3 m." },
+                { "Searing Blast", "pick^inv^Searing Blast", "+2 damage to each Eldritch Blast beam (with Agonizing Blast too)." },
                 { "Armor of Shadows", "pick^inv^Armor of Shadows", "Mage Armor at will, no slot: AC 13 + DEX." },
                 { "Fiendish Vigour", "pick^inv^Fiendish Vigour", "False Life at will, no slot: 1d4+4 temporary hit points." },
                 { "Beguiling Influence", "pick^inv^Beguiling Influence", "Proficiency in Deception and Persuasion." },
@@ -3555,7 +3571,7 @@ do
         ["Scorching Ray"] = { kind = "attack", dice = { 2, 6 }, dtype = "Fire", range = "18 m",
             notes = { "Three rays, each its own attack roll and 2d6.", "All three go at your target." } },
         ["Eldritch Blast"] = { kind = "attack", dice = { "cantrip", 10 }, dtype = "Force", range = "27 m",
-            notes = { "Each beam is its own attack (two from level 5).", "Agonizing Blast: + CHA per beam; Repelling Blast: 3 m push." } },
+            notes = { "Each beam is its own attack (two from level 5).", "Agonizing Blast: + CHA per beam; Searing Blast: +2 per beam." } },
         ["Hex"] = { kind = "self", range = "18 m", notes = { "+1d6 Necrotic on each of your hits against it, all fight.",
             "If it dies, cast Hex again to move it - no slot." } },
         ["Armor of Agathys"] = { kind = "self", notes = { "5 temporary HP per slot level; melee attackers take that much Cold while they last." } },
@@ -3660,7 +3676,7 @@ do
         if sp then
             local cost = COST[sp.cost] or sp.cost
             if sp.slot then
-                local left, max, at = SlotsLeft(sp.slot, true)
+                local left, max, at = SlotsLeft(DnD_UpcastLevel and DnD_UpcastLevel(name) or sp.slot, true)
                 cost = string.format("%s  +  level %d slot %s(%d/%d left)|r", cost, at,
                     left > 0 and "|cff80c0ff" or "|cffff4040", left, max)
             elseif info and info.dice and info.dice[1] == "cantrip" then
@@ -3889,6 +3905,12 @@ local function OnTalkMessage(msg)
         return
     end
     if (msg == "DC" or msg:sub(1, 3) == "DW^") and DnD_ListenClear then DnD_ListenClear() end
+    -- the scene's tell, pinned above the panel for the whole talk (DnDTell.lua); the talk's close clears it
+    if msg == "DTLX" or msg:sub(1, 4) == "DTL^" then
+        if DnD_TellPin then DnD_TellPin(msg) end
+        return
+    end
+    if msg == "DX" and DnD_TellPin then DnD_TellPin("DX") end
     -- an onlooker's panel holds the talker's pick a moment: what follows waits, then plays in order
     if T.holdUntil and GetTime() < T.holdUntil then
         tinsert(T.held, msg)
@@ -4221,6 +4243,14 @@ local function OnMessage(msg)
         if msg ~= "SG" then RenderSheet() end
         return
     end
+    if msg == "UC" or msg:sub(1, 3) == "UC^" then
+        if DnD_Upcast then DnD_Upcast(msg) RefreshButtons() end   -- a higher slot picked / used (DnDUpcast.lua)
+        return
+    end
+    if msg == "TO" then
+        if DnD_OpenThrow then DnD_OpenThrow() end           -- Throw with nothing throwable in hand: the bar instead
+        return
+    end
     if msg == "TL" or msg:sub(1, 3) == "TL^" or msg:sub(1, 4) == "TL+^" then
         if DnD_ThrowList then DnD_ThrowList(msg) end      -- what you could throw (DnDThrow.lua)
         return
@@ -4330,6 +4360,11 @@ local function OnMessage(msg)
         for _, c in ipairs(S.order or {}) do if c.guid then old[c.guid] = c end end
         S.order = S.building or {}
         S.building = nil
+        -- someone who left (fled, logged out) keeps their place in the server's numbering but isn't sent: a stand-in
+        -- keeps the list whole, or everything after the gap would vanish (ipairs stops at the first hole)
+        local top = 0
+        for i in pairs(S.order) do if i > top then top = i end end
+        for i = 1, top do if not S.order[i] then S.order[i] = { idx = i, gone = true } end end
         CombatSounds(old)
         RenderOrder()
         RenderHud()
@@ -4550,6 +4585,25 @@ SlashCmdList["BGTHREE"] = function(arg)
         end
     elseif arg == "create" then
         DnD_OpenCreate()
+    elseif arg == "hp" then
+        -- what this client shows for hit points, from every source, here and to the server's log beside its own numbers
+        -- (a report for when someone's HP looks wrong on one screen and not another)
+        local parts = {}
+        local function add(who, unit)
+            if UnitExists(unit) then
+                table.insert(parts, string.format("%s wow %d/%d", who, UnitHealth(unit), UnitHealthMax(unit)))
+            end
+        end
+        add(UnitName("player") or "me", "player")
+        for i = 1, 4 do add(UnitName("party" .. i) or ("party" .. i), "party" .. i) end
+        if S.sheet then table.insert(parts, string.format("sheet %s/%s+%s", tostring(S.sheet.hp), tostring(S.sheet.maxhp),
+            tostring(S.sheet.temp or 0))) end
+        for _, c in ipairs(S.order or {}) do
+            if c and c.player then table.insert(parts, string.format("bar %s %s/%s", tostring(c.name), tostring(c.hp), tostring(c.max))) end
+        end
+        local line = table.concat(parts, "; ")
+        DEFAULT_CHAT_FRAME:AddMessage("|cffffd100[D&D HP]|r " .. line)
+        Send("hpreport^" .. line:sub(1, 230))
     elseif arg == "throw" then
         if DnD_ToggleThrow then DnD_ToggleThrow() end
     elseif arg:sub(1, 6) == "review" then

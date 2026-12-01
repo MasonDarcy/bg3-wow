@@ -3,7 +3,7 @@
 -- Action (DndSpells.cpp ThrowFromBag). What doesn't break comes down by the target as a glint you can click to pick up.
 -- Open it with the key binding (Key Bindings > D&D), /bg3 throw, or the Throw action's tooltip hint.
 --   TL^<entry>:<count>:<kind>:<dice>:<type>:<range>:<long>:<breaks>:<effect>^...   (kind m main hand, w weapon, j junk,
---   g grenade; a long list ends "^more" and goes on in TL+^...)
+--   g grenade, p a healing potion - thrown to a friend; a long list ends "^more" and goes on in TL+^...)
 -- Its own file: DnD.lua is at Lua's 200-local limit.
 
 local GOLD = { 0.9, 0.72, 0.3 }
@@ -60,6 +60,9 @@ local function Tip(self)
     GameTooltip:AddLine(name .. (t.count > 1 and ("  |cffffffffx" .. t.count .. "|r") or ""), 1, 0.82, 0)
     if t.kind == "g" then
         GameTooltip:AddLine("A grenade: a 3 m burst at your target's feet, Dexterity save DC 13. Used up.", 1, 1, 1, true)
+    elseif t.kind == "p" then
+        GameTooltip:AddLine("A healing potion, thrown to a friend up to 18 m off (a Bonus Action): a Dexterity roll against "
+            .. "10 - on a hit they get the healing, on a miss it smashes at their feet.", 1, 1, 1, true)
     else
         local dmg = (t.dice == "" or t.dice == "0") and (t.kind == "j" and "No damage" or "Its own dice")
             or (t.dice .. (t.dtype ~= "" and (" " .. t.dtype) or ""))
@@ -76,7 +79,7 @@ local function Tip(self)
                 .. "pick it up again.", b) or "It lands by the target: click the glint to pick it up again."), 0.7, 0.7, 0.7, true)
         end
     end
-    GameTooltip:AddLine("Click: throw it at your target.", 0.5, 0.8, 1)
+    GameTooltip:AddLine(t.kind == "p" and "Click: throw it to your target." or "Click: throw it at your target.", 0.5, 0.8, 1)
     GameTooltip:Show()
 end
 
@@ -97,7 +100,13 @@ local function Slot(i)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
     b:SetScript("OnClick", function(self)
         if not self.t then return end
-        if not UnitExists("target") or UnitIsPlayer("target") or UnitIsDead("target") then
+        if self.t.kind == "p" then
+            if not UnitExists("target") or not UnitIsPlayer("target") or UnitIsUnit("target", "player")
+                or UnitIsEnemy("player", "target") then
+                UIErrorsFrame:AddMessage("Target the friend you want to throw it to.", 1, 0.3, 0.2)
+                return
+            end
+        elseif not UnitExists("target") or UnitIsPlayer("target") or UnitIsDead("target") then
             UIErrorsFrame:AddMessage("Target what you want to hit first.", 1, 0.3, 0.2)
             return
         end
@@ -152,6 +161,13 @@ function DnD_ToggleThrow()
         Send("throwlist")
     end
     if DnDSaved then DnDSaved.throwOpen = bar:IsShown() end
+end
+-- (the Throw action with nothing throwable in hand opens the bar - the server says "TO" - and sends the list after it)
+function DnD_OpenThrow()
+    if not bar:IsShown() then
+        bar:Show()
+        if DnDSaved then DnDSaved.throwOpen = true end
+    end
 end
 BINDING_NAME_DND_THROW = "Throw Bar"
 

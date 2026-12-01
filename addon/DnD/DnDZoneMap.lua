@@ -1,7 +1,8 @@
 -- DnD zones on the world map: which zones have something to do, and at what level - so nobody walks to a zone that
--- isn't built yet. On a continent's map, a label on every zone: its name and level, coloured for you (green: your
--- level or below, yellow: one above, red with a skull: more), the zones not built yet "Closed" in grey, and the rest of
--- the world's zones a faint "nothing here yet". On a zone's own map, a banner at the top says the same.
+-- isn't built yet. On a continent's map, one label on each built zone: its name and level, coloured for you (green: your
+-- level or below, yellow: one above, red: more), nudged apart where two would overlap, and a key at the bottom. The
+-- zones not built yet get no label there (they're walled off); on a zone's own map, a banner at the bottom says what's
+-- there, or that nothing is yet.
 -- The zones come from DnDMaps.lua's DnDZones (tools/make_addon_maps.py, from the server's own zone list).
 
 local SKULL = "|TInterface\\TargetingFrame\\UI-TargetingFrame-Skull:13:13|t "
@@ -14,11 +15,11 @@ local banner = layer:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
 banner:SetPoint("BOTTOM", WorldMapButton, "BOTTOM", 0, 16)     -- (the top is the map's own hover label)
 banner:SetShadowOffset(1, -1)
 
-local function Colour(level)
+local function Colour(level, long)
     local d = level - (UnitLevel("player") or 1)
     if d <= 0 then return "|cff40ff40", "" end
     if d == 1 then return "|cffffd100", "" end
-    return "|cffff4030", SKULL
+    return "|cffff4030", long and SKULL or ""          -- (the skull only on a zone's own banner: the continent stays quiet)
 end
 
 -- the continent's label ("Dun Morogh (2)"), or a zone map's banner ("Dun Morogh - level 2")
@@ -27,7 +28,7 @@ local function Describe(z, long)
     if not open then
         return "|cff8a8a8a" .. name .. "|r  |cffff4030" .. (long and "- Closed: not built yet" or "Closed") .. "|r"
     end
-    local col, skull = Colour(level)
+    local col, skull = Colour(level, long)
     return skull .. col .. name .. (long and (" - level " .. level) or (" (" .. level .. ")")) .. "|r"
 end
 
@@ -61,36 +62,38 @@ local function Update()
     if not b then return end
     local w, h = WorldMapButton:GetWidth(), WorldMapButton:GetHeight()
     if CONTINENTS[file] then
-        local n, ours = 0, {}
+        local n, placed = 0, {}
         for _, z in ipairs(DnDZones) do
-            ours[z[2]] = true
             local zb = DnDMaps[z[2]]
-            if zb and zb[1] == b[1] then
+            if z[4] and zb and zb[1] == b[1] then
                 local nx, ny = Place(b, z)
                 if nx then
                     n = n + 1
                     local f = Label(n)
                     f:SetText(Describe(z))
+                    -- where two labels would overlap (a zone inside another's map, neighbours close together), the
+                    -- later one steps down - or up - a line at a time until it's clear
+                    local x, y = nx * w, ny * h
+                    local fw, fh = (f:GetStringWidth() or 80) + 6, 13
+                    for try = 0, 8 do
+                        local dy = (try % 2 == 1 and 1 or -1) * math.ceil(try / 2) * fh
+                        local clear = true
+                        for _, o in ipairs(placed) do
+                            if math.abs(o[1] - x) < (o[3] + fw) / 2 and math.abs(o[2] - (y + dy)) < fh then
+                                clear = false
+                                break
+                            end
+                        end
+                        if clear then y = y + dy break end
+                    end
+                    table.insert(placed, { x, y, fw })
                     f:ClearAllPoints()
-                    f:SetPoint("CENTER", WorldMapButton, "TOPLEFT", nx * w, -ny * h)
+                    f:SetPoint("CENTER", WorldMapButton, "TOPLEFT", x, -y)
                     f:Show()
                 end
             end
         end
-        -- the rest of this continent's zones: nothing to do there yet
-        for mapfile, zb in pairs(DnDMaps) do
-            if not ours[mapfile] and not CONTINENTS[mapfile] and zb[1] == b[1] then
-                local nx, ny = Place(b, { "", mapfile, 0, false })
-                if nx then
-                    n = n + 1
-                    local f = Label(n)
-                    f:SetText("|cff6a6a6anothing here yet|r")
-                    f:ClearAllPoints()
-                    f:SetPoint("CENTER", WorldMapButton, "TOPLEFT", nx * w, -ny * h)
-                    f:Show()
-                end
-            end
-        end
+        banner:SetText("|cff40ff40your level|r   |cffffd100one above|r   |cffff4030harder|r   |cff8a8a8a- unlabelled zones aren't built yet|r")
         return
     end
     -- a zone's own map: what's here, in a banner (Dun Morogh's map holds Coldridge Valley too)

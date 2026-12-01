@@ -66,7 +66,11 @@ local lines, head = {}, nil
 local function Render()
     if not head then return end
     title:SetText(head.name)
-    sub:SetText(string.format("|cffc8a0ff%s|r  |cff9a8a70- %s (%s)|r", head.kind, TIERS[head.tier] or "", head.how))
+    if head.tier < 0 then
+        sub:SetText("|cffc8a0ff" .. head.kind .. "|r")             -- (someone who isn't a foe: no check to show)
+    else
+        sub:SetText(string.format("|cffc8a0ff%s|r  |cff9a8a70- %s (%s)|r", head.kind, TIERS[head.tier] or "", head.how))
+    end
     local y = -48
     for i, l in ipairs(lines) do
         local r = Row(i)
@@ -81,7 +85,8 @@ local function Render()
         y = y - math.max(r.text:GetHeight(), 12) - 5
     end
     for i = #lines + 1, #rows do rows[i].label:Hide() rows[i].text:Hide() end
-    foot:SetText(head.more ~= "" and ("A better eye for this kind of creature - " .. head.more .. ".") or "You can tell all there is to see.")
+    foot:SetText(head.tier < 0 and "" or (head.more ~= "" and ("A better eye for this kind of creature - " .. head.more .. ".")
+        or "You can tell all there is to see."))
     panel:SetHeight(-y + 30)
     panel:Show()
 end

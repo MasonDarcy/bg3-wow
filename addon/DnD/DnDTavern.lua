@@ -94,6 +94,12 @@ local close = CreateFrame("Button", nil, P, "UIPanelCloseButton")
 close:SetPoint("TOPRIGHT", -inset + 10, -inset + 10)
 close:SetFrameLevel(P:GetFrameLevel() + 30)
 close:SetScript("OnClick", function() Send(S.watch and "tav^unwatch" or "tav^leave") S.watch = nil P:Hide() end)
+-- however the panel goes (Escape, another window), the server hears it: a table left open is offered to everyone near
+P:HookScript("OnHide", function()
+    if S.closedByServer then S.closedByServer = nil return end
+    Send(S.watch and "tav^unwatch" or "tav^leave")
+    S.watch = nil
+end)
 
 local stage = CreateFrame("Frame", nil, P)                -- everything game-specific lives here
 stage:SetAllPoints(P)
@@ -621,7 +627,7 @@ end
 
 function DnD_Tavern(msg)
     local f = { strsplit("^", msg) }
-    if f[1] == "GX" then S.watch = nil P:Hide() return end
+    if f[1] == "GX" then S.watch = nil if P:IsShown() then S.closedByServer = true P:Hide() end return end
     if f[1] == "GV" then S.watch = f[2] or "someone" return end   -- watching their table: the GO / GS that follow are theirs
     if f[1] == "GO" then
         S.name, S.games, S.purse, S.money, S.inn = f[2], f[3] or "", tonumber(f[4]) or 0, tonumber(f[5]) or 0, f[6] == "1"
