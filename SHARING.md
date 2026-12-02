@@ -41,9 +41,9 @@ python tools/baton.py take         host here: the newest save loaded, the realm 
 
 - **Hand-off:** the holder runs `release`. Wait a minute for Syncthing, then the next host runs `take`. `take` checks the
   save's size and SHA-256, so it won't load a half-synced save.
-- **Only the holder can start the play realm.** `scripts/start.ps1` (Play-BG3.cmd, the control panel) refuses otherwise,
-  because it would bring up a stale copy of the world. To play on someone else's world, use the friend launcher. It follows
-  the baton's address.
+- **Only the holder can start the play realm** (another copy would be a stale world). On any other crew PC, `Play-BG3.cmd`
+  points the client at the holder and joins their world instead. Friends outside Syncthing use the friend launcher, which
+  asks the crew's PCs who holds the baton.
 - **If the holder vanished without releasing:** `take --force` loads the last save. Their play since then is lost.
 - **The test realm** (`server-test\`) is everyone's own and never moves.
 

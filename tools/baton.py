@@ -130,8 +130,8 @@ def check():
     if not b or b.get("holder") == ME:
         return 0
     if b.get("holder"):
-        log(f"{b['holder']} is hosting the BG3-WoW world (at {b.get('address')}). Play through the friend launcher, or ask "
-            f"them to release it (python tools/baton.py release) and then: python tools/baton.py take")
+        log(f"{b['holder']} is hosting the BG3-WoW world (at {b.get('address')}). To host it here instead, ask them to "
+            f"release it (python tools/baton.py release) and then: python tools/baton.py take")
     else:
         log("Nobody is hosting right now. To host here, load the newest save first:  python tools/baton.py take")
     return 1

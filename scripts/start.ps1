@@ -25,9 +25,33 @@ function Get-Ours($name) {
 
 # ONE world, hosted by one PC at a time (tools/baton.py): starting the play realm on a PC that doesn't hold the baton would
 # bring up a stale copy of it. tools/baton.py take sets BG3_IGNORE_BATON for its own calls mid-takeover.
+# The client's realm address: this PC's own server, or whoever holds the baton. Config.wtf can carry its own realmList
+# line that overrides realmlist.wtf, so both are set (as the friend launcher does).
+function Set-Realm($address) {
+    Set-Content "$root\client\Data\enUS\realmlist.wtf" "set realmlist ${address}:3725" -Encoding ASCII
+    $wtf = "$root\client\WTF\Config.wtf"
+    if (Test-Path $wtf) {
+        $lines = @(Get-Content $wtf | Where-Object { $_ -notmatch '^\s*SET\s+realmList\s' })
+        Set-Content $wtf (@($lines) + "SET realmList `"${address}:3725`"") -Encoding ASCII
+    }
+}
 if (-not $env:BG3_IGNORE_BATON) {
     python "$root\tools\baton.py" check
-    if ($LASTEXITCODE -ne 0) { exit 1 }
+    if ($LASTEXITCODE -ne 0) {
+        # someone else hosts: play on THEIR world instead of refusing (Mason, 2026-12-02: "my play-bg3 doesnt work? can
+        # i connect to mightmoo?")
+        $shared = python -c "import sys; sys.path.insert(0, r'$root\tools'); import hostenv; print(hostenv.SHARED)"
+        $baton = try { Get-Content "$shared\host\baton.json" -Raw | ConvertFrom-Json } catch { $null }
+        if ($NoClient -or -not $baton.address) { exit 1 }
+        if (Get-Process Wow -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$root\client\*" }) {
+            Write-Host 'The BG3 client is already running - close it and run this again to join them.'; Start-Sleep 4; exit 0
+        }
+        Set-Realm $baton.address
+        Remove-Item "$root\client\Cache" -Recurse -Force -ErrorAction SilentlyContinue
+        Write-Host "Joining $($baton.holder)'s world at $($baton.address)..."
+        Start-Process "$root\client\Wow.exe" -ArgumentList '-windowed' -WorkingDirectory "$root\client"
+        exit 0
+    }
 }
 
 if (-not (Test-Port 3308)) {
@@ -97,6 +121,7 @@ elseif (-not $NoClient) {
     Copy-Item "$root\addon\DnD" "$root\client\Interface\AddOns\" -Recurse -Force
     # stale item/creature caches would show stock WoW names and stats
     Remove-Item "$root\client\Cache" -Recurse -Force -ErrorAction SilentlyContinue
+    Set-Realm '127.0.0.1'       # back on our own server, after playing on someone else's
     # -windowed: the client rewrites Config.wtf on first run and can drop gxWindow
     Start-Process "$root\client\Wow.exe" -ArgumentList '-windowed' -WorkingDirectory "$root\client"
     if ($Two) {
