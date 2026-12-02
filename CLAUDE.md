@@ -2,6 +2,8 @@
 
 A D&D 5e / Baldur's Gate 3 style turn-based mod on AzerothCore 3.3.5a: engine in `azerothcore/modules/mod-dnd`, addon in
 `addon/DnD`, content generators in `tools/`. `README.md` has the run and build commands and the tour of the code.
+Three people host and change it (Mason, mightmoo, yuri): `SHARING.md` - the baton, and **"After you pull"** for what a
+pull needs (rebuild, worldserver restart, republishing the friend update) and the optional new client (benilla-bg3).
 
 ## Ground rules
 

@@ -52,3 +52,25 @@ python tools/baton.py take         host here: the newest save loaded, the realm 
 - Push your code (`bg3-wow` and `mod-dnd`). The next host builds from `main`, then runs `make_world_sql.py`,
   `scripts/build.sh` and `start.ps1 -Restart` as usual.
 - After a C++ change, the next host must rebuild before taking the baton, or the world runs on old rules.
+
+## After you pull
+
+Pull both repos (`bg3-wow`, and `azerothcore\modules\mod-dnd`), then look at what changed (`git log -p ORIG_HEAD..`)
+and do what it needs. **If you hold the baton** the play realm is yours to update; everyone else only needs the client
+side.
+
+| What changed | What to do |
+|---|---|
+| C++ in mod-dnd | `sh scripts/build.sh`, then the host restarts (`scripts\start.ps1 -Restart -NoClient`) |
+| SQL in mod-dnd (`data/sql/`), or a generator in `tools/` | if only a generator changed: `python tools/make_world_sql.py`; then the host restarts the worldserver (players are kicked for about a minute: pick a quiet moment) |
+| `addon/`, `tools/launcher/`, the client patch | the host republishes the friend update: `python tools/publish_update.py` (launchers fetch from whoever hosts) |
+| `BG3Shared\kit\benilla\` (the new client) | nothing to build: `Play-BG3-New.cmd` copies it in; the host republishes so friends' launchers get it |
+
+### The new client (benilla-bg3, optional)
+
+Our build of benilla-wotlk, an open-source 3.3.5a client, beside `Wow.exe` (which stays the default). It runs our patch
+and addon and adds the tactical camera in fights (`/bg3cam`), the Coldridge intro (`/bg3intro`) and the D&D card on
+character creation. Play it with `Play-BG3-New.cmd`; friends tick "New client (beta)" in their launcher. The exe and
+the source of our changes (`benilla-bg3.bundle`, branch `bg3`; `VERSION.txt` says how to rebuild) come by Syncthing in
+`BG3Shared\kit\benilla\` - nobody needs Rust to play. Addon code for it is gated on `BG3_ClientVersion`
+(`addon/DnD/DnDBenilla.lua`, `addon/BG3Glue/`), so `Wow.exe` never sees it.
