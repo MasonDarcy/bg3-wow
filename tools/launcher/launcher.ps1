@@ -8,11 +8,21 @@ $AuthPort   = __AUTH_PORT__
 $WorldPort  = __WORLD_PORT__
 $NetworkId  = '__ZT_NETWORK__'
 # ONE world, passed between the crew's PCs (tools/baton.py): the host is whoever holds the baton in the synced BG3Shared
-# folder, so follow it rather than the address this launcher was published with. No BG3Shared (a friend outside the
-# crew's Syncthing): the published address, as before.
+# folder, so follow it rather than the address this launcher was published with. No BG3Shared (a friend on ZeroTier
+# but not on the crew's Syncthing - Crewdoyle, 2026-12-02): ask the crew's PCs, whose update servers serve their copy
+# of the baton at /baton.json. Nobody answers: the published address, as before. Updates then come from the host too
+# (files are matched by SHA-256, so it doesn't matter whose PC published them).
 $BatonFile = Join-Path $env:USERPROFILE 'BG3Shared\host\baton.json'
 if (Test-Path $BatonFile) {
     try { $baton = Get-Content $BatonFile -Raw | ConvertFrom-Json; if ($baton.address) { $ServerIp = $baton.address } } catch { }
+} else {
+    foreach ($ip in (@($ServerIp, '10.62.26.7', '10.62.26.6', '10.62.26.46') | Select-Object -Unique)) {   # Mason, mightmoo, yuri
+        try {
+            $baton = Invoke-RestMethod "http://${ip}:$UpdatePort/baton.json" -TimeoutSec 2
+            if ($baton.address) { $ServerIp = $baton.address }
+            break       # an answer - even "nobody hosting" - ends it: every crew PC has the same synced baton
+        } catch { }
+    }
 }
 
 $ErrorActionPreference = 'Stop'

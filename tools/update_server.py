@@ -18,9 +18,29 @@ LOG = open(ROOT / "server" / "logs" / "update-server.log", "a", buffering=1, enc
 sys.stdout = sys.stderr = LOG
 
 
+BATON = hostenv.SHARED / "host" / "baton.json"
+
+
 class Handler(http.server.SimpleHTTPRequestHandler):
     def list_directory(self, path):
         self.send_error(404)
+
+    def do_GET(self):
+        # who hosts the world now, for launchers with no synced BG3Shared of their own (a friend on ZeroTier but not on
+        # the crew's Syncthing, 2026-12-02: Crewdoyle's launcher kept going to Mason after mightmoo took the baton)
+        if self.path.split("?")[0] == "/baton.json":
+            try:
+                body = BATON.read_bytes()
+            except OSError:
+                return self.send_error(404)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        super().do_GET()
 
 
 UPD.mkdir(parents=True, exist_ok=True)
