@@ -2,7 +2,9 @@
 # Configure (first time) and build the bg3 core + mod-dnd into ../server
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # this PC's MySQL / Boost / OpenSSL: local.json via tools/hostenv.py (Mason's PC: the defaults)
-eval "$(python "$ROOT/tools/hostenv.py" --sh)"
+# stop if hostenv fails: configuring with empty paths leaves a CMakeCache that every later run reuses (2026-12-01)
+HOSTENV="$(python "$ROOT/tools/hostenv.py" --sh)" || { echo "tools/hostenv.py failed (local.json?)"; exit 1; }
+eval "$HOSTENV"
 if [ ! -f "$ROOT/build/CMakeCache.txt" ]; then
   cmake -S "$ROOT/azerothcore" -B "$ROOT/build" -G "Visual Studio 17 2022" -A x64 \
     -DCMAKE_INSTALL_PREFIX="$BG3_ROOT/server" \

@@ -5,9 +5,9 @@
 #   .\scripts\start-test.ps1 -Restart   restart it (onto a newer build, if there is one)
 #   .\scripts\start-test.ps1 -Stop      stop it
 param([switch]$Restart, [switch]$Stop)
+$root   = (Resolve-Path "$PSScriptRoot\..").Path      # the repo, wherever it was cloned
 $server = "$root\server"
 $test   = "$root\server-test"
-$root   = (Resolve-Path "$PSScriptRoot\..").Path      # the repo, wherever it was cloned
 # MySQL comes from local.json "mysql_dir" (tools/hostenv.py; written by scripts/setup-host.ps1) - Mason's PC: the WotLK project's
 $mysqlDir = 'C:\dev\wotlk-server\mysql'
 if (Test-Path "$root\local.json") { $cfg = Get-Content "$root\local.json" -Raw | ConvertFrom-Json; if ($cfg.mysql_dir) { $mysqlDir = $cfg.mysql_dir } }

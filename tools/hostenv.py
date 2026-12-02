@@ -19,7 +19,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 _CFG_FILE = ROOT / "local.json"
 try:
-    CFG = json.loads(_CFG_FILE.read_text(encoding="utf-8")) if _CFG_FILE.exists() else {}
+    # utf-8-sig: Windows PowerShell 5.1 (and Notepad) write a BOM, which plain utf-8 json refuses (mightmoo's setup, 2026-12-01)
+    CFG = json.loads(_CFG_FILE.read_text(encoding="utf-8-sig")) if _CFG_FILE.exists() else {}
 except ValueError as e:
     raise SystemExit(f"local.json is not valid JSON: {e}")
 

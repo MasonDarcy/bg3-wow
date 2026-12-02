@@ -23,13 +23,43 @@ function Need($t) { Write-Host "   NEEDED: $t" -ForegroundColor Yellow; exit 1 }
 # ------------------------------------------------------------------ tools
 Step 'Tools (winget): Python, CMake, OpenSSL, Visual Studio 2022 C++ build tools'
 function Has($cmd) { [bool](Get-Command $cmd -ErrorAction SilentlyContinue) }
-if (-not (Has python)) { winget install -e --id Python.Python.3.12 --accept-source-agreements --accept-package-agreements; Need 'Python installed - open a NEW terminal and run this again' }
-Ok 'python'
+# run it, don't just find it: Get-Command also finds the Microsoft Store stub (WindowsApps\python.exe), which isn't a Python.
+# mightmoo's PC (2026-12-01) had the stub on PATH and a real Python 3.13 that wasn't
+function PythonVersion { try { $v = (& python --version 2>&1 | Out-String).Trim(); if ($v -match '^Python 3\.(\d+)') { $v } } catch { $null } }
+if (-not (PythonVersion)) {
+    $real = Get-ChildItem "$env:LOCALAPPDATA\Programs\Python\Python3*\python.exe", "$env:ProgramFiles\Python3*\python.exe" -ErrorAction SilentlyContinue |
+            Sort-Object FullName -Descending | Select-Object -First 1
+    if ($real) {
+        Need "Python is installed at $($real.DirectoryName) but not on PATH (or the Microsoft Store stub comes first). Add it and its Scripts folder to PATH, or turn off the 'python.exe' App execution alias in Settings, then open a NEW terminal and run this again"
+    }
+    winget install -e --id Python.Python.3.12 --accept-source-agreements --accept-package-agreements
+    Need 'Python installed - open a NEW terminal and run this again'
+}
+Ok (PythonVersion)
+# what the tools import beyond the standard library (mightmoo's PC had none of them)
+python -m pip install --quiet --disable-pip-version-check pillow numpy lupa
+if ($LASTEXITCODE) { Need 'pip install pillow numpy lupa' }
+Ok 'python packages: pillow numpy lupa'
 if (-not (Has cmake) -and -not (Test-Path 'C:\Program Files\CMake\bin\cmake.exe')) { winget install -e --id Kitware.CMake --accept-source-agreements --accept-package-agreements }
 if (-not (Has cmake)) { $env:Path += ';C:\Program Files\CMake\bin' }
 Ok 'cmake'
 $openssl = 'C:\Program Files\OpenSSL-Win64'
-if (-not (Test-Path "$openssl\include\openssl")) { winget install -e --id ShiningLight.OpenSSL.Dev --accept-source-agreements --accept-package-agreements }
+if (-not (Test-Path "$openssl\include\openssl")) {
+    # OpenSSL 3.5 LTS (what Mason builds with), straight from slproweb, checked against their published SHA-256 list.
+    # Not winget: ShiningLight.OpenSSL.Dev's download URLs 404 now, and it would pick 4.x anyway (mightmoo's setup, 2026-12-01).
+    # The full installer also puts libcrypto/libssl in System32, which libmysql.dll needs.
+    $hashes = (Invoke-RestMethod 'https://raw.githubusercontent.com/slproweb/opensslhashes/master/win32_openssl_hashes.json').files
+    $pick = $hashes.PSObject.Properties | Where-Object { $_.Name -match '^Win64OpenSSL-3_5_\d+\.msi$' } |
+            Sort-Object { [version]$_.Value.basever } -Descending | Select-Object -First 1
+    if (-not $pick) { Need "OpenSSL 3.5 (64-bit, full - not Light) from https://slproweb.com/products/Win32OpenSSL.html into $openssl" }
+    $msi = Join-Path $env:TEMP $pick.Name
+    Write-Host "   downloading $($pick.Name)..."
+    Invoke-WebRequest $pick.Value.url -OutFile $msi -UseBasicParsing
+    if ((Get-FileHash $msi -Algorithm SHA256).Hash -ne $pick.Value.sha256) { Remove-Item $msi; Need "$($pick.Name) download didn't match its SHA-256 - run this again" }
+    Write-Host '   installing it (asks for admin)...'
+    Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /passive" -Verb RunAs -Wait
+    Remove-Item $msi -ErrorAction SilentlyContinue
+}
 if (-not (Test-Path "$openssl\include\openssl")) { Need "OpenSSL (with headers) at $openssl" }
 Ok 'OpenSSL'
 $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
@@ -58,7 +88,8 @@ foreach ($p in @(@($shared, 'kit\server-data\dbc'), @($boost, 'boost\version.hpp
 Step 'local.json (this PC''s paths - not in git)'
 $cfg = [ordered]@{ name = $Name; mysql_dir = $mysql; boost_root = $boost; openssl_root = $openssl; shared_dir = $shared
                    dbc_reference = "$shared\kit\server-data\dbc" }
-$cfg | ConvertTo-Json | Set-Content "$root\local.json" -Encoding UTF8
+# no BOM: Windows PowerShell 5.1's 'Set-Content -Encoding UTF8' writes one, and Python's json refused it
+[IO.File]::WriteAllText("$root\local.json", ($cfg | ConvertTo-Json), (New-Object Text.UTF8Encoding $false))
 python "$root\tools\hostenv.py"
 
 # ------------------------------------------------------------------ the code
@@ -124,7 +155,7 @@ if (-not (Test-Path "$root\db-password.txt")) {
     $q = "CREATE USER IF NOT EXISTS 'acore'@'localhost' IDENTIFIED BY '$pw'; CREATE USER IF NOT EXISTS 'acore'@'127.0.0.1' IDENTIFIED BY '$pw'; " +
          "GRANT ALL PRIVILEGES ON ``bg3\_%``.* TO 'acore'@'localhost' WITH GRANT OPTION; GRANT ALL PRIVILEGES ON ``bg3\_%``.* TO 'acore'@'127.0.0.1' WITH GRANT OPTION; " +
          "GRANT PROCESS, RELOAD ON *.* TO 'acore'@'localhost', 'acore'@'127.0.0.1'; FLUSH PRIVILEGES;"
-    & "$mysql\bin\mysql.exe" -uroot -P3308 -h127.0.0.1 -e $q
+    & "$mysql\bin\mysql.exe" -uroot -P3308 -h 127.0.0.1 -e $q   # '-h 127.0.0.1' apart: Windows PowerShell 5.1 splits '-h127.0.0.1' at the dot
     if ($LASTEXITCODE) { Need 'creating the acore MySQL user failed' }
     "acore=$pw" | Set-Content "$root\db-password.txt" -Encoding ASCII
 }
@@ -137,13 +168,31 @@ if (-not $SkipBuild) {
     if (-not (Test-Path "$root\server\worldserver.exe")) { Need 'a successful build - see logs\build.log' }
 }
 Ok 'server\worldserver.exe'
+# Two DLLs the servers need beside them, which Mason's PC has from setting it up by hand (mightmoo's setup, 2026-12-01 -
+# without either, worldserver and authserver die before writing a log):
+#  - libmysql.dll: loaded at start; a new host has it only in the synced MySQL folder
+#  - legacy.dll: OpenSSL 3's legacy provider; AzerothCore ASSERTs it is next to the exe (OpenSSLCrypto.cpp), exit 0xC0000420
+foreach ($d in "$root\server", "$root\server-test") {
+    if (-not (Test-Path $d)) { continue }
+    if (-not (Test-Path "$d\libmysql.dll")) { Copy-Item "$mysql\lib\libmysql.dll" "$d\libmysql.dll" }
+    if (-not (Test-Path "$d\legacy.dll")) {
+        $legacy = Get-ChildItem "$openssl\bin\legacy.dll", "$openssl\lib\ossl-modules\legacy.dll" -ErrorAction SilentlyContinue | Select-Object -First 1
+        if (-not $legacy) { Need "OpenSSL's legacy.dll (looked in $openssl\bin and lib\ossl-modules)" }
+        Copy-Item $legacy.FullName "$d\legacy.dll"
+    }
+}
+Ok 'libmysql.dll and legacy.dll beside the servers'
 
 Step 'Configs, client patch, and the first start (creates and fills the databases: several minutes)'
 python "$root\tools\make_configs.py"
 python "$root\tools\make_patch.py"
 $env:BG3_IGNORE_BATON = '1'     # an empty world of our own, just to create the databases; the real one comes by baton take
+# AzerothCore asks "Do you want to create it? [yes / no]" for each missing database and waits on the console - in a
+# minimised window nobody sees, so the first start hung (mightmoo's setup, 2026-12-01). This answers yes (DBUpdater.cpp).
+$env:AC_DISABLE_INTERACTIVE = '1'
 & "$root\scripts\start.ps1" -NoClient
 Remove-Item Env:BG3_IGNORE_BATON
+Remove-Item Env:AC_DISABLE_INTERACTIVE
 python "$root\tools\hostctl.py" stop --force
 Ok 'databases created'
 
