@@ -213,6 +213,7 @@ import casters  # noqa: E402
 import carried  # noqa: E402
 import loot  # noqa: E402
 import balance  # noqa: E402
+import wielded  # noqa: E402
 import treat_anchors  # noqa: E402
 assert set(casters.CASTS) <= set(STATS), "spells for a creature without a stat block"
 assert set(carried.CARRIES) <= set(STATS), "carried items for a creature without a stat block"
@@ -515,6 +516,7 @@ DELETE FROM `gameobject` WHERE `guid` BETWEEN {GATE_GUID} AND {GATE_GUID + 99};
 {townsfolk.roles_sql()}
 {townsfolk.gifts_sql()}
 {balance.tuning_sql(ENCOUNTERS, LEGENDARY)}
+{wielded.sql(STATS, {sp[1] for enc in ENCOUNTERS for sp in enc[-1]}, NPCS)}
 -- spawns never respawn on a timer: a won fight stays won, a lost one is reset by the engine
 DELETE FROM `creature` WHERE `guid` BETWEEN {CUSTOM_GUID + 1} AND {CUSTOM_GUID + CUSTOM_SPAN};
 DELETE FROM `creature_addon` WHERE `guid` BETWEEN {CUSTOM_GUID + 1} AND {CUSTOM_GUID + CUSTOM_SPAN};
