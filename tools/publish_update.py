@@ -13,7 +13,7 @@ import shutil
 import time
 from pathlib import Path
 
-from hostenv import FRIEND_DIR
+from hostenv import FRIEND_DIR, SHARED
 from server_net import AUTH_PORT, LAN_ADDRESS, WORLD_PORT, ZEROTIER_NETWORK
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -63,6 +63,13 @@ def stage():
                 .replace("__ZT_NETWORK__", ZEROTIER_NETWORK))
     put(launcher.encode("utf-8-sig"), "Launcher/launcher.ps1")    # (PowerShell 5.1 wants the BOM)
     put(PLAY_CMD.encode("ascii"), "Play BG3.cmd")
+    # the new client (benilla-bg3, 2026-12-02): the build every crew PC has from the synced BG3Shared\kit\benilla\
+    # (nobody needs Rust), and its glue screens' D&D additions; the launcher offers it beside Wow.exe
+    benilla = SHARED / "kit" / "benilla" / "benilla.exe"
+    if benilla.exists():
+        put(benilla, "benilla.exe")
+    for f in (ROOT / "addon" / "BG3Glue").glob("*.lua"):
+        put(f, Path("Interface/BG3Glue") / f.name)
     stage_installer()
 
 

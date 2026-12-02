@@ -3,7 +3,8 @@
 #   .\scripts\start.ps1            # start everything that isn't running, then the client
 #   .\scripts\start.ps1 -NoClient  # servers only
 #   .\scripts\start.ps1 -Restart   # restart the worldserver (after a build or SQL change)
-param([switch]$NoClient, [switch]$Restart, [switch]$Two)
+#   .\scripts\start.ps1 -Benilla   # play on the new client (benilla-bg3; Play-BG3-New.cmd) instead of Wow.exe
+param([switch]$NoClient, [switch]$Restart, [switch]$Two, [switch]$Benilla)
 $root   = (Resolve-Path "$PSScriptRoot\..").Path      # the repo, wherever it was cloned
 # MySQL comes from local.json "mysql_dir" (tools/hostenv.py; written by scripts/setup-host.ps1) - Mason's PC: the WotLK project's
 $mysqlDir = 'C:\dev\wotlk-server\mysql'
@@ -35,6 +36,27 @@ function Set-Realm($address) {
         Set-Content $wtf (@($lines) + "SET realmList `"${address}:3725`"") -Encoding ASCII
     }
 }
+# Start the client on a realm address. -Benilla: our own build of the open-source client (2026-12-02), shipped in the
+# synced BG3Shared\kit\benilla\ (nobody needs Rust); its glue screens' D&D additions (addon\BG3Glue) go beside it.
+function Start-Client($address) {
+    Copy-Item "$root\addon\DnD" "$root\client\Interface\AddOns\" -Recurse -Force    # (joining someone: their main = ours)
+    if ($Benilla) {
+        $shared = python -c "import sys; sys.path.insert(0, r'$root\tools'); import hostenv; print(hostenv.SHARED)"
+        $kit = "$shared\kit\benilla\benilla.exe"
+        $exe = "$root\client\benilla.exe"
+        if ((Test-Path $kit) -and (-not (Test-Path $exe) -or (Get-Item $kit).LastWriteTime -gt (Get-Item $exe).LastWriteTime)) {
+            Copy-Item $kit $exe -Force
+        }
+        robocopy "$root\addon\BG3Glue" "$root\client\Interface\BG3Glue" /E /NFL /NDL /NJH /NJS /NP | Out-Null
+        if (Test-Path $exe) {
+            $env:WOW_HOST = "${address}:3725"
+            Start-Process $exe -WorkingDirectory "$root\client"
+            return
+        }
+        Write-Host "No benilla.exe (BG3Shared\kit\benilla\ not synced yet?) - starting Wow.exe instead"
+    }
+    Start-Process "$root\client\Wow.exe" -ArgumentList '-windowed' -WorkingDirectory "$root\client"
+}
 if (-not $env:BG3_IGNORE_BATON) {
     python "$root\tools\baton.py" check
     if ($LASTEXITCODE -ne 0) {
@@ -49,7 +71,7 @@ if (-not $env:BG3_IGNORE_BATON) {
         Set-Realm $baton.address
         Remove-Item "$root\client\Cache" -Recurse -Force -ErrorAction SilentlyContinue
         Write-Host "Joining $($baton.holder)'s world at $($baton.address)..."
-        Start-Process "$root\client\Wow.exe" -ArgumentList '-windowed' -WorkingDirectory "$root\client"
+        Start-Client $baton.address
         exit 0
     }
 }
@@ -123,7 +145,7 @@ elseif (-not $NoClient) {
     Remove-Item "$root\client\Cache" -Recurse -Force -ErrorAction SilentlyContinue
     Set-Realm '127.0.0.1'       # back on our own server, after playing on someone else's
     # -windowed: the client rewrites Config.wtf on first run and can drop gxWindow
-    Start-Process "$root\client\Wow.exe" -ArgumentList '-windowed' -WorkingDirectory "$root\client"
+    Start-Client '127.0.0.1'
     if ($Two) {
         # a second window for a second account (Play-BG3-Two.cmd): the same client folder, a few seconds behind
         Start-Sleep 6

@@ -27,3 +27,4 @@ DnDTavern.lua
 DnDListen.lua
 DnDJig.lua
 DnDJournal.lua
+DnDBenilla.lua

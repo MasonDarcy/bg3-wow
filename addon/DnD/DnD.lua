@@ -909,6 +909,28 @@ local function NewSlot(guid)
 end
 
 local function TryPortraits()
+    -- benilla (the open-source client, tried 2026-12-02): SetPortraitTexture binds the texture to the token LIVE and
+    -- draws only a fixed list of tokens (no "mouseover"), where Wow.exe takes a snapshot - a slot bound once to the
+    -- mouseover went blank, and one bound to "target" would follow every new target. There: the live portrait on the
+    -- target's slot only, the name icon on the rest. (BenillaGetNumScriptErrors exists only in benilla.)
+    if BenillaGetNumScriptErrors then
+        local tg = UnitGUID("target")
+        tg = tg and tg:upper()
+        for g, s in pairs(slotByGuid) do
+            if s.data and not s.data.me then
+                if tg and g:upper() == tg then
+                    SetPortraitTexture(s.portrait, "target")
+                    s.portrait:SetTexCoord(0, 1, 0, 1)
+                    s.live = true
+                elseif s.live then
+                    s.portrait:SetTexture(NameIcon(s.data.name) or FALLBACK[s.data.kind] or "Interface\\Icons\\INV_Misc_QuestionMark")
+                    s.portrait:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+                    s.live = false
+                end
+            end
+        end
+        return
+    end
     for _, token in ipairs(TOKENS) do
         local g = UnitGUID(token)
         local s = g and slotByGuid[g]
@@ -925,6 +947,7 @@ local function RenderOrder()
     for _, s in pairs(slotByGuid) do s:Hide() end
     local list = {}
     for _, c in ipairs(S.order) do if c and not c.gone then table.insert(list, c) end end
+    if DnD_OnOrder then DnD_OnOrder(list) end      -- the benilla client's tactical camera (DnDBenilla.lua)
     local w = 70
     order:SetWidth(math.max(10, #list * w))
     secureDirty = false

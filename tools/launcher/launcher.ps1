@@ -112,6 +112,9 @@ function Move-Leftovers {
     foreach ($f in @($script:Manifest.files)) { $ours[($f.path -replace '/', '\').ToLower()] = $true }
     $oursAddons = @{}
     foreach ($k in $ours.Keys) { if ($k -match '^interface\\addons\\([^\\]+)\\') { $oursAddons[$Matches[1]] = $true } }
+    # our own folders beside AddOns (Interface\BG3Glue: the new client's glue screens)
+    $oursIface = @{}
+    foreach ($k in $ours.Keys) { if ($k -match '^interface\\([^\\]+)\\') { $oursIface[$Matches[1]] = $true } }
     $away = Join-Path $ClientDir '_other server'
     $moved = @()
     $todo = @()
@@ -121,7 +124,7 @@ function Move-Leftovers {
             foreach ($a in @(Get-ChildItem -LiteralPath $d.FullName -Force -ErrorAction SilentlyContinue)) {
                 if (-not $oursAddons.ContainsKey($a.Name.ToLower()) -and $a.Name -notlike 'Blizzard_*') { $todo += $a }
             }
-        } else { $todo += $d }                       # (a stock client has nothing loose in Interface but AddOns)
+        } elseif (-not $oursIface.ContainsKey($d.Name.ToLower())) { $todo += $d }   # (a stock client has only AddOns)
     }
     $data = Join-Path $ClientDir 'Data'
     foreach ($m in @(Get-ChildItem -LiteralPath $data -Filter *.mpq -File -ErrorAction SilentlyContinue)) {
@@ -315,6 +318,18 @@ $btnFix  = New-Button 'Check again' 24 400 170 46 (C 44 34 26) (C 64 50 36) 10.5
 $btnPlay = New-Button 'PLAY' ($W - 24 - 200) 400 200 46 $crimson $crimsonHi 13
 $btnPlay.Enabled = $false
 $btnPlay.Add_EnabledChanged({ $this.ForeColor = $(if ($this.Enabled) { $gold } else { $dim }) })
+# the new client (benilla-bg3, 2026-12-02): our own build of the open-source 3.3.5a client - the tactical camera, the
+# D&D character creation. Shown once the update carries benilla.exe; the choice is remembered in Launcher\newclient.txt.
+$NewClientFile = Join-Path $LauncherDir 'newclient.txt'
+$chkNew = New-Object Windows.Forms.CheckBox -Property @{
+    Text = 'New client (beta)'; Location = "210,412"; Size = "190,24"; ForeColor = $gold; BackColor = [Drawing.Color]::Transparent
+    Font = New-Object Drawing.Font('Palatino Linotype', 10, [Drawing.FontStyle]::Bold); Visible = $false
+    Checked = (Test-Path $NewClientFile)
+}
+$chkNew.Add_CheckedChanged({
+    if ($chkNew.Checked) { Set-Content $NewClientFile 'yes' } else { Remove-Item $NewClientFile -ErrorAction SilentlyContinue }
+})
+$form.Controls.Add($chkNew)
 
 function Set-Status($label, $t, $color) {
     $label.Text = $t; $label.ForeColor = $color
@@ -384,6 +399,8 @@ function Update-Status {
 
     $btnPlay.Text = $(if ($script:Pending.Count) { 'UPDATE & PLAY' } else { 'PLAY' })
     $btnPlay.Enabled = $true
+    $chkNew.Visible = (Test-Path (Join-Path $ClientDir 'benilla.exe')) -or
+        [bool](@($script:Manifest.files) | Where-Object { $_.path -eq 'benilla.exe' })
 }
 
 # -Stage: for a file WoW holds open while it runs (the client patch in Data\): download it next to it as <name>.pending,
@@ -524,7 +541,13 @@ $btnPlay.Add_Click({
         # The client caches creature names and details by id; the server's bosses and rares get renamed and reworked,
         # so start from a clean cache every time (WoW rebuilds it as it goes).
         try { Remove-Item (Join-Path $ClientDir 'Cache\WDB') -Recurse -Force -ErrorAction Stop } catch { }
-        $script:Wow = Start-Process (Join-Path $ClientDir 'Wow.exe') -WorkingDirectory $ClientDir -PassThru
+        $benilla = Join-Path $ClientDir 'benilla.exe'
+        if ($chkNew.Visible -and $chkNew.Checked -and (Test-Path $benilla)) {
+            $env:WOW_HOST = "${ServerIp}:$AuthPort"      # (benilla doesn't read realmlist.wtf)
+            $script:Wow = Start-Process $benilla -WorkingDirectory $ClientDir -PassThru
+        } else {
+            $script:Wow = Start-Process (Join-Path $ClientDir 'Wow.exe') -WorkingDirectory $ClientDir -PassThru
+        }
         if ($script:Manifest) { Start-Companion }   # (not when the update server was unreachable)
         $form.Close()
     } catch {
