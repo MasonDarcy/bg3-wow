@@ -29,7 +29,8 @@ private Syncthing folder, never in git.
    This installs the tools (Python, CMake, OpenSSL, VS 2022 C++ build tools), writes `local.json`, clones AzerothCore and
    mod-dnd, links the map data, sound packs and your client, sets up your own MySQL on port 3308, builds the server
    (20–60 min the first time) and creates the databases. Re-run it if it stops: it carries on where it left off.
-5. Once: `scripts\open-firewall.ps1` (asks for admin) so the others can reach you when you host.
+5. Once: `scripts\open-firewall.ps1` (asks for admin) so the others can reach you when you host. Run it again if you
+   ran it before Razorman Christmas: it now opens the Razorman realm's port (8116) too.
 
 ## Hosting: the baton
 

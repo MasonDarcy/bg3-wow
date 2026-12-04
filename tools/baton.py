@@ -211,8 +211,9 @@ def take(force=False):
                             "--default-character-set=utf8mb4"], stdin=f, capture_output=True)
     if r.returncode:
         raise RuntimeError("loading the save failed: " + r.stderr.decode(errors="replace").strip())
-    # the realm points at THIS PC now; a client on this PC itself still gets 127.0.0.1
-    hostctl.sql(f"UPDATE realmlist SET address='{addr}', localAddress='127.0.0.1' WHERE id={hostctl.REALMS['live']['id']}", db=AUTH)
+    # the realms point at THIS PC now (the play realm and Razorman's); a client on this PC itself still gets 127.0.0.1
+    ids = ", ".join(str(hostctl.REALMS[r]["id"]) for r in ("live", "razorman", "razorman-test") if r in hostctl.REALMS)
+    hostctl.sql(f"UPDATE realmlist SET address='{addr}', localAddress='127.0.0.1' WHERE id IN ({ids})", db=AUTH)
     hostctl.sql(f"UPDATE realmcharacters rc SET numchars = (SELECT COUNT(*) FROM {CHARS}.characters c WHERE c.account = rc.acctid) "
                 f"WHERE rc.realmid = {hostctl.REALMS['live']['id']}", db=AUTH)
     write({"holder": ME, "address": addr, "since": int(time.time()), "save": b["save"], "save_size": b["save_size"],
