@@ -1,12 +1,20 @@
 """Treats -> world SQL (azerothcore/modules/mod-dnd/data/sql/db-world/2026_11_10_01_dnd_treats.sql).
 
 Run by tools/make_world_sql.py (or on its own). Content lives in tools/treats_<zone>.py; positions come from stock
-spawn points (tools/treat_anchors.py), never typed in by hand.
+spawn points (tools/treat_anchors.py) - or, for a zone laid out with props (Coldridge since 2026-12-04), a spot picked
+on the terrain (`at`: x, y, facing; the ground height comes from the client's terrain, tools/terrain.py).
+
+Props (tools/props.py): a treat's `tell` may be a prop key (its hover name in `tell_name`, its longest side in metres in
+`tell_m`), and `props` dresses the spot - [(prop key, dx, dy, facing, metres), ...]: dx metres in front of the find
+(towards whoever walks up; negative behind), dy to the find's own left (the visitor's right), facing turned from the
+find's, the prop's longest side in metres (props.place); each one seated on the ground. The dressing is plain scenery
+for everyone (it stays when the find is taken); only the tell is the find.
 """
 import math
 from pathlib import Path
 
 import treat_anchors
+import props
 import treats_coldridge
 import treats_dunmorogh
 import treats_lochmodan
@@ -55,6 +63,8 @@ if campaign.RAZORMAN:               # Razorman Christmas's zones and finds inste
 TELL_BASE = 9100100        # gameobject_template entries for the tells, one per model
 GLINT_ENTRY = 9100190      # the find that appears on a passive success (keep in step with DndTreats.cpp)
 GUID_BASE = 9001000        # gameobject spawn guids for the tells
+PROP_ENTRY_BASE = 9100200  # gameobject_template entries for props (a tell or dressing, one per model and size): ..9100799
+PROP_GUID_BASE = 9005000   # gameobject spawn guids for the dressing: 9005000..9005999
 # tell kind -> (display id, name shown on hover, size)
 TELLS = {
     "skulls": (293, "Pile of Skulls", 0.8),
@@ -316,11 +326,39 @@ def build():
             for i, k in enumerate(kinds)]
     tmpl.append(f"({GLINT_ENTRY}, 10, 7554, 'Something Glinting', 0.6, 'go_dnd_treat')")
     treat_rows, spawn_rows, remove = [], [], []
+    prop_tmpl, prop_addon, prop_spawns = {}, [], []    # (key, size, is a tell, name) -> entry
+
+    def prop_entry(key, size, tell, name=""):
+        k = (key, round(size, 3), tell, name)
+        if k not in prop_tmpl:
+            entry = PROP_ENTRY_BASE + len(prop_tmpl)
+            assert entry < PROP_ENTRY_BASE + 600, "too many prop templates"
+            prop_tmpl[k] = entry
+            did = props.PROPS[key][0]
+            # a tell: a goober the treat script answers; dressing: generic scenery, not selectable
+            tmpl.append(f"({entry}, {10 if tell else 5}, {did}, '{q(name)}', {size}, '{'go_dnd_treat' if tell else ''}')")
+            if not tell:
+                prop_addon.append(f"({entry}, 0, 16)")
+        return prop_tmpl[k]
+
+    def rot(o):
+        return f"0, 0, {math.sin(o / 2):.5f}, {math.cos(o / 2):.5f}"
+    ground = None
     seen = set()
     for box, mapid, mod, opts in ZONES:
         anchors = treat_anchors.anchors(box, mapid, **opts)
         remove += getattr(mod, "REMOVE_CREATURES", [])
         for t in mod.TREATS:
+            if "at" in t:
+                if ground is None:
+                    import terrain
+                    ground = {0: terrain.Terrain("Azeroth"), 1: terrain.Terrain("Kalimdor")}
+                ax, ay, ao = t["at"][0], t["at"][1], t["at"][-1]
+                az = t["at"][2] if len(t["at"]) == 4 else ground[mapid].height(ax, ay)
+                assert az is not None, f"treat {t['id']}: no ground at {t['at']}"
+                anchors = dict(anchors)
+                anchors[f"at:{t['id']}"] = (ax, ay, az, ao, "")
+                t = dict(t, anchor=f"at:{t['id']}")
             assert t["anchor"] in anchors, f"treat {t['id']}: no anchor {t['anchor']}"
             assert t["id"] not in seen and t["id"] < 1000, f"treat id {t['id']} reused or too big"
             seen.add(t["id"])
@@ -331,7 +369,21 @@ def build():
             trial, trial_rewards, trial_texts = trial_columns(t)
             x, y, z, o, _ = anchors[t["anchor"]]
             guid = GUID_BASE + t["id"]
-            entry = TELL_BASE + kinds.index(t["tell"])
+            if t.get("tell_m"):          # a prop tell (the stock tells' names overlap the props' keys)
+                assert t["tell"] in props.PROPS, f"treat {t['id']}: no prop {t['tell']}"
+                assert t.get("tell_name"), f"treat {t['id']}: a prop tell needs its hover name (tell_name)"
+                entry = prop_entry(t["tell"], props.scale(t["tell"], t["tell_m"]), True, t["tell_name"])
+            else:
+                entry = TELL_BASE + kinds.index(t["tell"])
+            for n, (key, dx, dy, po, metres) in enumerate(t.get("props", ())):
+                assert key in props.PROPS, f"treat {t['id']}: no prop {key}"
+                assert n < 10, f"treat {t['id']}: ten props at most"
+                px, py, po = props.place(x, y, o, dx, dy, po)
+                pz = ground[mapid].height(px, py) if ground else z
+                pguid = PROP_GUID_BASE + t["id"] * 10 + n
+                assert pguid < PROP_GUID_BASE + 1000 * 10
+                prop_spawns.append(f"({pguid}, {prop_entry(key, props.scale(key, metres), False)}, {mapid}, 1, 1, {px:.3f}, {py:.3f}, "
+                                   f"{pz:.3f}, {po:.4f}, {rot(po)}, 0, 100, 1)")
             spawn_rows.append(f"({guid}, {entry}, {mapid}, 1, 1, {x:.3f}, {y:.3f}, {z:.3f}, {o:.4f}, 0, 0, "
                               f"{math.sin(o / 2):.5f}, {math.cos(o / 2):.5f}, 0, 100, 1)")
             treat_rows.append(
@@ -348,6 +400,7 @@ def build():
         for t in mod.TREATS:
             assert not t.get("hint") or t["hint"] in flags, f"treat {t['id']}: no treat gives the flag {t['hint']}"
     nl = ",\n"
+    lf = "\n"
     return f"""-- mod-dnd: treats - small discoveries off the beaten path (generated by tools/make_treats_sql.py)
 DROP TABLE IF EXISTS `dnd_treat`;
 CREATE TABLE `dnd_treat` (
@@ -378,6 +431,7 @@ INSERT INTO `dnd_treat` VALUES
 {nl.join(treat_rows)};
 
 DELETE FROM `gameobject_template` WHERE `entry` BETWEEN {TELL_BASE} AND {GLINT_ENTRY};
+DELETE FROM `gameobject_template` WHERE `entry` BETWEEN {PROP_ENTRY_BASE} AND {PROP_ENTRY_BASE + 599};
 INSERT INTO `gameobject_template` (`entry`, `type`, `displayId`, `name`, `size`, `ScriptName`) VALUES
 {nl.join(tmpl)};
 
@@ -385,6 +439,12 @@ DELETE FROM `gameobject` WHERE `guid` BETWEEN {GUID_BASE} AND {GUID_BASE + 999};
 INSERT INTO `gameobject` (`guid`, `id`, `map`, `spawnMask`, `phaseMask`, `position_x`, `position_y`, `position_z`,
   `orientation`, `rotation0`, `rotation1`, `rotation2`, `rotation3`, `spawntimesecs`, `animprogress`, `state`) VALUES
 {nl.join(spawn_rows)};
+
+-- the props: the dressing round the finds (tools/props.py), not selectable
+DELETE FROM `gameobject_template_addon` WHERE `entry` BETWEEN {PROP_ENTRY_BASE} AND {PROP_ENTRY_BASE + 599};
+{"INSERT INTO `gameobject_template_addon` (`entry`, `faction`, `flags`) VALUES" + lf + nl.join(prop_addon) + ";" if prop_addon else ""}
+DELETE FROM `gameobject` WHERE `guid` BETWEEN {PROP_GUID_BASE} AND {PROP_GUID_BASE + 9999};
+{"INSERT INTO `gameobject` (`guid`, `id`, `map`, `spawnMask`, `phaseMask`, `position_x`, `position_y`, `position_z`," + lf + "  `orientation`, `rotation0`, `rotation1`, `rotation2`, `rotation3`, `spawntimesecs`, `animprogress`, `state`) VALUES" + lf + nl.join(prop_spawns) + ";" if prop_spawns else ""}
 
 -- the stock quest givers whose spots the treats took
 DELETE FROM `creature` WHERE `guid` IN ({", ".join(str(g) for g in remove) or "0"});

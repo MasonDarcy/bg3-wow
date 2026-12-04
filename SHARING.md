@@ -63,14 +63,15 @@ side.
 |---|---|
 | C++ in mod-dnd | `sh scripts/build.sh`, then the host restarts (`scripts\start.ps1 -Restart -NoClient`) |
 | SQL in mod-dnd (`data/sql/`), or a generator in `tools/` | if only a generator changed: `python tools/make_world_sql.py`; then the host restarts the worldserver (players are kicked for about a minute: pick a quiet moment) |
+| `tools/make_patch.py` (spell tooltips, looks, icons, DBCs) | `python tools/make_patch.py` (the client patch and the server's DBCs), then the host restarts; everyone restarts their client |
 | `addon/`, `tools/launcher/`, the client patch | the host republishes the friend update: `python tools/publish_update.py` (launchers fetch from whoever hosts) |
-| Razorman's snow (`tools/make_snow_patch.py`, `tools/adt.py`) | `python tools/make_snow_patch.py`; it's only used by `Play-Razorman.cmd` (friends' launchers don't carry it yet) |
+| Razorman's snow (`tools/make_snow_patch.py`, `tools/adt.py`) | `python tools/make_snow_patch.py --all`; it's only used by `Play-Razorman.cmd` (`-Join <host>` to play on someone else's Razorman realm) |
 | `BG3Shared\kit\benilla\` (the new client) | nothing to build: `Play-BG3-New.cmd` copies it in; the host republishes so friends' launchers get it |
 
 ### The new client (benilla-bg3, optional)
 
 Our build of benilla-wotlk, an open-source 3.3.5a client, beside `Wow.exe` (which stays the default). It runs our patch
-and addon and adds the tactical camera in fights (`/bg3cam`), the Coldridge intro (`/bg3intro`) and the D&D card on
+and addon and adds the tactical camera in fights (off; `/bg3cam` turns it on), the Coldridge intro (`/bg3intro`) and the D&D card on
 character creation. Play it with `Play-BG3-New.cmd`; friends tick "New client (beta)" in their launcher. The exe and
 the source of our changes (`benilla-bg3.bundle`, branch `bg3`; `VERSION.txt` says how to rebuild) come by Syncthing in
 `BG3Shared\kit\benilla\` - nobody needs Rust to play. Addon code for it is gated on `BG3_ClientVersion`

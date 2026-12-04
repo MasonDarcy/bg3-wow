@@ -16,6 +16,7 @@ DnDThrow.lua
 DnDUpcast.lua
 DnDTell.lua
 DnDZoneMap.lua
+DnDStyle.lua
 DnD.lua
 DnDUnits.lua
 DnDInstruments.lua
@@ -28,3 +29,7 @@ DnDListen.lua
 DnDJig.lua
 DnDJournal.lua
 DnDBenilla.lua
+DnDRangefinder.lua
+DnDClasses.lua
+DnDCharacter.lua
+DnDFeats.lua

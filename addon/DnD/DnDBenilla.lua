@@ -3,7 +3,8 @@
 -- cinematics ... confined to dun morogh? Go wild"). Wow.exe has no BG3_* functions, so there this file does nothing.
 --
 --   the tactical camera   in a D&D fight the camera hangs high over the battle and keeps every combatant in frame
---                         (right-drag still swings it round); /bg3cam turns it off and on
+--                         (right-drag still swings it round). Off unless /bg3cam turns it on (Mason, 2026-12-03:
+--                         "the locked aerial camera ... hasnt landed ... revert that change for now")
 --   the Coldridge intro   a letterboxed fly-through of the valley with a narrator, the first time a character comes in
 --                         on this client; /bg3intro plays it again
 --
@@ -12,14 +13,14 @@ if not BG3_ClientVersion then return end
 
 local function Cfg()
     DnDSaved = DnDSaved or {}
-    DnDSaved.bg3 = DnDSaved.bg3 or { tactical = true }
+    DnDSaved.bg3 = DnDSaved.bg3 or {}
     return DnDSaved.bg3
 end
 
 ------------------------------------------------------------------------------ the tactical camera
 -- DnD.lua's turn order calls this with its list of combatants whenever it redraws
 function DnD_OnOrder(list)
-    if not Cfg().tactical then return end
+    if not Cfg().tacticalOn then return end   -- a new key: the old default-on 'tactical' is ignored
     local guids = {}
     for _, c in ipairs(list) do
         if c.guid and not c.me then table.insert(guids, c.guid) end
@@ -34,9 +35,9 @@ end
 SLASH_DNDBG3CAM1 = "/bg3cam"
 SlashCmdList.DNDBG3CAM = function()
     local cfg = Cfg()
-    cfg.tactical = not cfg.tactical
-    if not cfg.tactical then BG3_CameraTactical(false) end
-    DEFAULT_CHAT_FRAME:AddMessage("|cffffd100BG3-WoW|r tactical camera in fights: " .. (cfg.tactical and "on" or "off"))
+    cfg.tacticalOn = not cfg.tacticalOn
+    if not cfg.tacticalOn then BG3_CameraTactical(false) end
+    DEFAULT_CHAT_FRAME:AddMessage("|cffffd100BG3-WoW|r tactical camera in fights: " .. (cfg.tacticalOn and "on" or "off"))
 end
 
 ------------------------------------------------------------------------------ the Coldridge intro

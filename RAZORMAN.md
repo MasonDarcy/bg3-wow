@@ -13,6 +13,9 @@ the people who build the campaign, not the people who play it.
   into **BG3 Razorman**. *BG3 Razorman Test* is the GM-only test realm. The snow is for Razorman only: `Play-BG3.cmd`
   and the other launchers take it out again. The client loads it at start, so if you switch to a main-campaign realm
   from Razorman's realm list, you'll see snow there until you restart with `Play-BG3.cmd`.
+- **Joining someone else's Razorman realm:** `Play-Razorman.cmd -Join <their address>` (the same address you use for
+  their main realm). It starts nothing on your PC but still puts the snow in your client, so you'll need the snow patch
+  built here first (`py tools/make_snow_patch.py --all`).
 - Make a new character there. Your main-campaign characters stay on their own realm and nothing on this realm touches
   them.
 - Pick any **Horde race** and any of the nine classes. Whatever race you pick, your hero is a quillboar and looks like
@@ -25,8 +28,8 @@ the people who build the campaign, not the people who play it.
   | Bristleback | poison resistance, advantage on saves against poison, and Survival |
   | Razorfen | advantage on saves against fear, and Nature |
 
-  Spellcasters wear their tribe's mystic look and everyone else wears its warrior look. Wild Shape and disguises go
-  over the top of that look and come off again.
+  Each class has its own look in each tribe, so no two classes in a party look alike (a multiclass hero looks like
+  the class they have the most levels in). Wild Shape and disguises go over the top of that look and come off again.
 - The campaign runs from level 1 to level 8. Levels 7 and 8 bring 4th-level spells for the full spellcasters, new class
   features at level 7 (such as Evasion), and an ability score improvement or a feat at level 8.
 - Most problems have more than one way through: talk, sneak, disguise, sabotage or fight. What you choose carries
@@ -67,8 +70,8 @@ characters databases.
   limited to the Horde races (`CharacterCreating.Disabled.RaceMask = 1101`).
 - **The snow:**
   - The ground and sky: `py tools/make_snow_patch.py` builds `data/patch-build/patch-R.MPQ` (only
-    `scripts/play-razorman.ps1` puts it in the client). It's a prototype for now: the Crossroads and the land around
-    it. `--all` covers the Barrens, Durotar and Orgrimmar. It reads the stock client MPQs and never writes them; the
+    `scripts/play-razorman.ps1` puts it in the client). Without arguments it builds only the prototype (the Crossroads and the land around it);
+    **`--all`** covers the Barrens, Durotar and Orgrimmar, and that's the one to play with. It reads the stock client MPQs and never writes them; the
     server needs nothing from it.
   - The scenery (snow piles, drifts, snowy bushes, rocks and pines; Razorman's world only):
     `py tools/make_scenery.py` picks the spots from the map tiles into `tools/rm_scenery.json`. Then run

@@ -50,6 +50,22 @@ Wizard levels 1-6 (`MAX_DND_LEVEL`): `DndLevels.cpp` - subclass at 2 (Abjuration
 evocation damage), 2nd-level spells at 3, an ASI (+2, or +1/+1) or feat at 4, 3rd-level spells at 5, subclass feature
 at 6. Each level-up shows a popup in the addon with the choice buttons. `.dnd level N` jumps to a level for testing.
 
+**Multiclassing** (BG3 rules: any class at any level-up, no ability prerequisites). The WoW class is the first class;
+each level from 2 up is taken in a class the player picks (`Sheet.track`, the `classes` column of `dnd_character`; a
+legacy character's track fills with its first class). Features, resources, subclasses and ASIs go by class level
+(`ClassLevel`; subclasses are a comma list); saves come from the first class; hit points are the first class's die,
+then each level's own; the full casters' levels pool into spell slots (`CasterLevel`) and a warlock's pact slots sit
+beside them (`AtPactLevel`); each class casts with its own ability (`CastingClass`); Extra Attack doesn't stack. Self-test
+bots put pending levels into their first class. **Respec**: Brother Marrow unmakes a character outside a fight for
+50 gold a level (`Respec`, `RespecCost`): class levels, subclasses and picks go, skills learned in the world and finds'
+boons stay, and the builder and the level-up choices run again.
+
+**The UI is built into WoW's own windows** (`DnDClasses.lua`, `DnDCharacter.lua`): the Talents micro button (and N,
+and `/classes`) opens **Classes & Levels** - the level track, each class's features by level, the respec fee, and an
+All Classes tab to compare and take a level in one (it pulses when a level waits for its class). The Character
+window's Skills tab is the **Sheet**: abilities, saves, skills, senses, features and traits on parchment; the
+Character tab's level line shows the class split. Server lines: `CL^`, `CF^`/`CN^`/`CE` (`PushClassInfo`), `LP^class`.
+
 GM commands: `.dnd sheet`, `.dnd rest`, `.dnd fight` (selected creature), `.dnd endturn`, `.dnd setup` (re-give the kit and bars), `.dnd reload`,
 `.dnd resetfights` (every encounter alive again), `.dnd restart` (level 1, nothing cleared, fights reset), `.dnd progress` (list encounters).
 
@@ -148,6 +164,15 @@ Treats (small discoveries, unmarked on the map): content per zone in `tools/trea
 `tools/make_treats_sql.py` (run by `make_world_sql.py`). Each sits on a stock spawn point - an old herb/ore/chest
 spawn, a lone quest giver, or a deleted monster camp - listed by `python tools/treat_anchors.py X1 X2 Y1 Y2`; nothing is
 hand-placed. Engine: `DndTreats.cpp` (passive Perception on approach, or a roll when the tell is clicked).
+Coldridge is laid out the newer way, with props: each find stands on a spot picked on the real terrain (`at`; candidates
+from `python tools/find_spots.py X1 X2 Y1 Y2` - flat, dry ground against a cliff, boulder or trees, clear of fights,
+towns and fences; `python tools/zone_map.py` draws a zone's relief, fights and finds), its tell is a model from the
+client's 24,000 (`tools/props.py`: GameObjectDisplayInfo rows of our own, 12000 up, written by `make_patch.py`), and a
+few more models dress the spot (`props`, sizes in metres). Our own models (Meshy) go in `assets/props/*.glb` and
+`props.CUSTOM`: `tools/make_m2.py` makes static M2s of them, packed into patch-D. `python tools/props.py` measures new
+stock models once (slow: tools/props_bounds.json); `python tools/scene_shots.py coldridge [ids]` renders each find from a
+player's-eye view through benilla's scene viewer (`data/scenes/`, spoilers) to check the layout without a server.
+`tools/terrain.py` reads the client's ADT terrain: ground height, slope, water and doodads anywhere. `PROPS.md` is the write-up for the crew (the experiment, Kalimdor, Meshy).
 One find for everyone: the first character to claim a treat takes it from the world for every other character, for
 good (characters `dnd_treat_taken`; the tell vanishes, others are told who got there first), and gets a share of its
 gold and items for each player within 30 m to hand out. `.dnd restart` gives back what that character took;
@@ -470,10 +495,12 @@ Downed and death (`KnockDown`, `RollDeathSave`, `GetUp` in `DndCombat.cpp`; the 
 fight knocks a player down (alive at 1 HP, lying there, can't act; only damage past 0 as big as their whole HP kills
 outright). Death saves on their turns (10+; three successes stable, three failures dead; natural 20 up at 1 HP, natural
 1 two failures); damage while down is a failure (two from within reach); creatures ignore the downed. Help (200010, an
-Action, next to them; on every class's bar) gets them up at 1 HP; healing gets them up with what it heals; a healing
+Action, next to them; on every class's bar) makes them stable in a fight (still down: no more saves) and gets them up
+at 1 HP after one; healing gets them up with what it heals; a healing
 potion used while a friend is targeted (18 m, in sight), or clicked on the throw bar, is thrown to them
 (`spell_dnd_potion`): a Dexterity roll against 10 - caught, it heals; missed, it smashes and is lost. A won fight leaves the
-downed down (`sDownedOut`) until helped. Concentration ends when you go down.
+downed down (`sDownedOut`) until helped. A Jump out of an enemy's reach provokes like a walk (only Disengage
+avoids it). Concentration ends when you go down.
 A wipe (nobody left standing) is a reload (`TakeSnapshot` / `Reload` in `DndCombat.cpp`): everyone in the fight, the
 dead too, wakes at the nearest graveyard at full HP with their sheet (slots, per-rest resources) and consumables as
 they were when they entered it; the encounter resets whole (its fallen come back, the extras go, a talker's grudge
@@ -522,6 +549,21 @@ continent, every zone with content labelled with its level, coloured for you (gr
 skull further); zones not built yet grey "Closed"; every other zone "nothing here yet". A zone's own map says the same
 in a banner at the bottom. Spell icons are each spell's own (`apply_icons` in `tools/make_patch.py`; a condition or
 buff a spell lays wears that spell's icon on purpose).
+Spell looks (`build_visuals` in `tools/make_patch.py`): new SpellVisual / SpellVisualKit / SpellVisualEffectName rows
+numbered on from the stock tables. Fireball flies a bead that bursts where it lands (Flamestrike's eruption, a ring of
+fire, a jolt of the camera), Shatter rings out at its point, Ice Knife bursts into frost round its target, Magic Missile
+and Scorching Ray fly three darts / bolts (the second and third are looks-only spells the server sends a moment after,
+`Volley` in `DndSpells.cpp`). A spell with a missile speed resolves when the missile lands.
+Magic Missile in a fight goes a dart at a time, so its darts can split however the caster likes (`TakeDart` /
+`FlushDarts` in `DndSpells.cpp`): the cast pays (Action, slot) and sends the first; each recast that turn is one more dart,
+free, at any target; End Turn sends what's left at the last dart's target. From a wand or scroll, or outside a fight,
+they all go at once.
+Rangefinders, on the new client only (`addon/DnD/DnDRangefinder.lua`; the benilla fork's `bg3_ground.rs` draws them,
+`BG3_GroundShape` / `BG3_GroundClear` / `BG3_GetCursorWorldPosition` / `BG3_GetUnitPosition`): point at a spell and its
+range rings you and what it covers shows on the ground - a cone ahead, a line through your target, a circle round you or
+the target; armed, the template follows the cursor, gold in range and red out of it. The shapes are read from the
+spells' tooltips ("a 6 m radius", "a 5 m cone", "a 30 m line", "within 4.5 m", "Range 18 m"), so new spells need
+nothing. `/bg3range` turns them off and on.
 Inspect (`addon/DnD/DnDInspect.lua`; `Inspect` in `DndRules.cpp`): the eye on the target frame, `/bg3 inspect` or a key
 binding - free, in a fight or out. A passive check, 10 + the better of Perception and the lore for the creature's kind
 (Nature, Arcana, Religion, History), against a DC by how dangerous it is (10 / 12 / 14 / 16 by XP): below DC - 5 only what

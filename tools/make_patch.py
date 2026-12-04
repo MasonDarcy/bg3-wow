@@ -10,6 +10,7 @@
 Base is always data/dbc.stock (pristine client DBCs, tools/extract_stock_dbc.py). Re-run after any change, then
 restart the worldserver and the client.
 """
+import json
 import shutil
 import sys
 from pathlib import Path
@@ -33,6 +34,7 @@ T_ALLY = 21
 T_ANY = 25                      # TARGET_UNIT_TARGET_ANY: friend or foe (Dispel Magic)
 R_SELF, R_MELEE, R_20, R_30 = 1, 2, 3, 4
 DUR_NONE, DUR_1MIN, DUR_INFINITE = 0, 3, 21
+DUR_10S = 1                     # SpellDuration: 10 seconds
 RAD_1, RAD_4, RAD_5 = 16, 26, 8
 RAD_3, RAD_6 = 15, 29
 R_JUMP = 300                    # custom SpellRange row: 60 m - the client mustn't stop the click; the engine's
@@ -62,6 +64,76 @@ def build_ranges():
     for i in (3, 4):
         r.set(R_FAR, i, 45.0)
     return r
+
+
+VIS_DART, VIS_RAY = 201610, 201611         # Dnd.h SPELL_VIS_DART / SPELL_VIS_RAY
+
+# SpellVisual.dbc columns (benilla-formats spell_visual VisualStages has what each one does)
+VIS_COL = {"precast": 1, "cast": 2, "impact": 3, "has_missile": 7, "missile": 8, "instant_area": 23, "impact_area": 24}
+
+
+def build_visuals(s):
+    """The wizard's spells made to look the part. Every spell here is an instant cast that used to borrow one stock
+    look; now: Fireball flies a bead that bursts where it lands (Flamestrike's eruption and a ring of fire, a sound and
+    a jolt of the camera), Shatter rings out at its point (a thunderclap and a lightning ring), Ice Knife's shard
+    bursts into frost round the target, Magic Missile flies the purple darts and Scorching Ray small fast bolts, three
+    of each (the server sends the second and third: VIS_DART, VIS_RAY). New rows in SpellVisual, SpellVisualKit and
+    SpellVisualEffectName, numbered on from the stock tables' last; a burst at a point plays its kit's head, world and
+    base models at their effect row's own scale (column 4)."""
+    vis, kit, eff = Dbc("SpellVisual"), Dbc("SpellVisualKit"), Dbc("SpellVisualEffectName")
+    nxt = {"e": max(eff.records) + 1, "k": max(kit.records) + 1, "v": max(vis.records) + 1}
+
+    def effect(src, scale):
+        i = nxt["e"]
+        nxt["e"] += 1
+        eff.clone(src, i)
+        eff.set(i, 4, float(scale))
+        eff.set(i, 5, 0.01)
+        eff.set(i, 6, 100.0)
+        return i
+
+    def new_kit(head=0, chest=0, base=0, world=0, sound=0, shake=0):
+        i = nxt["k"]
+        nxt["k"] += 1
+        kit.clone(2064, i)                    # Fire Nova's area kit: no animation, no char procs
+        for f in range(3, 17):
+            kit.set(i, f, 0)
+        kit.set(i, 1, 0xFFFFFFFF)
+        kit.set(i, 2, 0xFFFFFFFF)
+        for f, v in ((3, head), (4, chest), (5, base), (14, world), (15, sound), (16, shake)):
+            kit.set(i, f, v)
+        return i
+
+    def visual(src, **cols):
+        i = nxt["v"]
+        nxt["v"] += 1
+        vis.clone(src, i)
+        for col, val in cols.items():
+            vis.set(i, VIS_COL[col], val)
+        return i
+
+    def spell(sid, visual_id, speed=None):
+        s.set(sid, 131, visual_id)
+        if speed is not None:
+            s.set(sid, 47, float(speed))      # a missile flies (and the hit waits for it) whenever speed > 0
+
+    # Fireball (200131): Fireball's own bead, cast and impact; where it lands, the eruption
+    burst = new_kit(world=effect(420, 1.0), base=effect(714, 0.75), sound=3077, shake=3)
+    spell(200131, visual(67, impact_area=burst), speed=20)
+    # Shatter (200123): a directed cast at the hand, a thunderclap and a lightning ring at the point
+    ring = new_kit(world=effect(349, 0.7), base=effect(4015, 0.45), sound=3090, shake=3)
+    spell(200123, visual(145, cast=730, instant_area=ring))
+    # Ice Knife (200116): Ice Lance's shard; on the target, its impact and a small frost nova round it
+    frost = new_kit(chest=3075, base=effect(282, 0.35), sound=10009)
+    spell(200116, visual(7906, impact=frost))
+    # Magic Missile (200111): the purple darts (Arcane Missile's), three of them
+    spell(200111, 268, speed=26)
+    spell(VIS_DART, 268, speed=26)
+    # Scorching Ray (200121): small fast fire bolts, three of them
+    ray = visual(67, missile=effect(365, 0.5))
+    spell(200121, ray, speed=34)
+    spell(VIS_RAY, ray, speed=34)
+    return vis, kit, eff
 
 
 def build_spells():
@@ -165,12 +237,13 @@ def build_spells():
     make(200004, 5277, "Disengage", "Action", "Moving this turn doesn't provoke Opportunity Attacks.", selfd,
          R_SELF, icon=539)
     make(200005, 10, "Jump", "Bonus Action", "Leap to a spot up to (Strength x 0.75) m away, minimum 4.5 m. Jumping "
-         "doesn't use movement and doesn't provoke Opportunity Attacks.", [E(DUMMY, T_DEST_DEST, radius=RAD_1)], R_JUMP,
+         "doesn't use movement, but leaving an enemy's reach still provokes Opportunity Attacks (unless you Disengaged).", [E(DUMMY, T_DEST_DEST, radius=RAD_1)], R_JUMP,
          icon=3149, visual=0, clear_attr_ex=True, family=FLAG_JUMP)
     make(200006, 11976, "Shove", "Bonus Action", "Athletics contest against the target's Athletics or Acrobatics. "
          "On a success the target is pushed 4.5 m away. An ally lets you: no contest.", [E(DUMMY, T_ANY)], R_MELEE, icon=280)
     # Help: a friendly target (cloned from Lesser Heal), with Resurrection's icon
-    make(200010, 2050, "Help", "Action", "Help an ally who is down back to their feet: they get up with 1 hit point.\n"
+    make(200010, 2050, "Help", "Action", "Help an ally who is down. In a fight it stabilises them: no more death "
+         "saves, but they stay down until healed or given a potion. After a fight they get up with 1 hit point.\n"
          "Stand next to them.", [E(DUMMY, T_ALLY)], R_MELEE, icon=s.get(2006, 133))
     s.set(200010, 6, s.get(200010, 6) | 0x1)   # SPELL_ATTR2_CAN_TARGET_DEAD: the downed look like corpses to the client
     ally = [E(DUMMY, T_ALLY)]
@@ -478,7 +551,9 @@ def build_spells():
 
     # level 1
     make(200111, 44425, "Magic Missile", "Level 1 Evocation", "Action  -  1st-level spell slot\nThree glowing darts "
-         "that always hit, each dealing 1d4+1 Force damage.\nRange 18 m.", hit, R_20)
+         "that always hit, each dealing 1d4+1 Force damage. In a fight they fly one at a time: cast it again (free) "
+         "to send the next at the same target or another; End Turn sends any left at the last one's.\nRange 18 m.",
+         hit, R_20)
     make(200112, 31661, "Burning Hands", "Level 1 Evocation", "Action  -  1st-level spell slot\nA 5 m cone of flame: "
          "each creature makes a Dexterity save, taking 3d6 Fire damage, half on a success.",
          [E(DUMMY, T_CONE_ENEMY, radius=RAD_5)], R_SELF)
@@ -525,6 +600,10 @@ def build_spells():
     make(200132, 403, "Lightning Bolt", "Level 3 Evocation", "Action  -  3rd-level spell slot\nA 30 m line of lightning "
          "through your target: each creature in it makes a Dexterity save, taking 8d6 Lightning damage, half on a "
          "success.", hit, R_30)
+    # looks only (no script, so they resolve nothing): Magic Missile's second and third darts and Scorching Ray's second
+    # and third bolts, which the server sends after the spell's own (DndSpells.cpp Volley); build_visuals sets their look
+    make(VIS_DART, 7268, "Magic Missile", "", "", hit, R_30, gcd=0)
+    make(VIS_RAY, 3110, "Scorching Ray", "", "", hit, R_30, gcd=0)
 
     # fighter
     make(200201, 2687, "Second Wind", "Bonus Action", "Bonus Action  -  once per short rest\nDraw on a reserve of "
@@ -671,6 +750,16 @@ def build_spells():
     # (SPELL_ATTR3_DEATH_PERSISTENT), and it can't be cancelled (SPELL_ATTR0_CANT_CANCEL). DndCombat.cpp Perish
     tip = "Dead. A friend can raise you at Brother Marrow."
     make(200950, 6117, "Fallen", "", tip, [E(APPLY_AURA, T_CASTER, aura=314)], R_SELF, duration=DUR_INFINITE, tooltip=tip, gcd=0)
+    # Spirit of the Wind (Razorman Christmas: Mangletooth's thanks for freeing him; tools/endgame.py SPIRIT_OF_THE_WIND):
+    # an ordinary WoW spell, not a D&D action - Sprint's run (+70%) for 10 seconds, ready again 10 seconds later; its
+    # script (DndEndgame.cpp spell_dnd_spirit_of_the_wind) keeps it out of fights. The stock Spirit of the Wind's icon.
+    import endgame
+    sotw = endgame.SPIRIT_OF_THE_WIND
+    tip = "Running 70% faster."
+    make(sotw, 2983, "Spirit of the Wind", "", "Agamaggan's wind at your back: run 70% faster for 10 sec.\n"
+         "Not in a fight.", [E(APPLY_AURA, T_CASTER, aura=31, bp=70)], R_SELF, icon=174, duration=DUR_10S,
+         tooltip=tip, gcd=0)
+    s.set(sotw, 29, 10000)                   # RecoveryTime: 10 seconds
     s.set(200950, 4, s.get(200950, 4) | 0x80000000)
     s.set(200950, 7, s.get(200950, 7) | 0x100000)
 
@@ -785,6 +874,7 @@ ICONS = {
 }
 # a spell's own effect: aura -> the spell it belongs to (it takes that spell's icon)
 AURA_OF = {
+    VIS_DART: 200111, VIS_RAY: 200121,                                               # the extra darts and bolts
     200409: 200401, 200811: 200802, 200812: 200804, 200813: 200803, 200609: 200603,   # Raging, Hexed, Readied...
     200509: 200501, 200510: 200501,                                                  # Hidden, Sneaking: Hide
     201501: 201213, 201502: 200124, 201503: 201222, 201504: 201006, 201505: 201231,  # Asleep, Held, Restrained...
@@ -898,6 +988,35 @@ def build_items():
         d.set(entry, 7, 0)
         if display is not None:
             d.set(entry, 5, display)
+    return d
+
+
+def build_props(files):
+    """GameObjectDisplayInfo rows for the props (tools/props.py), and our own models built and added to `files`: a model each, its bounding box from the model's
+    vertices (measured once into tools/props_bounds.json by `python tools/props.py`; the client picks by it, the
+    server reads it). Cloned from a plain stock row (259, a chest) so the sounds and effect package are empty."""
+    import props
+    d = Dbc("GameObjectDisplayInfo")
+    cache = props.measured()
+    for key, (did, name, metres, yaw) in props.CUSTOM.items():
+        import make_m2
+        made, (lo, hi) = make_m2.convert(props.ASSETS / f"{name}.glb", props.custom_path(name), WORK / "props" / name,
+                                         metres, yaw)
+        cache[props.custom_path(name)] = [[float(v) for v in lo], [float(v) for v in hi]]
+        files.extend((local, inside) for inside, local in made.items())
+    if props.CUSTOM:
+        props.CACHE.write_text(json.dumps(cache, indent=0, sort_keys=True) + "\n", newline="\n")
+    for key, (did, path) in props.PROPS.items():
+        assert did not in d.records, f"prop {key}: display {did} is a stock row"
+        assert path in cache, f"prop {key}: not measured - run python tools/props.py"
+        lo, hi = cache[path]
+        d.clone(259, did)
+        d.set(did, 1, d.add_string(props.dbc_path(path)))
+        for f in range(2, 12):
+            d.set(did, f, 0)
+        for f, v in zip(range(12, 18), (*lo, *hi)):
+            d.set(did, f, float(v))
+        d.set(did, 18, 0)
     return d
 
 
@@ -1085,13 +1204,14 @@ def main():
     for f in STOCK.glob("*.dbc"):
         shutil.copy2(f, SERVER_DBC / f.name)
     spells = build_spells()
+    visuals = build_visuals(spells)
     consumable_text(spells)
     write_spell_text(spells)
     classes = build_classes()
     files = []
     ranges = build_ranges()
     skill_lines, skill_abilities = build_skills()
-    for d in (spells, classes, ranges, skill_lines, skill_abilities, build_items(), build_titles()):
+    for d in (spells, classes, ranges, skill_lines, skill_abilities, build_items(), build_titles(), build_props(files), *visuals):
         local = WORK / f"{d.name}.dbc"
         d.write(local)
         shutil.copy2(local, SERVER_DBC / local.name)

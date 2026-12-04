@@ -566,7 +566,9 @@ def tells(dialogue, settings):
         (12, "Their noses work at the wind, and they jerk round at anything that moves - bored, and cold.", "distract"),
     ], fits=[("(Let Mangletooth wind up", "distract")])
 
-# a levelled zone with a reward on top (tools/endgame.py): the title for getting Mangletooth out without a fight
+# a levelled zone with a reward on top (tools/endgame.py): the title for getting Mangletooth out without a fight, and
+# however he got out, the Spirit of the Wind - his thanks: Agamaggan's wind at the heroes' backs
 LEVELLED = True
 LAIR = {}
-REWARDS = {312: [(0, 0, 0, 185, "story:cage_quiet")]}           # Friend of Mangletooth
+REWARDS = {312: [(0, 0, 0, 185, "story:cage_quiet"),                 # Friend of Mangletooth
+                 (0, 0, 0, 0, "story:mangletooth_freed", 202001)]}  # Spirit of the Wind (tools/endgame.py SPIRIT_OF_THE_WIND)

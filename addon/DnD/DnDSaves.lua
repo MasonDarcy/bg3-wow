@@ -53,6 +53,9 @@ function DnD_SetDetails(msg)
     end
 end
 
+-- for the Character window's Sheet tab (DnDCharacter.lua)
+function DnD_SheetExtras() return saves, skills, details end
+
 -- the tooltip line for ability i on the character screen ("" until the server has said)
 function DnD_SaveTip(i)
     if not saves then return "" end
@@ -159,7 +162,11 @@ function DnD_SheetColumns(d)
     Add(L, string.format("Armour Class  %s%d|r", WHITE, sh.ac or 10))
     Add(L, string.format("Hit Points  %s%d / %d|r%s", WHITE, sh.hp or 0, sh.maxhp or 0,
         (sh.temp or 0) > 0 and ("  " .. BLUE .. "+" .. sh.temp .. " temporary|r") or ""))
-    Add(L, string.format("Hit Dice  %s%dd%d|r  %s(d%d + CON %s a level)|r", WHITE, sh.level or 1, die, GREY, die, Signed(Mod(sh.abil[3]))))
+    if DnD_HitDiceText and DnD_HitDiceText() ~= "" then
+        Add(L, string.format("Hit Dice  %s%s|r", WHITE, DnD_HitDiceText()))
+    else
+        Add(L, string.format("Hit Dice  %s%dd%d|r  %s(d%d + CON %s a level)|r", WHITE, sh.level or 1, die, GREY, die, Signed(Mod(sh.abil[3]))))
+    end
     Add(L, string.format("Initiative  %s%s|r", WHITE, Signed(details and details.init or Mod(sh.abil[2]))))
     Add(L, string.format("Movement  %s%s m|r a turn", WHITE, sh.speed or "?"))
     Add(L, string.format("Proficiency Bonus  %s+%d|r", WHITE, sh.prof or 2))

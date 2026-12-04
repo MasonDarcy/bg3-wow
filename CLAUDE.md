@@ -104,7 +104,9 @@ a level when the road branches (the Wetlands and the Badlands both lead off Loch
    through, but a sharp-eyed character sees it anyway. Add the file to the `tells_*` loop at the end of `coldridge.py`.
 
 5. **Treats** (`tools/treats_<zone>.py`): about 20 - 26 small finds on stripped spawn points away from towns and
-   encounters (`treat_anchors.anchors(box, town_radius=50)`, dry ground only). About half get a minigame, as many
+   encounters (`treat_anchors.anchors(box, town_radius=50)`, dry ground only) - or, the newer way (`treats_coldridge.py`
+   is the one to copy), on spots from `tools/find_spots.py` with a model tell and dressing props in metres
+   (`tools/props.py`; README "Treats"), checked with `python tools/scene_shots.py <zone>` before any server. About half get a minigame, as many
    different kinds as the finds suit (41 kinds, listed in `README.md`; no kind twice in a zone where it can be
    helped), and the find's texts fit its game (a dial's strongbox, a pry's nailed lid).
    Mix easy ones (DC 10 - 11) with a couple of hard ones (DC 15). A zone may have one trial (`trial`: a press-your-luck

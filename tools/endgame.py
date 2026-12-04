@@ -17,6 +17,11 @@ KEEPER_BASE = 9102001           # portal keeper creature templates
 SPAWN_BASE = 9003001            # endgame creature spawns (keepers, Marrows): 9003001..9003099
 GRAVEYARD_BASE = 1800           # game_graveyard ids for the capitals
 
+# spells a reward teaches (the sixth field of a REWARDS entry), each with its own spell script (the D&D actions,
+# 200001-201999, go through spell_dnd_generic; these are ordinary WoW spells with a check of their own)
+SPIRIT_OF_THE_WIND = 202001     # tools/make_patch.py; DndRazorman.cpp spell_dnd_spirit_of_the_wind
+LEARNT_SPELLS = {SPIRIT_OF_THE_WIND: "spell_dnd_spirit_of_the_wind"}
+
 CAPITALS = [undercity, thunderbluff, orgrimmar]
 
 # portal keepers: entry -> (cloned from, name, subname, map, x, y, z, o)
@@ -134,12 +139,14 @@ def sql():
                                  f"{radius}, {entry}, {most}, '{q(stop)}', {party_min})")
         for eid, rewards in cap.REWARDS.items():
             assert eid in enc_ids, f"rewards for unknown encounter {eid}"
-            for item, count, money, title, *when in rewards:
-                # (item, count, copper, title[, story condition]): a reward may wait on how it went - a title for the
-                # merciful ending, another for the hard one (DndEndgame.cpp GiveRewards)
+            for item, count, money, title, *more in rewards:
+                # (item, count, copper, title[, story condition[, spell learnt]]): a reward may wait on how it went - a
+                # title for the merciful ending, another for the hard one (DndEndgame.cpp GiveRewards)
                 assert not title or title in TITLES, f"encounter {eid}: unknown title {title}"
-                cond = when[0] if when else ""
-                reward_rows.append(f"({eid}, {item}, {count}, {money}, {title}, '{q(cond)}')")
+                cond = more[0] if more else ""
+                spell = more[1] if len(more) > 1 else 0
+                assert not spell or spell in LEARNT_SPELLS, f"encounter {eid}: spell {spell} has no script"
+                reward_rows.append(f"({eid}, {item}, {count}, {money}, {title}, '{q(cond)}', {spell})")
         if not getattr(cap, "LEVELLED", False):
             assert all(e[5] == 0 for e in cap.ENCOUNTERS), f"{cap.ZONE[1]}: endgame encounters pay no XP"
             assert set(cap.REWARDS) == enc_ids, f"{cap.ZONE[1]}: every endgame encounter pays something"
@@ -227,6 +234,7 @@ CREATE TABLE `dnd_encounter_reward` (
   `money` INT UNSIGNED NOT NULL DEFAULT 0,
   `title` INT UNSIGNED NOT NULL DEFAULT 0,
   `cond` VARCHAR(128) NOT NULL DEFAULT '',
+  `spell` INT UNSIGNED NOT NULL DEFAULT 0,
   KEY `encounter_id` (`encounter_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 {insert("INSERT INTO `dnd_encounter_reward` VALUES", reward_rows)}
@@ -254,9 +262,10 @@ CREATE TABLE `dnd_elixir` (
   PRIMARY KEY (`spell`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 {insert("INSERT INTO `dnd_elixir` VALUES", elixir_rows)}
-DELETE FROM `spell_script_names` WHERE `ScriptName` = 'spell_dnd_elixir';
+DELETE FROM `spell_script_names` WHERE `ScriptName` IN ('spell_dnd_elixir', {", ".join(f"'{n}'" for n in LEARNT_SPELLS.values())});
 INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES
-{nl.join(f"({spell}, 'spell_dnd_elixir')" for spell, *_r in ELIXIRS.values())};
+{nl.join([f"({spell}, '{name}')" for spell, name in LEARNT_SPELLS.items()]
+         + [f"({spell}, 'spell_dnd_elixir')" for spell, *_r in ELIXIRS.values()])};
 
 -- the portal keepers
 DELETE FROM `creature_template` WHERE `entry` BETWEEN {lo} AND {hi};
