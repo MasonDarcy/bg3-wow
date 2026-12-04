@@ -63,6 +63,7 @@ side.
 |---|---|
 | C++ in mod-dnd | `sh scripts/build.sh`, then the host restarts (`scripts\start.ps1 -Restart -NoClient`) |
 | SQL in mod-dnd (`data/sql/`), or a generator in `tools/` | if only a generator changed: `python tools/make_world_sql.py`; then the host restarts the worldserver (players are kicked for about a minute: pick a quiet moment) |
+| `tools/make_patch.py` (spell tooltips, looks, icons, DBCs) | `python tools/make_patch.py` (the client patch and the server's DBCs), then the host restarts; everyone restarts their client |
 | `addon/`, `tools/launcher/`, the client patch | the host republishes the friend update: `python tools/publish_update.py` (launchers fetch from whoever hosts) |
 | `BG3Shared\kit\benilla\` (the new client) | nothing to build: `Play-BG3-New.cmd` copies it in; the host republishes so friends' launchers get it |
 
