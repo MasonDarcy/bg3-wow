@@ -1516,6 +1516,7 @@ if DnD_UpcastSetup then DnD_UpcastSetup(SPELLS, function() return S.sheet end) e
 local function Blocked(name)
     local sp = SPELLS[name]
     if not sp then return false end
+    if name == "Magic Missile" and S.inCombat and S.myTurn and (S.darts or 0) > 0 then return false end   -- a dart still to send
     if sp.combat and not S.inCombat then return true end
     if sp.rest and (S.inCombat or (S.sheet and S.sheet.rests <= 0)) then return true end
     local picks = S.sheet and S.sheet.picks or ""
@@ -1599,9 +1600,9 @@ local function ApplyCharacterPanel()
         leftHeader:SetText("Ability Scores")
         rightHeader = PlayerStatFrameRight1:GetParent():CreateFontString(nil, "OVERLAY", "GameFontNormal")
         rightHeader:SetPoint("BOTTOMLEFT", PlayerStatFrameRight1, "TOPLEFT", 2, 4)
-        rightHeader:SetText(string.format("Level %d %s", sh.level, sh.class))
+        rightHeader:SetText(string.format("Level %d %s", sh.level, (DnD_ClassSplitText and DnD_ClassSplitText() ~= "" and DnD_ClassSplitText()) or sh.class))
     end
-    rightHeader:SetText(string.format("Level %d %s", sh.level, sh.class))
+    rightHeader:SetText(string.format("Level %d %s", sh.level, (DnD_ClassSplitText and DnD_ClassSplitText() ~= "" and DnD_ClassSplitText()) or sh.class))
     for i = 1, 6 do
         local info = STAT_INFO[i]
         local v = sh.abil[i]
@@ -1673,10 +1674,7 @@ local function StripWowUi()
         PlayerFrameManaBar:Hide()
         PlayerFrameManaBar:SetScript("OnShow", PlayerFrameManaBar.Hide)
     end
-    if TalentMicroButton then
-        TalentMicroButton:Hide()
-        TalentMicroButton:SetScript("OnShow", TalentMicroButton.Hide)
-    end
+    -- (the Talents button opens the Classes window now: DnDClasses.lua)
     if SetActionBarToggles and not InCombatLockdown() then
         -- the bottom left bar always; the others as the player has them - and the bottom right once anything is on it
         local _, br, r1, r2 = GetActionBarToggles()
@@ -1915,6 +1913,7 @@ function DnD_OpenCreate()
     RenderCreate()
     create:Show()
 end
+if DnD_StyleBuilder then DnD_StyleBuilder(create) end
 end
 
 ---------------------------------------------------------------------------- minimap button
@@ -3001,14 +3000,10 @@ do
     up:SetWidth(520)
     up:SetHeight(200)
     up:SetPoint("CENTER", UIParent, "CENTER", 0, 60)
-    up:SetBackdrop(BACKDROP)
-    up:SetBackdropColor(0.05, 0.04, 0.03, 0.97)
-    up:SetBackdropBorderColor(GOLD[1], GOLD[2], GOLD[3], 1)
-    if DnD_DragonFrame then
-        up:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background", tile = true, tileSize = 16,
-            insets = { left = 20, right = 20, top = 20, bottom = 20 } })
+    if DnD_BlizzDialog then DnD_BlizzDialog(up, "Level Up") else
+        up:SetBackdrop(BACKDROP)
         up:SetBackdropColor(0.05, 0.04, 0.03, 0.97)
-        DnD_DragonFrame(up, 0.45)
+        up:SetBackdropBorderColor(GOLD[1], GOLD[2], GOLD[3], 1)
     end
     up:EnableMouse(true)
     up:SetMovable(true)
@@ -3018,11 +3013,13 @@ do
     up:Hide()
     tinsert(UISpecialFrames, "DnDLevelUp")
     local title = up:CreateFontString(nil, "OVERLAY")
-    title:SetFont("Fonts\\MORPHEUS.TTF", 28, "OUTLINE")
+    title:SetFont("Fonts\\MORPHEUS.TTF", 26)
     title:SetTextColor(1, 0.85, 0.35)
-    title:SetPoint("TOP", 0, -24)
+    title:SetShadowColor(0, 0, 0, 1)
+    title:SetShadowOffset(1, -1)
+    title:SetPoint("TOP", 0, -30)
     local body = up:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    body:SetPoint("TOPLEFT", 32, -66)
+    body:SetPoint("TOPLEFT", 32, -70)
     body:SetWidth(476)
     body:SetJustifyH("LEFT")
     body:SetSpacing(4)
@@ -3191,7 +3188,8 @@ do
             local kind, name = opt[2]:match("^pick%^(%a+)%^(.+)$")
             local taken = (kind == "meta" or kind == "inv") and picks:find(kind .. ":" .. name, 1, true)
             -- Thirsting Blade: the Blade's, from level 5
-            local barred = kind == "inv" and name == "Thirsting Blade" and not (level >= 5 and picks:find("pact:Blade", 1, true))
+            local lockLevel = DnD_ClassLevel and DnD_ClassLevel("Warlock") or level
+            local barred = kind == "inv" and name == "Thirsting Blade" and not (lockLevel >= 5 and picks:find("pact:Blade", 1, true))
             if not taken and not barred then table.insert(out, opt) end
         end
         return out
@@ -3199,10 +3197,13 @@ do
     -- which feats a class may take (the server's FeatAllowed): heavy armour fighters, medium armour fighters and
     -- barbarians, spell feats the casters
     local function FeatAllowed(who)
-        local cls = S.sheet and S.sheet.class or "Wizard"
-        if who == "fighter" then return cls == "Fighter" end
-        if who == "medium" then return cls == "Fighter" or cls == "Barbarian" end
-        if who == "wizard" then return cls == "Wizard" or cls == "Sorcerer" or cls == "Warlock" or cls == "Bard" or cls == "Druid" or cls == "Cleric" end
+        local function has(name)
+            if DnD_ClassLevel then return DnD_ClassLevel(name) > 0 end
+            return (S.sheet and S.sheet.class) == name
+        end
+        if who == "fighter" then return has("Fighter") end
+        if who == "medium" then return has("Fighter") or has("Barbarian") end
+        if who == "wizard" then return has("Wizard") or has("Sorcerer") or has("Warlock") or has("Bard") or has("Druid") or has("Cleric") end
         return true
     end
     local ABIL = { STR = "Strength", DEX = "Dexterity", CON = "Constitution", INT = "Intelligence", WIS = "Wisdom", CHA = "Charisma" }
@@ -3314,11 +3315,17 @@ do
         return y - 26
     end
     Layout = function()
-        local c = (CLASS_CHOICES[S.sheet and S.sheet.class or "Wizard"] or CHOICES)[pending]
+        local kind, forClass = pending:match("^([^%^]*)%^?(.*)$")
+        local cls = (forClass ~= "" and forClass) or (S.sheet and S.sheet.class) or "Wizard"
+        local c = (CLASS_CHOICES[cls] or CHOICES)[kind]
         for _, b in ipairs(buttons) do b:Hide() b.desc:Hide() b:SetScript("OnEnter", nil) end
         hint:Hide()
         back:Hide()
-        local y = -(66 + body:GetHeight() + 14)
+        local y = -(70 + body:GetHeight() + 14)
+        if DnD_HideChoiceRows then DnD_HideChoiceRows(up) end
+        if kind == "subclass" and forClass ~= "" and forClass ~= (S.sheet and S.sheet.class) then
+            ask:SetText("")                         -- (a second class's: which class it's for goes in the question)
+        end
         if pending == "subrace" then
             local _, race = UnitRace("player")
             c = { "Choose your people:", {} }
@@ -3336,25 +3343,30 @@ do
             y = FeatPage(y - 26)
             close:Hide()
         elseif c then
-            ask:SetText(c[1])
+            ask:SetText(kind == "subclass" and forClass ~= "" and (forClass .. " - " .. c[1]) or c[1])
             ask:Show()
             y = y - 26
             for i, opt in ipairs(FilterChoices(c[2])) do
-                local b = Button(i)
-                b:SetText(opt[1])
-                b:SetWidth(150)
-                b:ClearAllPoints()
-                b:SetPoint("TOPLEFT", up, "TOPLEFT", 32, y)
-                b.desc:ClearAllPoints()
-                b.desc:SetPoint("LEFT", b, "RIGHT", 10, 0)
-                b.desc:SetWidth(310)
-                b.desc:SetText(opt[3])
+                local b = DnD_ChoiceRow and DnD_ChoiceRow(up, i, 460) or Button(i)
+                if DnD_ChoiceRow then
+                    b:Set(opt[1], opt[3], DnD_ChoiceIcon(opt[2]))
+                    b:SetPoint("TOPLEFT", up, "TOPLEFT", 30, y)
+                else
+                    b:SetText(opt[1])
+                    b:SetWidth(150)
+                    b:ClearAllPoints()
+                    b:SetPoint("TOPLEFT", up, "TOPLEFT", 32, y)
+                    b.desc:ClearAllPoints()
+                    b.desc:SetPoint("LEFT", b, "RIGHT", 10, 0)
+                    b.desc:SetWidth(310)
+                    b.desc:SetText(opt[3])
+                    b.desc:Show()
+                end
                 b:SetScript("OnClick", function()
                     if opt[2]:find("^page:") then Go(opt[2]:sub(6)) else Choose(opt[2]) end
                 end)
                 b:Show()
-                b.desc:Show()
-                y = y - math.max(30, b.desc:GetHeight() + 10)
+                y = y - (DnD_ChoiceRow and (b:GetHeight() + 5) or math.max(30, b.desc:GetHeight() + 10))
             end
             close:Hide()
         else
@@ -3364,9 +3376,10 @@ do
         end
         up:SetHeight(-y + 62)
     end
-    function DnD_LevelUp(level, hp, maxhp, slots, spells, features)
+    function DnD_LevelUp(level, hp, maxhp, slots, spells, features, cls)
         Sfx("level_up")
-        title:SetText("Level " .. level .. "!")
+        title:SetText("Level " .. level .. "!" .. ((cls and cls ~= "") and ("  |cffffffff" .. cls .. "|r") or ""))
+        if up.banner then up.banner:SetText("Level Up") end
         local lines = { string.format("|cff80ff80+%d hit points|r  (now %d)", hp, maxhp) }
         if slots ~= "" then table.insert(lines, "|cffc8a0ffSpell slots|r  " .. slots) end
         if spells ~= "" then table.insert(lines, "|cffffd100New spells|r  " .. spells .. "  |cff9a8a70(on your lower bars)|r") end
@@ -3378,6 +3391,11 @@ do
         Sfx("cleared", 1)
     end
     function DnD_PendingChoice(choice)
+        if DnD_ClassChoice then DnD_ClassChoice(choice or "") end      -- (DnDClasses.lua: the class picker, the button's glow)
+        if (choice or ""):find("^class") then
+            if up:IsShown() and not up.levelCard then up:Hide() end
+            return                                  -- (the Classes window asks it)
+        end
         if (choice or "") ~= pending then page, featSel, split = nil, nil, {} end
         pending = choice or ""
         if pending ~= "" then
@@ -3385,6 +3403,7 @@ do
             -- keeps its news
             if not up:IsShown() or not up.levelCard then
                 title:SetText(pending == "feat1" and "A Talent" or (pending == "subrace" and "Your Blood" or "A choice awaits"))
+                if up.banner then up.banner:SetText(pending == "feat1" and "Starting Feat" or (pending == "subrace" and "Heritage" or "A Choice")) end
                 body:SetText(pending == "feat1" and "Every adventurer has a knack of their own. Choose a feat to start with - it's yours on top of your race's gifts."
                     or (pending == "subrace" and "Where do your people come from? Your race gives you its gifts; your kin add their own."
                     or "Your training has reached a turning point."))
@@ -4309,10 +4328,14 @@ local function OnMessage(msg)
         if DnD_AskInstrument then DnD_AskInstrument(S.resolvedBy) end
         return
     end
+    if msg:sub(1, 3) == "CL^" or msg:sub(1, 3) == "CF^" or msg:sub(1, 3) == "CN^" or msg == "CE" then
+        if DnD_Classes then DnD_Classes(msg) end           -- the class split, the Classes window (DnDClasses.lua)
+        return
+    end
     -- levelling (before "L", the log): LU = the level-up popup, LP = a choice still to make
     if msg:sub(1, 3) == "LU^" then
-        local _, lvl, hp, maxhp, slots, spells, features = strsplit("^", msg)
-        DnD_LevelUp(tonumber(lvl) or 0, tonumber(hp) or 0, tonumber(maxhp) or 0, slots or "", spells or "", features or "")
+        local _, lvl, hp, maxhp, slots, spells, features, cls = strsplit("^", msg)
+        DnD_LevelUp(tonumber(lvl) or 0, tonumber(hp) or 0, tonumber(maxhp) or 0, slots or "", spells or "", features or "", cls)
         return
     elseif msg:sub(1, 3) == "LP^" then
         DnD_PendingChoice(msg:sub(4))
@@ -4444,7 +4467,8 @@ local function OnMessage(msg)
         map:Hide()
         RefreshButtons()
     elseif kind == "E" then
-        local _, inCombat, myTurn, a, b, r, moved, max = strsplit("^", msg)
+        local _, inCombat, myTurn, a, b, r, moved, max, darts = strsplit("^", msg)
+        S.darts = tonumber(darts) or 0           -- Magic Missile darts still to send this turn (each recast free)
         S.inCombat = inCombat == "1"
         S.myTurn, S.action, S.bonus, S.reaction = myTurn == "1", a == "1", b == "1", r == "1"
         S.moved, S.moveMax = tonumber(moved) or 0, tonumber(max) or 0
@@ -4461,6 +4485,7 @@ local function OnMessage(msg)
         S.build = msg:match("^K%^[^%^]*%^[^%^]*%^[^%^]*%^(.*)$")
         S.background, S.created, S.skills = bg, created == "1", {}
         for name in string.gmatch(list or "", "[^,]+") do S.skills[name] = true end
+        DnD_BuildData = { background = bg, created = S.created, skills = S.skills, build = S.build }
         RenderSheet()
     elseif kind == "R" then
         OnRollMessage(msg)
@@ -4478,6 +4503,8 @@ local function OnMessage(msg)
         RenderQuest({ strsplit("^", msg) })
     elseif kind == "S" then
         S.sheet = ParseSheet({ strsplit("^", msg) })
+        DnD_SheetData = S.sheet
+        if DnD_OnSheet then DnD_OnSheet() end
         RenderSheet()
         RenderStrip()
         RefreshButtons()
@@ -4576,7 +4603,7 @@ BINDING_NAME_DND_SHEET = "Character Sheet"
 function DnD_EndTurn() Send("endturn") end
 function DnD_ToggleSheet()
     Send("sheet")
-    if sheet:IsShown() then sheet:Hide() else sheet:Show() end
+    if DnD_OpenSheetTab then DnD_OpenSheetTab() elseif sheet:IsShown() then sheet:Hide() else sheet:Show() end
 end
 
 -- (not "DND": that key is WoW's own Do Not Disturb - the chat box sets you Busy for anything registered under it, and

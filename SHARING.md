@@ -69,7 +69,7 @@ side.
 ### The new client (benilla-bg3, optional)
 
 Our build of benilla-wotlk, an open-source 3.3.5a client, beside `Wow.exe` (which stays the default). It runs our patch
-and addon and adds the tactical camera in fights (`/bg3cam`), the Coldridge intro (`/bg3intro`) and the D&D card on
+and addon and adds the tactical camera in fights (off; `/bg3cam` turns it on), the Coldridge intro (`/bg3intro`) and the D&D card on
 character creation. Play it with `Play-BG3-New.cmd`; friends tick "New client (beta)" in their launcher. The exe and
 the source of our changes (`benilla-bg3.bundle`, branch `bg3`; `VERSION.txt` says how to rebuild) come by Syncthing in
 `BG3Shared\kit\benilla\` - nobody needs Rust to play. Addon code for it is gated on `BG3_ClientVersion`
