@@ -30,6 +30,9 @@ the people who build the campaign, not the people who play it.
 
   Each class has its own look in each tribe, so no two classes in a party look alike (a multiclass hero looks like
   the class they have the most levels in). Wild Shape and disguises go over the top of that look and come off again.
+  Your tribe also has its own ways of doing things: some conversation options are only for one tribe, tagged with its
+  name, so a party of mixed tribes sees more ways through.
+- Each act ends in a hard fight. The friends you make and the trouble you sort out along the way can change how it goes.
 - The campaign runs from level 1 to level 8. Levels 7 and 8 bring 4th-level spells for the full spellcasters, new class
   features at level 7 (such as Evasion), and an ability score improvement or a feat at level 8.
 - Most problems have more than one way through: talk, sneak, disguise, sabotage or fight. What you choose carries

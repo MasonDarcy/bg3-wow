@@ -41,6 +41,13 @@ before.
 - **Conditional rewards**: a reward tuple can carry a story condition. It is how the titles for *how* the finale went
   work.
 - `IsRazorman()` and `Dnd.Campaign`, `Dnd.MaxLevel`, `Dnd.TownZones`.
+- **Allies in a lair** (2026-12-04): lair kinds `aid` (the party's friends strike one of the boss's side, its people
+  first, for `dice`) and `mend` (they heal the whole party `dice`), shown as **[Allies]** in the log.
+- **Lair stops are lists** (off if any entry holds) and can read the story: `story:<flag>` (off once it's set: a hazard
+  the party put right) and `if:<flag>` (off until it's set: a friend only some parties made).
+- **Tribe options**: a dialogue option's requirement can be a subrace (`Razorfen`, `Razormane`, `Bristleback`): the
+  tribe's own way of doing a thing, shown with the tribe as its tag.
+- **Advantage from the story**: an option's `adv` can name `story:<flag>` (a plan, an ally).
 
 ## 3. Architecture
 
@@ -76,7 +83,7 @@ The XP per zone takes a party from level 1 to level 8 exactly: 300 + 600 + 1800 
 | 301 | The Bare Clearing | social / investigation | Get Old Grumblesnout to tell what he saw (empathy, Insight or Intimidation) → `grumble_told` |
 | 302 | The Sledgers | social / wager | Goblin sledgers hauling leftovers: wager, persuade, or fight → `sacks_saved` |
 | 303 | The Snowman on the Ridge | investigation / disguise | Spot the disguised Kor'kron lookout; catch him or pump him for the Taurajo password → `lookout_caught`, `taurajo_known` |
-| 304 | The Spooked Boars | combat (or Animal Handling) | The camp's boars, loose in the snow |
+| 304 | **The Snoutmother's Rampage** (climax) | boss / two-step calm | Old Snoutmother, the Downs' sacred Agam'ar sow, crown over one eye and a lit lantern in her tusks. Calm her (Acrobatics with the `crown` clue, Animal Handling, or a Razormane squeal), then get the lantern off (Sleight of Hand, Athletics, Animal Handling; free with the rescued truffles or the Razorfen Procession Hymn) → `snoutmother_calmed`. Or the boss fight → `snoutmother_humbled` |
 | 305 | The Kor'kron Straggler | social / mercy | Grunt Thokk, left behind injured: spare him and learn whose orders (`thrall_named`, `thokk_spared`) or fight him |
 
 Main quest stages: **charge** (Elder Bramblewhisk) → **trail** (to Taurajo).
@@ -95,7 +102,7 @@ Main quest stages: **charge** (Elder Bramblewhisk) → **trail** (to Taurajo).
 | 313 | The Gift Stockade | heist / investigation | Read Ledger Pinchcoin's manifest (`manifest_read`: where the tree went) |
 | 314 | The Commander's Doubt | social | Persuade Commander Ahanu to look away (`taurajo_looks_away`); then the escort never comes |
 | 315 | The Kor'kron Escort | combat | **Absent** if `taurajo_looks_away` |
-| 316 | The Way Out | escape | Kennelmaster Grizzlerump: slip past (`escaped_quiet`) or fight (`escaped_loud`) |
+| 316 | **The Way Out** (climax) | boss / two-step escape | Kennelmaster Grizzlerump: past the kennel (thorn-mud Stealth, the clockwork boar, a bluff, the Bristleback straw-roll), then the last stretch as the alarm drum starts (Athletics, Deception, Sleight of Hand; free with Kragtusk's war-cry) → `escaped_quiet`. Or the boss fight |
 
 Main quest stage: **carver**. Side quest: **Three Tribes at One Fire** (begins here).
 
@@ -113,7 +120,7 @@ Main quest stage: **carver**. Side quest: **Three Tribes at One Fire** (begins h
 | 324 | Mankrik's Lament | social | Grieving Mankrik: a rider's pass for Orgrimmar (`rider_pass`) |
 | 325 | The Witchwing Thieves | combat | Harpies with the Crossroads' gifts |
 | 326 | The Grounded Wind Riders | social | Sky-Captain Zuvrak → `wind_riders_free` |
-| 327 | The Feast-Breaker | sabotage | Spoil the Venture Co. rocket for the Warchief → `fireworks_spoiled` (**removes a finale lair action**) |
+| 327 | **The Feast-Breaker** (climax) | boss / two-step sabotage | Spoil the Venture Co. rocket → `fireworks_spoiled` (**removes a finale lair action**). Talking the foreman out of it isn't the end: his gantry crew has lit the fuse (Athletics, Sleight of Hand, Deception; free with the Crossroads' bucket line or the Razorfen war-squeal). Or the boss fight: two phases, Act III's friends help |
 
 Main quest stages: **decree**, **crossroads**. Side quests: **The Great-father's Reindeer**, **Lanterns at the
 Crossroads**.
@@ -127,7 +134,7 @@ Crossroads**.
 | 330 | The Smokywood Wagon | trade / sleight | Nixxie's Winter Reveler costumes: buy, wager, Crossroads goodwill, Persuasion or Sleight of Hand → `reveler_costumes` |
 | 331 | The Tiragarde Powder | combat / heist | Kul Tiran black powder → `black_powder` |
 | 332 | The Orphans' Letters | social | Matron Gruffhild's letters for the Great-father → `letters_carried` |
-| 333 | The Dustwind Cultists | combat / social | Burning Blade scattered → `blade_scattered` (**removes the Fel Fire lair action**) |
+| 333 | **The Dustwind Ritual** (climax) | boss | Searer Krazz and the Burning Blade: a fight with a phase and a lair; Act IV's friends (Kreenig, Gar'Thok's grunts, the orphans' charms) help → `blade_scattered` (**removes the Fel Fire lair action**) |
 | 334 | The Planning Fire | **the choice** | Old Quillmother Sowtusk: choose one plan (below). Three tribes allied: title *of the Three Tribes* |
 
 Main quest stage: **plan**. Side quest: **Letters for the Warchief**.
@@ -158,6 +165,29 @@ Main quest stages: **inside**, **warchief**. Side quests: **The Warchief's Heart
 | Quilla's Lanterns | the Downs | the tree comes home | cookies |
 | The Warchief's Heart | Orgrimmar (Old Karg) | the white wolf carved | potion |
 
+### The act climaxes
+
+Every act ends on a boss with phases, its own hazards, and allies from that act's road (the lair's `aid` / `mend`
+entries, each `if:` a story flag). Hazards can be put right earlier in the act (`story:`). The climaxes pay the act's
+biggest XP; the totals per zone are unchanged.
+
+| Act | Climax | Phases | Hazards (put right by) | Allies (if) |
+|---|---|---|---|---|
+| I | 304 Old Snoutmother | The Crown Slips (50%) | Swinging Lantern, Frozen Wallow, Blind Charge, Piglets! | Grumblesnout (`grumble_told`), truffles (`sacks_saved`) |
+| II | 316 Kennelmaster Grizzlerump | Off the Chains (50%) | Taurajo Wakes (`taurajo_looks_away`), Snare Chain, the pack | Kragtusk (`razormane_allied`), the clockwork boar (`mangletooth_freed`), Hoggra's poultice (`bristleback_allied`) |
+| III | 327 Foreman Grizzik | Light It Anyway (60%), BIG BOOM (25%) | Powder Keg, Lantern Firebombs (`decorations_saved`), Sludge, Rocket Rain, hired hands | Zuvrak (`wind_riders_free`), Metzen (`metzen_freed`), Khan Ruuk (`kolkar_sworn`), the carol (`crossroads_rallied`) |
+| IV | 333 Searer Krazz | The Fel Gate Opens (50%) | Fel Fire, Shadow Chains, Dust Devil, initiates | Kreenig (`durotar_razormane`), Gar'Thok's grunts (`garthok_pass`), the orphans' charms (`letters_carried`) |
+| V | 342 The Warchief of Winter | see section 7 | | |
+
+### The quillboar
+
+The heroes are quillboar, and the scenes treat them that way: each tribe has its own options (no roll, the tribe as the
+requirement) - the Razorfen's Pine-Cone Hat and Procession Hymn, the Razormane's squeal, stare and spit-and-bow
+manners, the Bristleback's grub currency, thorn-mud tasting, tauren-calf impression and full-spine hugs. Thornfeast has
+customs of its own: the sacred sow who leads the procession, bark-wrapped gifts (a really good rock counts), and the
+Thornheart's bone-and-berry tinsel - a bone of everyone the tribe has lost, hung on the tree so the dead get a place at
+the feast. That last one is the key to the Warchief (section 7).
+
 ## 5. Branching
 
 **Three carry-over layers.**
@@ -180,6 +210,20 @@ Main quest stages: **inside**, **warchief**. Side quests: **The Warchief's Heart
 | The Sappers | `black_powder` | You come up under the Valley of Wisdom. The gate scene is a tunnel and a sentry, and 338 never happens |
 | The Gift | `durotar_razormane` | Kreenig's band delivers you as a present for the Warchief. You start inside the box |
 | Bold | always | You go by the front gate. The full gate scene (passes, Gar'Thok's word, bluff or fight) |
+
+**The heist pays off in the city.** Orgrimmar's scenes have doors that only the road opens (no roll):
+
+| Scene | Opened by |
+|---|---|
+| 335 Gate | the plan's own opening; Mankrik's rider pass; Gar'Thok's mark |
+| 336 Feast | the masquerade (the Revelers are the feast's booked entertainment); a Razormane eating a kodo rib |
+| 337 Fence | Pinchcoin's ledger page; posing as Grubjaw's tithe-men (`toll_passed`) |
+| 339 Cage | Metzen's bells; the sappers' last fistful of powder in the lock |
+| 340 Eitrigg | the orphans' letters; Gar'Thok's regards (`garthok_pass`) |
+| 341 Tree | the Great-father; Kreenig's band as "returns" (gift: unseen); the Revelers' "dressing room" (masque); the sappers' tunnel; Zuvrak's wind riders |
+| 342 Warchief | the letters, the bell, the wolf, the Thornheart's bones (`tree_saved`); the Intimidation has advantage for the bold plan |
+
+And in the finale's fight every plan brings its own ally, and most of the road's deeds take a hazard away (section 7).
 
 **Reputation.** Razorfen and Horde rep move with peace and fight endings across Acts II-V. The finale moves both the
 most.
@@ -297,44 +341,65 @@ the most.
 | Stat | Value |
 |---|---|
 | AC | 18 |
-| HP | 150 |
+| HP | 180 (for one player; x1.75 per extra player) |
 | Doomhammer | +9, 2d8+6 |
 | Lightning Bolt | +9, 3d8 |
 | Resistance | lightning |
-| Legendary actions | 1 |
+| Legendary actions | 2 a round (more for bigger parties) |
 
 He fights from the throne in Grommash Hold, wearing Great-father Winter's coat.
 
-**Talking first (node 34201).**
+**Talking: two steps to win him back (node 34201).**
 
-- Insight, the orphans' letters and the Great-father's bell each make him softer (the `softened` clue).
-- With the white wolf (`new_wolf`), a Persuasion check (DC 16, with advantage if he is softened) can give **peace**.
-  - On success he takes off the coat and comes to the feast. This sets `thrall_redeemed` and gives the title *the
-    Merry*.
-  - On failure it comes to a **fight**.
-- Intimidation (DC 18) gives **sour**: he gives everything back and won't look at you. This sets `thrall_grudging` and
-  gives half XP.
+1. Soften him: Insight, the orphans' letters, the Great-father's bell, or the Thornheart's bones (with the tree saved:
+   free for a Razorfen, Religion DC 13 for anyone else; it also gives the `bones_told` clue).
+2. Give him Mangletooth's carved wolf (`new_wolf`) and persuade him (Persuasion DC 16, advantage if softened). On a
+   failure it comes to a **fight**.
+3. He asks what to do with the empty place beside him at the feast (34213). Answer with the Thornheart's bones (hang
+   the wolf on the tree; needs `bones_told`), the Great-father (if he's with you), Persuasion DC 15 (advantage if
+   softened) or Insight DC 14 (sit beside him). Success: **peace** - he takes off the coat and comes to the feast
+   (`thrall_redeemed`, title *the Merry*). Failure: a **fight**.
+
+- Intimidation (DC 18; advantage with the bold plan) gives **sour**: he gives everything back and won't look at you
+  (`thrall_grudging`, half XP).
 - Otherwise it is a **fight**. Winning sets `thrall_beaten` and gives the title *Bane of Winter's Warchief*.
 
-**Phases (each happens once):**
+**Three stages (each phase happens once):**
 
-1. **The Disguise Tears**, at 60% HP. The coat splits and he becomes Thrall. He heals 2d10.
-2. **Winter's Wrath**, at 30% HP. Snow and lightning. He heals 1d10.
+1. **The coat** (100-66%): Exploding Presents, Winter's Grip.
+2. **The Disguise Tears** at 66%: the coat splits and he becomes Thrall; heals 2d10.
+3. **Winter's Wrath** at 33%: the storm, in the shape of wolves; heals 2d10. Chain Lightning, the Doomhammer Falls, the
+   grief-wolves and their howl all wait for it.
 
-**Lair actions** (one per round at the top of the round, picked at random from those still on, never the same twice
-running):
+**Lair actions** (one a round at the top of the round, picked at random from those still on, never the same twice
+running). The friends the party made share the same slot, so every ally is also one fewer hazard a round:
 
 | Lair action | Effect | Off when |
 |---|---|---|
-| Exploding Presents | 3d6 fire burst (the hoard catches) | until phase 1 (only once the coat is in the fire) |
-| Kor'kron Honor Guard | calls up to 2 | the Snowfall Sentries (338) were cleared |
-| Feast-Breaker | 3d6 fire burst | the Venture Co. rocket (327) was spoiled |
-| Winter's Grip | cold grip, STR save DC 15 (frost from the coat) | from phase 1 on (it goes with the coat) |
-| Chain Lightning | 3d8 burst | until phase 2 (Winter's Wrath) |
-| Fel Fire | 3d6 fire burst | the Burning Blade (333) was scattered |
+| Exploding Presents | 3d6 fire burst | from phase 1 on |
+| Kor'kron Honor Guard | calls up to 2 (parties of 2+) | Snowfall Sentries (338) cleared, **or** the sappers' plan, **or** the Valley fed (336) |
+| Feast-Breaker | 3d6 fire burst | the Venture Co. rocket (327) spoiled |
+| Winter's Grip | STR save DC 15 or restrained | before phase 1 only; off if the Great-father is free (339) |
+| Fel Fire | 3d6 fire burst | the Burning Blade (333) scattered |
+| Kor'kron Volley | 2d8 piercing burst | the masquerade (the gallery sang along at the gate) |
+| Grief-Wolves | calls up to 2 storm wolves (parties of 2+) | until phase 2; off if Mangletooth carved the wolf |
+| Howl of the Storm | 2d8 cold, WIS save, wide | until phase 2; off if Mangletooth carved the wolf |
+| Chain Lightning | 3d8 burst | until phase 2 |
+| The Doomhammer Falls | 4d6 thunder burst | until phase 2 |
 
-What you did earlier changes how hard the finale is. A party that spoiled the rocket, scattered the cult and cleared
-the sentries faces only the Warchief's own winter.
+| Ally | Effect | Only if |
+|---|---|---|
+| Kreenig's Surprise | 3d8 to one of his side | the Giant Gift plan |
+| The Last Keg | 4d6 fire to one of his side | the sappers' plan |
+| The Revelers' Chorus | heals the party 2d8 | the masquerade |
+| The City at the Door | heals the party 2d8 | the bold plan |
+| The Great-father's Laugh | heals the party 2d6 | the Great-father freed |
+| The Greench Drops In | 3d10 to one of his side | the Greench befriended (321) |
+| Metzen | 2d10 to one of his side | Metzen freed (318) |
+| Zuvrak's Wind Riders | 2d8 to one of his side | the wind riders freed (326) |
+
+A party that came the hard way faces up to ten hazards and one ally. One that prepared everything faces two or three
+hazards and up to six friends.
 
 ## 8. Achievements and rewards
 

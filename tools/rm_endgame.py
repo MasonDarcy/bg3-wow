@@ -7,11 +7,13 @@ CONTACTS   the contacts (tools/rm_villagers.py): entry -> (cloned from, name, su
            friendly look-alike of a stock creature, standing where the stock spawns stood (tools/treat_anchors.py)
 GRAVEYARDS (zone area id, map, x, y, z, Brother Marrow's o): a death in Orgrimmar is raised by its bank
 """
+import rm_act1
 import rm_act2
+import rm_act3
 import rm_act4
 import rm_act5
 
-CAPITALS = [rm_act2, rm_act4, rm_act5]
+CAPITALS = [rm_act1, rm_act2, rm_act3, rm_act4, rm_act5]          # every act ends on a boss with a lair
 KEEPERS = {}
 PORTALS = {}
 CONTACTS = {

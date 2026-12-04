@@ -16,7 +16,8 @@ north: a heist, a rescue, and a way out.
   313 The Gift Stockade        the goblin quartermaster and her manifest (talk; where the tree went)
   314 The Commander's Doubt     Commander Ahanu Highwind, who doesn't like his orders (talk)
   315 The Kor'kron Escort       the escort come to take the toymaker north (fight; gone if the commander looks away)
-  316 The Way Out               the kennelmaster on the north road, and his hyenas (talk)
+  316 The Way Out               the kennelmaster on the north road, his hyenas, and the alarm going up behind you
+                                (the act's climax: two steps to slip out, or a boss fight with a lair - LAIR below)
 """
 from dialogue_defs import (END, FIGHT, PEACE, SOUR, AMBUSH, EXCLAIM, LAUGH, NO, ROAR, RUDE, BOW, ONCE, need,  # noqa: F401
                            wager, pay, retell)
@@ -67,8 +68,8 @@ STATS = {
               "2d6+4", "Bludgeoning", "", 0, "", "Bludgeoning", 0, 400, ""),
     9100022: ("Kor'kron Escort - the Warchief's guard", 15, 26, 9, 16, 11, 14, 9, 10, 9, "Battle Axe", 5, "1d10+3",
               "Slashing", "Throwing Axe", 5, "1d6+3", "Slashing", 12, 200, ""),
-    9100023: ("Kennelmaster Grizzlerump - an orc beast-keeper", 13, 28, 9, 15, 13, 14, 9, 13, 10, "Spiked Whip", 5,
-              "1d8+3", "Slashing", "Net", 4, "1d4", "Bludgeoning", 9, 200, ""),
+    9100023: ("Kennelmaster Grizzlerump - an orc beast-keeper", 14, 42, 9, 16, 13, 15, 9, 13, 10, "Spiked Whip", 5,
+              "1d8+3", "Slashing", "Net", 5, "1d4+1", "Bludgeoning", 9, 300, ""),
     4127: ("Hecklefang Hyena - a camp hyena", 12, 15, 12, 13, 14, 12, 2, 12, 6, "Bite", 4, "1d6+2", "Piercing", "", 0,
            "", "Piercing", 0, 50, ""),
 }
@@ -106,17 +107,17 @@ ENCOUNTERS = [
         (G + 161, 9100018, -2386.0, -1896.0, 95.9, 2.60),
         (G + 162, 9100019, -2388.6, -1891.1, 95.8, 5.80),
     ]),
-    (313, TAURAJO, "The Gift Stockade", 10, 30, 300, 0, "", [
+    (313, TAURAJO, "The Gift Stockade", 10, 30, 250, 0, "", [
         (G + 171, 9100020, -2318.2, -2004.1, 95.8, 2.40),
     ]),
-    (314, TAURAJO, "The Commander's Doubt", 10, 30, 300, 0, "", [
+    (314, TAURAJO, "The Commander's Doubt", 10, 30, 250, 0, "", [
         (G + 181, 9100021, -2255.2, -1925.3, 92.3, 3.30),
     ]),
     (315, TAURAJO, "The Kor'kron Escort", 13, 30, 300, 0, "", [
         (G + 191, 9100022, -2227.5, -1758.6, 91.8, 3.80),
         (G + 192, 9100022, -2222.0, -1764.0, 91.8, 3.80),
     ]),
-    (316, TAURAJO, "The Way Out", 11, 30, 250, 0, "", [
+    (316, TAURAJO, "The Way Out", 11, 30, 350, 0, "", [
         (G + 201, 9100023, -2486.0, -1782.4, 93.3, 0.20),
         (G + 202, 4127, -2481.0, -1777.0, 93.3, 0.20),
         (G + 203, 4127, -2481.0, -1788.0, 93.3, 0.20),
@@ -131,7 +132,7 @@ SETTINGS = {
     312: {"patience": 3, "snap": 31290, "meter": "Temper"},
     313: {"patience": 2, "snap": 31390, "meter": "Patience"},
     314: {"patience": 3, "snap": 31490, "meter": "Patience", "sour": 31480},
-    316: {"patience": 2, "snap": 31690, "meter": "Suspicion"},
+    316: {"patience": 3, "snap": 31690, "meter": "The Alarm"},
 }
 START = {
     306: (30601, "The Razormane fire is cold. Spears are stacked by it, waiting."),
@@ -155,6 +156,7 @@ def kragtusk_hub():
         ("(Set the Razormane war-totem you found at his feet.)", "", 0, 30607, 30607, "",
          need("found:razormane_totem", once=True)),
         ("The Warchief himself sent us to talk peace with the Razormane.", "Deception", 14, 30608, 30605, "", ONCE),
+        ("(Spit on his snow. Then bow. Razormane manners, both halves.)", "", 0, 30609, 30609, "Razormane", ONCE),
         ("Attack.", "", 0, FIGHT, FIGHT, ""),
         ("Leave the Razormane to their war.", "", 0, END, END, ""),
     ]
@@ -185,6 +187,7 @@ def hoggra_hub():
         ("(Show her Mangletooth's little carved boar from the feast clearing.)", "", 0, 30907, 30907, "",
          need("found:carved_boar", once=True)),
         ("(Help her stir the mud-pots - they're heavy and she's old.)", "Athletics", 13, 30908, 30906, "", ONCE),
+        ("(Taste the thorn-mud. Critically.)", "", 0, 30909, 30909, "Bristleback", ONCE),
         ("Attack.", "", 0, FIGHT, FIGHT, ""),
         ("Leave the seer to her brewing.", "", 0, END, END, ""),
     ]
@@ -201,6 +204,8 @@ def gate_hub():
         ("(Go round the palisade, away from the torches.)", "Stealth", 13, 31108, 31107, "", ONCE),
         ("A toymaker in a cage on Winter Veil. Is that the Earthmother's way?", "Persuasion", 15, 31109, 31107, "",
          need("", adv="uneasy", once=True)),
+        ("(Explain, very slowly, that you are a large and unusually bristly tauren calf.)", "", 0, 31110, 31110,
+         "Bristleback", ONCE),
         ("Attack.", "", 0, FIGHT, FIGHT, ""),
         ("Back away from the gate.", "", 0, END, END, ""),
     ]
@@ -255,14 +260,30 @@ def ahanu_hub():
 def kennel_hub():
     return [
         ("(Watch the hyenas.)", "Animal Handling", 12, 31602, 31603, "", ONCE),
-        ("(Walk past downwind, under the thorn-mud.)", "", 0, 31604, 31604, "", need("thorn_mud", once=True)),
+        ("(Walk past downwind, under the thorn-mud.)", "Stealth", 12, 31604, 31607, "",
+         need("thorn_mud", adv="thorn_mud", once=True)),
         ("(Let Mangletooth wind up the clockwork boar he's been carving and send it rattling into the dark.)", "", 0,
          31605, 31605, "", need("story:mangletooth_freed", once=True)),
+        ("(Roll in the kennel straw until you smell exactly like a hyena.)", "", 0, 31609, 31609, "Bristleback",
+         ONCE),
         ("Escort's late, kennelmaster. We're taking the prisoner on ourselves. Warchief's orders.", "Deception", 15,
          31606, 31607, "", ONCE),
-        ("(Keep to the shadows of the kennel wall.)", "Stealth", 14, 31608, 31607, "", ONCE),
+        ("(Keep to the shadows of the kennel wall.)", "Acrobatics", 14, 31608, 31607, "", ONCE),
         ("Attack.", "", 0, FIGHT, FIGHT, ""),
         ("Wait for a better moment.", "", 0, END, END, ""),
+    ]
+
+
+def last_stretch_hub():
+    # the second step: the north road is right there, and the camp's alarm drum has started
+    return [
+        ("(Run for it - Mangletooth on your back, and don't look round.)", "Athletics", 14, 31621, 31625, "", ONCE),
+        ("(Point back at the camp: 'The prisoner's loose! He went THAT way!')", "Deception", 14, 31622, 31625, "",
+         need("", adv="distract", once=True)),
+        ("(Unclip the hyenas' chains from the post as you pass.)", "Sleight of Hand", 13, 31623, 31625, "", ONCE),
+        ("(Give the Razormane war-cry. Kragtusk's warband is out there in the dark.)", "", 0, 31624, 31624, "",
+         need("story:razormane_allied", once=True)),
+        ("Attack.", "", 0, FIGHT, FIGHT, ""),
     ]
 
 
@@ -294,6 +315,12 @@ DIALOGUE = {
     30608: ("\"The WARCHIEF?\" Kragtusk's laugh is ugly. \"Then the Warchief can talk to my axe.\" But he's thinking now, "
             "and he lowers it. \"Get out of my sight. We'll do our own talking at Taurajo.\" The Razormane go back to "
             "their fire, and nobody marches anywhere tonight.", [("(Go.)", "", 0, SOUR, SOUR, "")], say(emote=RUDE)),
+    30609: ("You spit on Kragtusk's snow. The war-fire goes silent; spears come up all round. Then you bow - deep, the "
+            "old way, tusks to the ground. A long moment. Kragtusk's face does something complicated. \"Spit and "
+            "bow,\" he says. \"Spit and BOW. Nobody's done that since my grandsire's day.\" He hauls you up by the "
+            "shoulder and roars at his warriors. \"This one has MANNERS! We don't burn Taurajo - we fetch the old "
+            "toymaker home. Razorfen: when you go in, the Razormane are at your back.\"",
+            [("Lok'tar, Razormane.", "", 0, PEACE, PEACE, "")], say(emote=ROAR, story="razormane_allied")),
     30690: ("\"ENOUGH!\" Kragtusk roars, and his warband comes for you.", [("Fight.", "", 0, FIGHT, FIGHT, "")],
             say(emote=ROAR)),
 
@@ -357,6 +384,12 @@ DIALOGUE = {
             "with her staff. When it's done she sits, puffing, and looks at you properly. \"Strong back, good manners. "
             "What do you want, Razorfen?\" You tell her. She hands you a gourd of mud without a word.",
             [("Thank you, seer.", "", 0, PEACE, PEACE, "")], say(sets="thorn_mud", story="bristleback_allied")),
+    30909: ("You dip a finger in the thorn-mud and taste it. Thoughtfully. It tastes like a swamp died in a boot. "
+            "\"Needs more beetle,\" you say. Hoggra stares at you - and then cackles until she has to sit down. \"It's "
+            "for WEARING, you lump. Rub it in your bristles.\" She ladles you a gourd anyway, still wheezing. \"More "
+            "beetle. Hah! A Bristleback after my own heart. Tell the Razorfen the Bristleback remember.\"",
+            [("(More beetle next time.)", "", 0, PEACE, PEACE, "")], say(emote=LAUGH, sets="thorn_mud",
+                                                                       story="bristleback_allied")),
     30990: ("\"Enough!\" Hoggra flicks her staff, and boiling mud comes flying.", [("Fight.", "", 0, FIGHT, FIGHT, "")],
             say(emote=ROAR)),
 
@@ -384,6 +417,10 @@ DIALOGUE = {
     31109: ("Stormhoof's face works. Tallgrass looks at the ground. \"The Earthmother,\" Stormhoof says at last, "
             "\"doesn't keep cages.\" He steps aside. \"We didn't see you. We didn't see anything tonight.\"",
             [("Thank you, brave.", "", 0, PEACE, PEACE, "")], say(story="gate_quiet")),
+    31110: ("You explain, very slowly and clearly, that you are a tauren calf. A large one. Unusually bristly. The braves "
+            "look at you. They look at each other. \"He has got horns,\" Tallgrass says doubtfully. \"Those are tusks.\" "
+            "\"Same thing, near enough.\" Stormhoof rubs his eyes. \"Nobody tells us anything. In you go, calf.\"",
+            [("(Moo, gratefully.)", "", 0, PEACE, PEACE, "")], say(story="gate_quiet")),
     31180: ("\"Go away,\" Stormhoof says, tired. \"Please.\" You go round, the long way.",
             [("(Go round.)", "", 0, SOUR, SOUR, "")], say()),
     31190: ("\"Intruders!\" Stormhoof bellows, and the braves come at you.", [("Fight.", "", 0, FIGHT, FIGHT, "")],
@@ -496,20 +533,41 @@ DIALOGUE = {
             "their master with them.", kennel_hub(), narr(sets="distract")),
     31603: ("Two hyenas, a lot of teeth, and a man who loves them.", kennel_hub(), narr(patience=-1)),
     31604: ("You pass the kennel downwind under the stinking thorn-mud, close enough to touch. The hyenas lift their "
-            "noses, sniff - Barrens, grass, nothing - and settle again. You're through.",
-            [("(Out into the night.)", "", 0, PEACE, PEACE, "")], narr(story="escaped_quiet")),
+            "noses, sniff - Barrens, grass, nothing - and settle again. You're past. And then, behind you in the camp, "
+            "the alarm drum starts: somebody has found the empty cage.", last_stretch_hub(), narr()),
     31605: ("Mangletooth grins and winds the little clockwork boar - a whittled thing with a spring from a goblin "
             "lantern - and sets it down on the road. It goes rattling off into the dark squeaking. Both hyenas go after "
-            "it in a frenzy, and the kennelmaster goes after them, shouting. You walk out of Taurajo with the toymaker "
-            "laughing under his breath.", [("(Out.)", "", 0, PEACE, PEACE, "")],
-            narr(leaves="0", story="escaped_quiet")),
+            "it in a frenzy. The kennelmaster doesn't. He watches them go, sighs, and turns back to the road - and to "
+            "you. Behind you, in the camp, the alarm drum starts up.", last_stretch_hub(), narr(sets="distract")),
     31606: ("\"Warchief's orders?\" Grizzlerump frowns, then shrugs. \"Better you than me. It's bitter out there.\" "
-            "He hauls the hyenas aside, and you walk the toymaker out under his nose.",
-            [("(Walk.)", "", 0, PEACE, PEACE, "")], say(story="escaped_quiet")),
+            "He hauls the hyenas aside - and then the alarm drum starts up in the camp behind you, and he frowns. "
+            "\"Hang on. Where's your writ?\"", last_stretch_hub(), say()),
     31607: ("A hyena's head snaps round. Its hackles rise.", kennel_hub(), narr(patience=-1)),
     31608: ("You keep to the black shadow of the kennel wall, one step at a time, and the hyenas never turn their "
-            "heads. The road north is open.", [("(Away.)", "", 0, PEACE, PEACE, "")], narr(story="escaped_quiet")),
-    31690: ("\"Get 'em, girls!\" The chains come off.", [("Fight.", "", 0, FIGHT, FIGHT, "")], say(emote=ROAR)),
+            "heads. You're past - and behind you the alarm drum starts up. The camp is waking.", last_stretch_hub(),
+            narr()),
+    31609: ("You roll in the kennel straw until your eyes water. The hyenas lift their heads, sniff, and decide you are "
+            "a very large, very ugly hyena with poor manners. One of them licks your ear. Grizzlerump looks straight at "
+            "you, shrugs, and goes back to whittling. You're past - and then the alarm drum starts up behind you.",
+            last_stretch_hub(), narr()),
+    31621: ("You run. Mangletooth clings to your bristles, whooping like a pup. Behind you the drum booms, torches "
+            "swing, somebody shouts - and then there's nothing behind you but snow, and the north road, and the stars.",
+            [("(North.)", "", 0, PEACE, PEACE, "")], narr(story="escaped_quiet")),
+    31622: ("\"THAT way?\" Grizzlerump spins round, sees the torches, sees the empty cage, and is off toward it at a "
+            "run with both hyenas yelping at his heels. You walk out of Taurajo with the man who's looking for you "
+            "running the other way.", [("(Walk.)", "", 0, PEACE, PEACE, "")], narr(leaves="0", story="escaped_quiet")),
+    31623: ("Two clips, as you pass. The hyenas notice they're free a heartbeat after you do, and go off after anything "
+            "that smells of supper - which is the camp's smokehouse. Grizzlerump goes after them, howling their names. "
+            "Nobody is guarding the road at all.", [("(Out.)", "", 0, PEACE, PEACE, "")],
+            narr(leaves="0", story="escaped_quiet")),
+    31624: ("Your war-cry goes out over the snow, and from the dark the Razormane answer it - and come, a whole warband "
+            "of red-dyed bristles, howling, through the kennel fence and out the other side, kicking over everything a "
+            "kennel has. This is the most fun Kragtusk has had all winter. In the chaos, you walk out of Taurajo.",
+            [("(Lok'tar, Razormane!)", "", 0, PEACE, PEACE, "")], narr(leaves="0", story="escaped_quiet")),
+    31625: ("A hyena yelps. Grizzlerump's head comes round. The drum is louder.", last_stretch_hub(),
+            narr(patience=-1)),
+    31690: ("\"Get 'em, girls!\" The chains come off, and the alarm drum booms behind you.",
+            [("Fight.", "", 0, FIGHT, FIGHT, "")], say(emote=ROAR)),
 }
 
 OUTCOMES = {
@@ -564,11 +622,32 @@ def tells(dialogue, settings):
     retell(dialogue, settings, 316, [
         (0, "Two hyenas pace at the end of their chains."),
         (12, "Their noses work at the wind, and they jerk round at anything that moves - bored, and cold.", "distract"),
-    ], fits=[("(Let Mangletooth wind up", "distract")])
+    ], fits=[("(Let Mangletooth wind up", "distract")], clashes=["(Keep to the shadows"])
 
 # a levelled zone with a reward on top (tools/endgame.py): the title for getting Mangletooth out without a fight, and
 # however he got out, the Spirit of the Wind - his thanks: Agamaggan's wind at the heroes' backs
 LEVELLED = True
-LAIR = {}
+LAIR = {
+    # the act's climax: the way out of Taurajo, with the camp waking behind you
+    316: [
+        ("phase", "Off the Chains", "Grizzlerump kicks the kennel gate wide open, and everything inside it with teeth "
+         "comes out.", "1d8", "Piercing", "DEX", 0, 0.0, 0, 50, ""),
+        ("burst", "Taurajo Wakes", "Arrows from the stockade wall, loosed at the noise by braves who can't see what "
+         "they're shooting at.", "2d6", "Piercing", "DEX", 12, 3.0, 0, 0, "story:taurajo_looks_away"),
+        ("grip", "Snare Chain", "A loose kennel chain whips across the snow and snarls round someone's legs.", "",
+         "Bludgeoning", "STR", 12, 3.0, 0, 0, ""),
+        ("burst", "The Pack Piles In", "The freed hyenas go for whoever is nearest, all at once.", "2d6", "Piercing",
+         "DEX", 12, 2.5, 0, 0, "before:1"),
+        ("call", "The Kennel Empties", "Another hyena slinks out of the kennel, grinning.", "", "Piercing", "DEX", 0,
+         0.0, 4127, 2, "before:1"),
+        ("aid", "Kragtusk's Warband", "Razormane war-cries from the dark: Kragtusk's tuskers hit the kennel fence from "
+         "the other side.", "2d6", "Slashing", "DEX", 0, 0.0, 0, 0, "if:razormane_allied"),
+        ("aid", "The Clockwork Boar", "Mangletooth winds his little clockwork boar and sends it squealing across the "
+         "snow. The hyena that catches it gets a spring in the face.", "1d8", "Bludgeoning", "DEX", 0, 0.0, 0, 0,
+         "if:mangletooth_freed"),
+        ("mend", "Hoggra's Poultice", "The thorn-mud Seer Hoggra gave you stings like fury and closes cuts like "
+         "stitches.", "1d6+1", "Bludgeoning", "DEX", 0, 0.0, 0, 0, "if:bristleback_allied"),
+    ],
+}
 REWARDS = {312: [(0, 0, 0, 185, "story:cage_quiet"),                 # Friend of Mangletooth
                  (0, 0, 0, 0, "story:mangletooth_freed", 202001)]}  # Spirit of the Wind (tools/endgame.py SPIRIT_OF_THE_WIND)

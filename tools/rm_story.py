@@ -82,6 +82,10 @@ CORPSE_RANGE = (9100160, 9100189)
 
 # what the Barrens, Durotar and Orgrimmar say about it: (dnd zone or 0 for anywhere, condition, line)
 RUMORS = [
+    (40, "story:snoutmother_calmed", "\"Old Snoutmother's asleep in the feast-pit with the pups on her. Somebody calmed "
+                                     "her down without a scratch on her. Sacred sow, you know.\""),
+    (40, "story:snoutmother_humbled", "\"Somebody knocked the sacred sow flat. She's sulking. Nobody's going near her "
+                                      "till spring.\""),
     (0, "story:mangletooth_taken,!story:mangletooth_freed",
      "\"They say the Kor'kron took a quillboar carver south to Taurajo, in chains. For carving toys, if you'll credit it.\""),
     (42, "story:mangletooth_freed", "\"The quillboar carver's gone from the stockade - and nobody heard a thing.\""),

@@ -11,7 +11,8 @@ are shut to the others (tools/rm_act5.py).
   330 The Smokywood Wagon       a goblin with a wagon of costumes nobody can sell (talk; the Revelers' Masquerade)
   331 The Tiragarde Powder      Kul Tiran marines and their black powder (fight; the Sappers' Road)
   332 The Orphans' Letters      Razor Hill's orphans wrote to Great-father Winter (talk)
-  333 The Dustwind Cultists     the Burning Blade, waiting for the feast night (fight; one of the Warchief's lair actions)
+  333 The Dustwind Ritual       Searer Krazz and the Burning Blade, waiting for the feast night (the act's climax: a
+                                boss fight with phases and a lair; clearing it takes a lair action off the Warchief)
   334 The Planning Fire         Old Quillmother Sowtusk and the choice (talk; plan_masque / plan_sappers / plan_gift /
                                 plan_bold)
 """
@@ -26,6 +27,7 @@ NPCS = {
     9100054: (13420, "Nixxie Copperpinch", "Smokywood Pastures", [13344], (0, 0, 0)),
     9100055: (14451, "Matron Gruffhild", "Razor Hill Orphanage", [14499], (0, 0, 0)),
     9100056: (4421, "Old Quillmother Sowtusk", "Razorfen", [4642], (0, 0, 0)),
+    9100057: (3204, "Searer Krazz", "Burning Blade", [240], (0, 0, 0)),
 }
 
 STATS = {
@@ -47,6 +49,8 @@ STATS = {
            "Slashing", "", 0, "", "Slashing", 0, 450, "Fire"),
     3198: ("Burning Blade Apprentice - a fel caster", 13, 40, 9, 10, 14, 13, 16, 12, 13, "Dagger", 5, "1d4+3",
            "Piercing", "Fel Bolt", 7, "3d8", "Fire", 18, 450, "Fire"),
+    9100057: ("Searer Krazz - the Burning Blade's fire-priest in Dustwind Cave", 15, 85, 9, 14, 14, 15, 13, 12, 16,
+              "Burning Blade", 7, "1d10+4", "Fire", "Fel Bolt", 7, "3d8", "Fire", 18, 1200, "Fire"),
     9100056: ("Old Quillmother Sowtusk - a Razorfen elder", 13, 40, 9, 9, 11, 13, 14, 17, 15, "Thorn Staff", 4, "1d6+1",
               "Bludgeoning", "Bramble Bolt", 7, "3d8", "Piercing", 18, 600, ""),
 }
@@ -58,20 +62,21 @@ ENCOUNTERS = [
         (G + 502, 9100052, 467.0, -4303.0, 25.2, 1.60),
         (G + 503, 9100052, 455.0, -4293.0, 25.2, 1.40),
     ]),
-    (329, ZONE_ID, "Gar'Thok's Garrison", 10, 30, 1500, 0, "", [
+    (329, ZONE_ID, "Gar'Thok's Garrison", 10, 30, 1300, 0, "", [
         (G + 511, 9100053, 217.1, -4716.4, 15.5, 0.10),
     ]),
-    (330, ZONE_ID, "The Smokywood Wagon", 10, 28, 1300, 0, "", [
+    (330, ZONE_ID, "The Smokywood Wagon", 10, 28, 1200, 0, "", [
         (G + 521, 9100054, 442.7, -4846.0, 27.9, 2.60),
     ]),
-    (331, ZONE_ID, "The Tiragarde Powder", 13, 30, 1500, 0, "", [
+    (331, ZONE_ID, "The Tiragarde Powder", 13, 30, 1300, 0, "", [
         (G + 531, 3129, -271.6, -5116.3, 21.1, 1.20),     # the courtyard, not the keep's upper floor (a stair
         (G + 532, 3128, -268.2, -5120.5, 24.3, 1.40),     # climb mid-fight stalled the playthrough at round 79)
     ]),
-    (332, ZONE_ID, "The Orphans' Letters", 10, 28, 1200, 0, "", [
+    (332, ZONE_ID, "The Orphans' Letters", 10, 28, 1100, 0, "", [
         (G + 541, 9100055, 219.7, -4614.9, 17.0, 4.70),
     ]),
-    (333, ZONE_ID, "The Dustwind Cultists", 13, 30, 1200, 0, "", [
+    (333, ZONE_ID, "The Dustwind Ritual", 13, 30, 1800, 0, "", [
+        (G + 553, 9100057, 784.0, -4775.5, 36.7, 2.70),
         (G + 551, 3197, 781.0, -4772.9, 36.7, 2.80),
         (G + 552, 3198, 787.0, -4778.0, 36.7, 2.60),
     ]),
@@ -106,6 +111,8 @@ def kreenig_hub():
         ("Orgrimmar has your tree too, Kreenig - every tree in the Barrens, if the Warchief gets his way.",
          "Deception", 16, 32807, 32805, "", ONCE),
         ("(Challenge him to the Razormane spear-dance.)", "Acrobatics", 16, 32808, 32805, "", ONCE),
+        ("(Start the Razormane hunger-song. Every Razormane pup knows it. It is mostly growling.)", "", 0, 32809,
+         32809, "Razormane", ONCE),
         ("Attack.", "", 0, FIGHT, FIGHT, ""),
         ("Leave the Razormane be.", "", 0, END, END, ""),
     ]
@@ -137,6 +144,8 @@ def nixxie_hub():
         ("End the decree and Smokywood sells out by midnight. Help us do it.", "Persuasion", 15, 33007, 33005, "",
          need("", adv="stuck", once=True)),
         ("(While she counts, lift a crate off the back.)", "Sleight of Hand", 16, 33008, 33005, "", ONCE),
+        ("(Try on a Winter Reveler costume. Quills through the beard and all. Strike a pose.)", "", 0, 33009, 33009,
+         "Bristleback", ONCE),
         ("Attack.", "", 0, FIGHT, FIGHT, ""),
         ("Leave her to her wagon.", "", 0, END, END, ""),
     ]
@@ -196,6 +205,12 @@ DIALOGUE = {
             "neither do you - and you don't drop one, and the band beats the rhythm on their shields. Kreenig is on his "
             "feet before you've finished. \"Where did a Razorfen learn THAT?\" He grips your arm. \"Anything you need.\"",
             [("Thornfeast, Kreenig.", "", 0, PEACE, PEACE, "")], say(emote=CHEER, story="durotar_razormane")),
+    32809: ("You start the hunger-song - low, then lower, the growl every Razormane pup learns before it can walk - and "
+            "on the second verse a battleguard joins in, then another, then the whole thin camp, until the red rocks "
+            "hum with it. Kreenig growls the last line himself, eyes shut. When it's done he looks at you a long time. "
+            "\"Razorfen don't know that song,\" he says. \"You do. So you're ours, whatever bristles you wear.\" He "
+            "stands. \"Whatever you need carrying, smashing or shouting at. We're in.\"",
+            [("Thornfeast, Kreenig.", "", 0, PEACE, PEACE, "")], say(emote=ROAR, story="durotar_razormane")),
     32880: ("\"Go away, Razorfen.\" Kreenig turns back to his bone.", [("(Go.)", "", 0, SOUR, SOUR, "")], say()),
     32890: ("\"Enough!\" Kreenig comes up off the ground with his glaive.", [("Fight.", "", 0, FIGHT, FIGHT, "")],
             say(emote=ROAR)),
@@ -253,6 +268,11 @@ DIALOGUE = {
             "them.\"", [("Deal.", "", 0, PEACE, PEACE, "")], say(story="reveler_costumes")),
     33008: ("A crate of costumes comes off the back of the wagon while she's licking her pencil. She never notices. You "
             "almost feel bad about it.", [("(Almost.)", "", 0, PEACE, PEACE, "")], narr(story="reveler_costumes,lean-1")),
+    33009: ("You pull on a red coat, a white beard and a cap with a bell on, quills sticking out through all of it, and "
+            "strike a pose on the wagon's tailboard. Nixxie stares. Then she laughs so hard she falls off the box. "
+            "\"That's it,\" she wheezes from the snow. \"That's the ADVERT. 'Smokywood Pastures: so festive, even the "
+            "quillboar want in.'\" She shoves a whole crate at you. \"Take them. Wear them in Orgrimmar. Stand where the "
+            "light's good.\"", [("(Hold the pose.)", "", 0, PEACE, PEACE, "")], say(emote=LAUGH, story="reveler_costumes")),
     33090: ("\"Thieves!\" Nixxie's popper pistol comes out from under the seat, spitting candy-striped shot.",
             [("Fight.", "", 0, FIGHT, FIGHT, "")], say(emote=ROAR)),
 
@@ -290,15 +310,21 @@ DIALOGUE = {
 
     # ------------------------------------------------------------------ 334 The Planning Fire
     33401: ("In the red rocks west of Razor Hill, under an overhang out of the wind, the Razorfen have made a camp. "
-            "Old Quillmother Sowtusk - the eldest of the Downs, carried all the way here in a litter - sits by the fire "
-            "wrapped in hides, and the allies you've gathered sit round her. Orgrimmar's lights glitter on the hills to "
-            "the north. / \"Well, little ones.\" The Quillmother's voice is like dry leaves. \"You've come a long way. "
-            "Now: how do we go in?\"", planning_hub(), say()),
+            "Old Quillmother Sowtusk - the eldest of the Downs, carried all the way here in a litter by four pups who "
+            "would like that noted - sits by the fire wrapped in hides. In front of her, drawn in the mud with a stick, "
+            "is Orgrimmar: the gate is a twig, the Kor'kron are acorns, and Grommash Hold is a pine cone with a very "
+            "small paper crown on it. Somebody keeps eating the acorns. / \"Well, little ones.\" The Quillmother taps "
+            "the pine cone with her staff. \"The Warchief has every tree and every present in the Horde in there. We "
+            "want ours back. This is the plan.\" She pauses. \"This WILL be the plan, once you've told me what it is. "
+            "How do we go in?\"", planning_hub(), say()),
     33402: ("\"The masquerade,\" she says, \"is quiet, if your nerve holds - singing past the gate, smiles all the way to "
             "the Valley of Strength. The sappers' road takes you under the Valley of Wisdom, past the Warchief's "
             "sentries without a blow struck - but the noise when you come up. The Giant Gift walks you through the front "
             "gate with Kreenig's band hidden in the box, ready to burst out where you need them. And going in as you "
-            "are...\" She shakes her old head. \"Brave. Hard. Everything in the city will be looking at you.\"",
+            "are...\" She shakes her old head. \"Brave. Hard. Everything in the city will be looking at you.\" She "
+            "sweeps the staff across the mud map. \"And mind this, all of you: every friend you made on the road is a "
+            "door that opens in there, and every trouble you put right on the road is one that won't be waiting for "
+            "you in the hold. The Warchief has walls. We have the whole Barrens.\" A pup eats another acorn.",
             planning_hub(), say()),
     33403: ("\"The masquerade, then.\" Sowtusk cackles. \"Red coats and white beards and bells on your hooves. The "
             "Kor'kron will hold the gate open for you.\" She points her staff at you. \"Sing well.\"",
@@ -349,5 +375,27 @@ def tells(dialogue, settings):
 
 # a levelled zone with a reward on top (tools/endgame.py): the title for bringing all three tribes to the fire
 LEVELLED = True
-LAIR = {}
+LAIR = {
+    # the act's climax: the Burning Blade's feast-night ritual in Dustwind Cave
+    333: [
+        ("phase", "The Fel Gate Opens", "Krazz drags his blade through the brazier and the cave wall splits along a "
+         "seam of green fire. Something on the other side is very pleased to see you.", "2d8", "Fire", "DEX", 0, 0.0, 0,
+         50, ""),
+        ("burst", "Fel Fire", "Green fire licks up out of the cracks in the cave floor.", "3d6", "Fire", "DEX", 14, 3.0,
+         0, 0, ""),
+        ("grip", "Shadow Chains", "Chains of black smoke lash out of the brazier and wrap round someone.", "",
+         "Necrotic", "STR", 14, 3.0, 0, 0, "before:1"),
+        ("burst", "Dust Devil", "The Dustwind lives up to its name: grit, flung hard enough to strip bark.", "2d6",
+         "Bludgeoning", "DEX", 13, 4.0, 0, 0, ""),
+        ("call", "Blade Initiates", "Another hooded apprentice comes up out of the dark of the cave.", "", "Fire",
+         "DEX", 0, 0.0, 3198, 1, ""),
+        ("aid", "Kreenig's Battleguards", "The Durotar Razormane come down into the cave behind you, spears first. "
+         "Kreenig said anything you needed smashing.", "2d8", "Piercing", "DEX", 0, 0.0, 0, 0, "if:durotar_razormane"),
+        ("aid", "Razor Hill's Grunts", "A squad of Gar'Thok's grunts pile in at the cave mouth. He never liked the "
+         "Blade, and he likes you.", "2d8", "Slashing", "DEX", 0, 0.0, 0, 0, "if:garthok_pass"),
+        ("mend", "The Orphans' Lucky Charms", "The little clay charms the Razor Hill orphans pressed into your hands "
+         "have gone warm. It's ridiculous. It helps anyway.", "2d4", "Bludgeoning", "DEX", 0, 0.0, 0, 0,
+         "if:letters_carried"),
+    ],
+}
 REWARDS = {334: [(0, 0, 0, 186, "story:razormane_allied,story:bristleback_allied,story:durotar_razormane")]}

@@ -64,8 +64,8 @@ STATS = {
            "Slashing", "Shrieking Dart", 6, "1d8+3", "Piercing", 18, 450, ""),
     9100040: ("Sky-Captain Zuvrak - a Kor'kron wind rider", 15, 50, 9, 16, 15, 15, 10, 13, 11, "Spear", 6, "1d10+4",
               "Piercing", "Javelin", 6, "1d6+4", "Piercing", 18, 700, ""),
-    9100041: ("Foreman Grizzik Boomwhistle - a Venture Co. foreman", 14, 45, 9, 10, 15, 14, 15, 11, 12, "Wrench", 5,
-              "1d8+2", "Bludgeoning", "Boom-Stick", 6, "2d8+2", "Fire", 18, 700, "Fire"),
+    9100041: ("Foreman Grizzik Boomwhistle - a Venture Co. foreman", 15, 70, 9, 10, 16, 15, 15, 11, 12, "Wrench", 6,
+              "1d8+3", "Bludgeoning", "Boom-Stick", 7, "2d8+3", "Fire", 18, 900, "Fire"),
     9100042: ("Venture Co. Pyrotechnician - a goblin with fireworks", 13, 34, 9, 9, 15, 13, 13, 10, 10, "Knife", 5,
               "1d4+3", "Piercing", "Rocket", 6, "2d6+2", "Fire", 18, 350, "Fire"),
 }
@@ -94,25 +94,25 @@ ENCOUNTERS = [
         (G + 341, 9100036, -1822.5, -2105.6, 91.8, 2.20),
     ]),
     # ---- the Crossroads
-    (322, CROSS, "The Decree Board", 10, 30, 1200, 0, "", [
+    (322, CROSS, "The Decree Board", 10, 30, 1100, 0, "", [
         (G + 351, 9100037, -571.1, -2749.1, 92.0, 0.80),
     ]),
     (323, CROSS, "The Confiscators", 12, 30, 1400, 0, "", [
         (G + 361, 9100038, -456.5, -2479.2, 93.8, 4.70),
         (G + 362, 9100038, -450.0, -2485.0, 93.8, 4.50),
     ]),
-    (324, CROSS, "Mankrik's Lament", 10, 28, 1100, 0, "", [
+    (324, CROSS, "Mankrik's Lament", 10, 28, 1000, 0, "", [
         (G + 371, 9100039, -266.9, -2514.6, 93.2, 3.10),
     ]),
-    (325, CROSS, "The Witchwing Thieves", 13, 30, 1300, 0, "", [
+    (325, CROSS, "The Witchwing Thieves", 13, 30, 1200, 0, "", [
         (G + 381, 3276, 338.0, -1420.7, 91.8, 2.50),
         (G + 382, 3277, 344.0, -1426.0, 91.8, 2.30),
         (G + 383, 3276, 332.0, -1414.0, 91.8, 2.80),
     ]),
-    (326, CROSS, "The Grounded Wind Riders", 10, 30, 1100, 0, "", [
+    (326, CROSS, "The Grounded Wind Riders", 10, 30, 1000, 0, "", [
         (G + 391, 9100040, -200.7, -2792.2, 94.0, 2.40),
     ]),
-    (327, CROSS, "The Feast-Breaker", 12, 30, 1400, 0, "", [
+    (327, CROSS, "The Feast-Breaker", 12, 30, 1800, 0, "", [
         (G + 401, 9100041, 871.6, -2719.6, 100.1, 3.20),
         (G + 402, 9100042, 877.0, -2725.0, 100.1, 3.00),
     ]),
@@ -127,7 +127,7 @@ SETTINGS = {
     323: {"patience": 2, "snap": 32390, "meter": "Temper"},
     324: {"patience": 3, "snap": 32490, "meter": "Grief", "sour": 32480},
     326: {"patience": 3, "snap": 32690, "meter": "Patience", "sour": 32680},
-    327: {"patience": 2, "snap": 32790, "meter": "Fuse"},
+    327: {"patience": 3, "snap": 32790, "meter": "Fuse"},
 }
 START = {
     317: (31701, "The Kolkar camp by the oasis is struck. Hoofprints lead away west."),
@@ -152,6 +152,8 @@ def ruuk_hub():
         ("(Stare the khan down. Quillboar don't run from horses.)", "Intimidation", 16, 31708, 31707, "", ONCE),
         ("(Hold out the Kolkar war-horn you found in the grass.)", "", 0, 31709, 31709, "",
          need("found:kolkar_horn", once=True)),
+        ("(Present the khan with a Thornfeast gift: a really excellent rock, wrapped in bark.)", "", 0, 31710, 31710,
+         "Razorfen", ONCE),
         ("Attack.", "", 0, FIGHT, FIGHT, ""),
         ("Leave the centaur to the oasis.", "", 0, END, END, ""),
     ]
@@ -181,6 +183,8 @@ def grubjaw_hub():
         pay("(Pay the tithe.)", 2000, 32008, {"once": True}),
         ("The decree says festive goods. We're not festive. Look at us.", "Persuasion", 16, 32009, 32007, "",
          need("", adv="greedy", once=True)),
+        ("Tithe? Razormane don't PAY tithes, tax-orc. Razormane TAKE them.", "Intimidation", 15, 32010, 32007,
+         "Razormane", ONCE),
         ("Attack.", "", 0, FIGHT, FIGHT, ""),
         ("Turn back.", "", 0, END, END, ""),
     ]
@@ -196,6 +200,8 @@ def greench_hub():
          32105, 32106, "", need("", adv="lonely", once=True)),
         ("(Sing it the Thornfeast carol. All of it.)", "Performance", 15, 32107, 32106, "", ONCE),
         ("(Roar back at it.)", "Intimidation", 18, 32108, 32106, "", ONCE),
+        ("(Give it a Bristleback hug. Bristlebacks hug with the whole spine.)", "", 0, 32109, 32109, "Bristleback",
+         ONCE),
         ("Attack.", "", 0, FIGHT, FIGHT, ""),
         ("Back away slowly.", "", 0, END, END, ""),
     ]
@@ -279,6 +285,21 @@ def rocket_hub():
     ]
 
 
+def gantry_hub():
+    # the second step: up on the gantry, a pyrotechnician who hasn't heard has already lit the fuse
+    return [
+        ("(Climb the gantry and pinch the fuse out with your fingers.)", "Athletics", 15, 32721, 32725, "", ONCE),
+        ("(Cut the fuse with one clean throw of a knife.)", "Sleight of Hand", 14, 32722, 32725, "", ONCE),
+        ("(Shout up at the pyrotechnician: 'The boss says you're FIRED!')", "Deception", 14, 32723, 32725, "",
+         ONCE),
+        ("(Wave up the Crossroads' bucket line. Half the town followed you here, singing.)", "", 0, 32724, 32724, "",
+         need("story:crossroads_rallied", once=True)),
+        ("(Squeal the old Agamaggan war-squeal. Goblins on a gantry full of powder jump at anything.)", "", 0, 32726,
+         32726, "Razorfen", ONCE),
+        ("Attack.", "", 0, FIGHT, FIGHT, ""),
+    ]
+
+
 DIALOGUE = {
     # ------------------------------------------------------------------ 317 The Kolkar at the Oasis
     31701: ("Kolkar centaur have pitched hide shelters by the oasis, and a dozen of them stamp round a fire. The biggest, "
@@ -310,6 +331,14 @@ DIALOGUE = {
             "\"The Kolkar pay their debts.\" He tells you all of it: the tree went north on a goblin convoy, through "
             "the Far Watch toll, behind a monster that eats anything wrapped in paper.",
             [("Go well, khan.", "", 0, PEACE, PEACE, "")], say(emote=BOW, story="kolkar_sworn")),
+    31710: ("You hold out the gift with both hooves: a rock - a really good rock, round and grey, the best one in the "
+            "Downs - wrapped in bark and tied with thorn twine. Khan Ruuk unwraps it. He looks at it for a long time. "
+            "\"It is a rock,\" he says. \"It's a GOOD rock,\" you tell him. His warriors look at him. He looks at the "
+            "rock. And then the khan of the Kolkar laughs until he has to lean on his lance. \"Nobody,\" he says, \"has "
+            "brought me a present in twenty winters. Not even a rock.\" He puts it in his saddlebag. \"When you go "
+            "north, little pigs, take our hate for the Warchief with you.\" The Kolkar strike camp and leave the Gold "
+            "Road be.", [("(Thornfeast, Khan.)", "", 0, PEACE, PEACE, "")], say(emote=LAUGH, leaves="0",
+                                                                             story="kolkar_sworn")),
     31790: ("\"Enough talking to pigs!\" Ruuk's lance comes down.", [("Fight.", "", 0, FIGHT, FIGHT, "")],
             say(emote=ROAR)),
 
@@ -373,6 +402,11 @@ DIALOGUE = {
     32009: ("He looks at you: snow-matted, mud-caked, armed to the tusks. \"...No,\" he admits. \"Not festive.\" He "
             "waves you through without charging a copper, and gets back to his boot.",
             [("(Go through.)", "", 0, PEACE, PEACE, "")], say(story="decree_known,toll_passed")),
+    32010: ("Grubjaw looks at your tusks. He looks at his ledger. He looks at the bristles on the back of your neck, "
+            "which are standing up. \"Ha,\" he says weakly. \"Razormane. Of course. Professional courtesy.\" He pushes "
+            "a handful of coins across the table to YOU, and the decree with them. \"Go through. Please. The big "
+            "convoy went north four days ago.\"", [("(Pocket the courtesy.)", "", 0, PEACE, PEACE, "")],
+            say(story="decree_known,toll_passed")),
     32080: ("\"Through, then, and be quick,\" Grubjaw mutters. \"Before I change my mind.\"",
             [("(Go through.)", "", 0, SOUR, SOUR, "")], say(story="decree_known")),
     32090: ("\"Smugglers!\" Grubjaw slams the strongbox shut. \"Take them!\"", [("Fight.", "", 0, FIGHT, FIGHT, "")],
@@ -405,6 +439,11 @@ DIALOGUE = {
     32108: ("You roar. The Greench blinks. You roar louder. It looks at you, at the presents, at you - and slinks off "
             "into the snow with its tail down, leaving the rest behind.", [("(Gather the presents.)", "", 0, SOUR, SOUR,
                                                                               "")], narr(leaves="0")),
+    32109: ("You walk up to the Abominable Greench and hug it. Bristleback-style: arms, tusks, and every quill on your "
+            "back. It goes rigid. Then it makes a very small noise for something so large, and hugs you back, and you "
+            "hear several of your ribs discuss the matter. When it lets go it sets the stolen parcel down at your feet, "
+            "pats you on the head - firmly - and lumbers off north, looking back at you over its shoulder the whole way.",
+            [("(Breathe again.)", "", 0, PEACE, PEACE, "")], narr(leaves="0", story="greench_friend")),
     32190: ("The Greench drops its parcel, and comes for you on all fours.", [("Fight.", "", 0, FIGHT, FIGHT, "")],
             say(emote=ROAR)),
 
@@ -542,16 +581,38 @@ DIALOGUE = {
     32705: ("\"Oi!\" A pyrotechnician lights a rocket and points it your way.", rocket_hub(), say(patience=-1)),
     32706: ("Grizzik laughs, then looks, then stops laughing. He unwinds the fuse with shaking fingers, and goes very "
             "pale. \"It'd have gone off... on the gantry. Under me.\" He sits down hard. \"That's it. That's it. I quit. "
-            "Boys! We're done!\" The goblins start rolling the powder kegs into the fen.",
-            [("(Leave them to it.)", "", 0, PEACE, PEACE, "")], say(leaves="0", story="fireworks_spoiled")),
+            "Boys! We're done!\" - and up on the gantry, a pyrotechnician who didn't hear a word of it strikes a match "
+            "and puts it to the fuse. It starts to fizz.", gantry_hub(), say()),
     32707: ("\"Pinchcoin?\" Grizzik pales. \"What happened to Pinchcoin?\" You tell him. He takes off his goggles. "
             "\"Not paid. Not paid! Right.\" He stomps over and kicks the gantry's main prop, and the Feast-Breaker topples "
-            "slowly into the fen with a long wet sigh. \"No delivery, no payment, no problem.\"",
-            [("(Applaud.)", "", 0, PEACE, PEACE, "")], say(story="fireworks_spoiled")),
+            "slowly into the fen with a long wet sigh. \"No delivery, no payment, no problem.\" The rocket comes to rest "
+            "on its side in the sludge - fuse up, and fizzing. Somebody on the gantry lit it before it fell.",
+            gantry_hub(), say()),
     32708: ("Every goblin in the fen stops breathing. Grizzik raises his hands very, very slowly. \"Okay. Okay. Put "
             "the - okay. The rocket's yours. We're leaving.\" They leave at a run, and you drop the torch in the sludge "
             "and pour water down the rocket's throat until it fizzles.", [("(Done.)", "", 0, PEACE, PEACE, "")],
             narr(leaves="0", story="fireworks_spoiled")),
+    32721: ("You go up the gantry hand over hoof, and the fuse is a finger-length from the rocket when you reach it. You "
+            "pinch it out. It hurts a great deal. Below you the goblins burst into applause, then remember whose side "
+            "they're on and stop.", [("(Suck your fingers.)", "", 0, PEACE, PEACE, "")],
+            narr(leaves="0", story="fireworks_spoiled")),
+    32722: ("One throw. The knife spins across the fen and cuts the fuse a hand's breadth from the rocket, and the "
+            "burning end drops hissing into the sludge. The pyrotechnician looks at the stub, then at you, and climbs "
+            "down very slowly with his hands where you can see them.", [("(Retrieve your knife.)", "", 0, PEACE, PEACE,
+                                                                          "")],
+            narr(leaves="0", story="fireworks_spoiled")),
+    32723: ("\"FIRED?\" The pyrotechnician drops his match into the fen. \"On WINTER VEIL?\" He stamps the fuse out in "
+            "a fury, flings his goggles at the rocket and stalks off to find the foreman and a lawyer, in that order.",
+            [("(Merry Winter Veil.)", "", 0, PEACE, PEACE, "")], narr(leaves="0", story="fireworks_spoiled")),
+    32724: ("You wave, and the Crossroads come down the hill still singing - a long line of orcs and tauren and one "
+            "very determined troll, passing buckets of fen-water hand to hand. The first one hits the fuse. The next "
+            "forty hit the rocket, the gantry, the goblins and each other. The Feast-Breaker goes out with a sad little "
+            "pfft.", [("(Join in the carol.)", "", 0, PEACE, PEACE, "")], narr(leaves="0", story="fireworks_spoiled")),
+    32725: ("The fuse fizzes another hand's breadth closer to the rocket.", gantry_hub(), narr(patience=-1)),
+    32726: ("You throw back your head and squeal the old Agamaggan war-squeal - the one the Razorfen used to raise "
+            "before battle, the one that makes kodos sit down. Every goblin on the gantry jumps straight off it into "
+            "the fen. The one with the match drops it. It goes out in the sludge with a hiss.",
+            [("(That's the stuff.)", "", 0, PEACE, PEACE, "")], narr(leaves="0", story="fireworks_spoiled")),
     32790: ("\"Light it! LIGHT IT!\" The goblins scatter, and rockets come screaming your way.",
             [("Fight.", "", 0, FIGHT, FIGHT, "")], say(emote=ROAR)),
 }
@@ -617,3 +678,34 @@ def tells(dialogue, settings):
         (0, "BIG BOOM, stencilled on the side of a very large rocket."),
         (14, "The fuse is wrapped the wrong way round its spindle. It will burn down, not up.", "fuse"),
     ], fits=[("(While he lectures, swap the fuse", "fuse")], clashes=["(Pick up a lit torch"])
+
+
+# the act's climax (tools/endgame.py: a levelled zone's lair): the Feast-Breaker, and the friends the Barrens gave you
+LEVELLED = True
+LAIR = {
+    327: [
+        ("phase", "Light It Anyway", "Grizzik slaps a match to the Feast-Breaker's fuse. \"If I'm not getting paid, "
+         "NOBODY'S having Winter Veil!\" Up on the gantry, something starts to hiss.", "2d6", "Fire", "DEX", 0, 0.0, 0,
+         60, ""),
+        ("phase", "BIG BOOM", "The Feast-Breaker leaves the gantry - sideways - and goes round and round the fen "
+         "trailing stars.", "", "Fire", "DEX", 0, 0.0, 0, 25, ""),
+        ("burst", "Powder Keg", "A keg under the gantry goes up.", "2d6", "Fire", "DEX", 13, 3.0, 0, 0, ""),
+        ("burst", "Lantern Firebombs", "The goblins lob the Crossroads' own confiscated lanterns, lit.", "2d6", "Fire",
+         "DEX", 13, 3.0, 0, 0, "story:decorations_saved"),
+        ("grip", "Sludge", "The Sludge Fen takes hold of someone's legs and won't let go.", "", "Bludgeoning", "STR",
+         13, 3.0, 0, 0, ""),
+        ("burst", "Rocket Rain", "The Feast-Breaker comes round again, spraying stars at head height.", "3d6", "Fire",
+         "DEX", 13, 4.0, 0, 0, "before:2"),
+        ("call", "Venture Co. Hired Hands", "Another goblin comes running out of the fen with an armful of rockets.",
+         "", "Fire", "DEX", 0, 0.0, 9100042, 1, ""),
+        ("aid", "Zuvrak's Wind Riders", "Wind riders wheel low over the fen and Sky-Captain Zuvrak's javelins come down "
+         "among the goblins.", "2d8", "Piercing", "DEX", 0, 0.0, 0, 0, "if:wind_riders_free"),
+        ("aid", "Metzen", "Out of the fog at a gallop comes Metzen the reindeer, antlers down and bells ringing.", "2d8",
+         "Piercing", "DEX", 0, 0.0, 0, 0, "if:metzen_freed"),
+        ("aid", "Khan Ruuk's Arrows", "Kolkar arrows hiss out of the dark. The khan said he'd send his hate north with "
+         "you; he's sent some of it early.", "2d6", "Piercing", "DEX", 0, 0.0, 0, 0, "if:kolkar_sworn"),
+        ("mend", "The Crossroads Carol", "Up the road the Crossroads are still singing. It's hard to stay frightened of "
+         "fireworks while they are.", "2d4", "Bludgeoning", "DEX", 0, 0.0, 0, 0, "if:crossroads_rallied"),
+    ],
+}
+REWARDS = {}

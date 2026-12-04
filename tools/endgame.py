@@ -97,7 +97,11 @@ ELIXIRS = {
 # at or under `most` per cent of its hit points - `text` is told, `dice` it heals, `entry` its new display (0: keeps
 # its look). A lair action's stop "before:<n>" / "after:<n>" waits for the lair's n-th action (a phase, from 1) or
 # ends with it (DndCombat.cpp LairRound)
-LAIR_KINDS = {"burst", "grip", "call", "phase"}
+# aid / mend: the party's friends, come to help - `dice` damage to one of the boss's side (its people first), or healed
+# by everyone in the party; give them a stop "if:<story flag>" so only the parties who made those friends meet them.
+# A stop is a comma-separated list, off if any of it holds: "cleared:<id>", "found:<treat>", "story:<flag>" (set),
+# "if:<flag>" (not set), "before:<n>", "after:<n>" (DndEndgame.cpp LairStopped)
+LAIR_KINDS = {"burst", "grip", "call", "phase", "aid", "mend"}
 TITLES = {178: ("%s the Queenslayer", 143), 179: ("%s the Mesa-Breaker", 144), 180: ("%s, Bane of the Warchief", 145)}      # CharTitles.dbc rows (tools/make_patch.py): id -> (name, bit index)
 
 # Razorman Christmas (tools/campaign.py) has no portal keepers or contacts: its own lairs, rewards, titles and graveyards
@@ -132,8 +136,13 @@ def sql():
                 assert kind in LAIR_KINDS, f"encounter {eid}: unknown lair kind {kind}"
                 assert kind != "call" or entry in STATS, f"encounter {eid}: lair call {entry} has no stat block"
                 assert kind != "burst" or dice, f"encounter {eid}: a burst needs dice"
-                if stop.startswith("cleared:"):
-                    assert int(stop[8:]) in every_id, f"lair stop {stop}"
+                for token in filter(None, stop.split(",")):
+                    k, _, what = token.partition(":")
+                    assert k in ("cleared", "found", "story", "if", "before", "after") and what, f"lair stop {stop}"
+                    if k == "cleared":
+                        assert int(what) in every_id, f"lair stop {stop}"
+                assert kind not in ("aid", "mend") or dice, f"encounter {eid}: allies need dice"
+                assert len(name) <= 64 and len(text) <= 255 and len(stop) <= 160, f"encounter {eid}: {name} too long"
                 party_min = 2 if kind == "call" else 1      # (alone, no reinforcements: tools/balance.py)
                 lair_rows.append(f"({eid}, {i}, '{kind}', '{q(name)}', '{q(text)}', '{dice}', '{dtype}', '{save}', {dc}, "
                                  f"{radius}, {entry}, {most}, '{q(stop)}', {party_min})")
@@ -219,7 +228,7 @@ CREATE TABLE `dnd_lair` (
   `radius` FLOAT NOT NULL DEFAULT 3,
   `entry` INT UNSIGNED NOT NULL DEFAULT 0,
   `most` TINYINT UNSIGNED NOT NULL DEFAULT 2,
-  `stop` VARCHAR(48) NOT NULL DEFAULT '',
+  `stop` VARCHAR(160) NOT NULL DEFAULT '',
   `party_min` TINYINT UNSIGNED NOT NULL DEFAULT 1,
   PRIMARY KEY (`encounter_id`, `idx`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

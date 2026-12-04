@@ -16,11 +16,19 @@ quillboar's tree in the shadow of Grommash Hold.
   341 The Tree in the Hold        the quillboar's tree, wrapped for the Warchief (talk; tree_saved, tree_quiet)
   342 The Warchief of Winter      Thrall, in the Great-father's coat (talk or the boss fight: phases and a lair)
 
-The Warchief can be redeemed, but only by someone who learned why (Eitrigg), brought him what he lost (Mangletooth's
-carved wolf: new_wolf) and then talks him round (Persuasion DC 16; the orphans' letters, the Great-father's bell and a
-good read of him give advantage). Otherwise he can be faced down (Intimidation: the tree back, grudgingly) or fought.
-The fight's lair is the rest of the campaign coming home: the fireworks (Act III, 327), the Kor'kron (338), the Burning
-Blade (Act IV, 333). Titles for how it ended, and for the quiet ways through (REWARDS, tools/rm_titles.py).
+The heist pays off: every plan, friend and deed from the road opens a door in the city (options needing
+story:plan_*, rider_pass, garthok_pass, toll_passed, wind_riders_free ...), so a well-prepared party walks through
+scenes a bold one has to fight or roll for.
+
+The Warchief can be redeemed, but only in two steps: by someone who learned why (Eitrigg), brought him what he lost
+(Mangletooth's carved wolf: new_wolf) and talks him round (Persuasion DC 16; the orphans' letters, the Great-father's
+bell and a good read of him give advantage) - and then answers what he asks next: what to do with the empty place at
+his side (the Thornheart's bones, the Great-father, or one more check). Otherwise he can be faced down (Intimidation:
+the tree back, grudgingly; easier for those who walked in by the front gate) or fought.
+The fight is three stages (the coat, Thrall, the storm) and its lair is the rest of the campaign coming home: hazards
+the party put right on the road are gone (the fireworks, the Kor'kron, the Burning Blade, the Great-father's cold, the
+grief-wolves), and the friends they made come to help (aid / mend: the plan's own, the Great-father, the Greench,
+Metzen, the wind riders). Titles for how it ended, and for the quiet ways through (REWARDS, tools/rm_titles.py).
 """
 from dialogue_defs import (END, FIGHT, PEACE, SOUR, AMBUSH, EXCLAIM, LAUGH, NO, ROAR, BOW, CHEER, KNEEL, ONCE,  # noqa: F401
                            need, wager, pay, retell)
@@ -43,6 +51,7 @@ NPCS = {
     9100072: (15745, "Ribbonknot", "Warchief's Wrapper", [15698], (0, 0, 0)),
     9100089: (14304, "Kor'kron Honor Guard", None, [14363], (5289, 0, 0)),
     9100090: (4949, "The Warchief of Winter", None, [13370], (12183, 0, 0)),
+    9100095: (29264, "Grief-Wolf", None, [21114], (0, 0, 0)),
 }
 
 STATS = {
@@ -70,7 +79,9 @@ STATS = {
               "Slashing", "Ribbon Snare", 6, "2d6+2", "Bludgeoning", 15, 600, ""),
     9100089: ("Kor'kron Honor Guard - the Warchief's own", 17, 55, 9, 17, 12, 16, 9, 12, 10, "Kor'kron Axe", 7,
               "1d12+4", "Slashing", "", 0, "", "Slashing", 0, 700, ""),
-    9100090: ("The Warchief of Winter - Thrall, in the Great-father's coat", 18, 150, 9, 20, 12, 18, 14, 17, 18,
+    9100095: ("Grief-Wolf - the Warchief's storm in a wolf's shape", 14, 30, 12, 15, 15, 13, 3, 12, 6, "Frost Bite", 6,
+              "2d6+3", "Cold", "", 0, "", "Cold", 0, 300, "Cold"),
+    9100090: ("The Warchief of Winter - Thrall, in the Great-father's coat", 18, 180, 9, 20, 12, 18, 14, 17, 18,
               "Doomhammer", 9, "2d8+6", "Bludgeoning", "Lightning Bolt", 9, "3d8", "Lightning", 24, 1600,
               "Lightning"),
 }
@@ -111,7 +122,7 @@ ENCOUNTERS = [
 
 # a big party brings the Warchief's honor guard down the stair
 MINIONS = {342: 9100089}
-LEGENDARY = {342: 1}
+LEGENDARY = {342: 2}
 
 SETTINGS = {
     335: {"patience": 3, "snap": 33590, "meter": "Suspicion", "sour": 33580},
@@ -198,6 +209,10 @@ def feast_hub():
         ("(Haul the laden tables out into the hungry crowd.)", "Athletics", 15, 33607, 33605, "", ONCE),
         ("(Sing the old Winter Veil carol, the one every orc grandmother knows.)", "Performance", 13, 33608, 33605,
          "", ONCE),
+        ("(Strike up 'The Kodo Who Ate Winter Veil'. You're the feast's entertainment - booked by the hold, beards and "
+         "all.)", "", 0, 33609, 33609, "", need("story:plan_masque", once=True)),
+        ("(Eat an entire kodo rib in one go, Razormane-style, and hand Grakka the other one.)", "", 0, 33610, 33610,
+         "Razormane", ONCE),
         ("Attack.", "", 0, FIGHT, FIGHT, ""),
         ("Leave the feast.", "", 0, END, END, ""),
     ]
@@ -214,6 +229,8 @@ def fence_hub():
         wager("Highroll. Our presents against our purse.", "dice", 1500, 33707, 33705, {"once": True}),
         ("(While she haggles, fill a sack from the back of the stall.)", "Sleight of Hand", 16, 33708, 33705, "",
          ONCE),
+        ("We're the Warchief's tithe-men. Taxmaster Grubjaw sends his regards, and he wants his cut of Discreet Goods.",
+         "", 0, 33709, 33709, "", need("story:toll_passed", once=True)),
         ("Attack.", "", 0, FIGHT, FIGHT, ""),
         ("Leave her to her business.", "", 0, END, END, ""),
     ]
@@ -229,6 +246,8 @@ def cage_hub():
         ("(Pick the cage's lock behind the cage-warden's back.)", "Sleight of Hand", 15, 33906, 33905, "", ONCE),
         ("(Shake the sleigh bells you brought from Metzen.)", "", 0, 33907, 33907, "",
          need("story:metzen_freed", once=True)),
+        ("(Pack the last fistful of Kul Tiran powder into the cage lock, and stand well back.)", "", 0, 33908, 33908,
+         "", need("story:plan_sappers", once=True)),
         ("Attack.", "", 0, FIGHT, FIGHT, ""),
         ("Leave the cage.", "", 0, END, END, ""),
     ]
@@ -243,6 +262,8 @@ def eitrigg_hub():
         ("You marched with him out of the camps. You must know.", "History", 14, 34004, 34005, "", ONCE),
         ("Tell us what's wrong with him, or we'll ask him ourselves - with our tusks.", "Intimidation", 17, 34006,
          34005, "", ONCE),
+        ("Gar'Thok of Razor Hill sends his regards. He said you'd tell us the truth.", "", 0, 34004, 34004, "",
+         need("story:garthok_pass", once=True)),
         ("Attack.", "", 0, FIGHT, FIGHT, ""),
         ("Leave him at his post.", "", 0, END, END, ""),
     ]
@@ -257,6 +278,14 @@ def tree_hub():
         ("Great-father Winter himself wants his tree back.", "", 0, 34107, 34107, "",
          need("story:greatfather_with_us", once=True)),
         ("(Grab the tree and run.)", "Athletics", 17, 34108, 34105, "", ONCE),
+        ("(Wave over Kreenig's band, still in their bows and ribbon: 'Warchief's returns. This one's going back.')", "",
+         0, 34109, 34109, "", need("story:plan_gift", once=True)),
+        ("(Revelers, here to dress the Warchief's tree! It has to go to the dressing room first, obviously.)", "", 0,
+         34110, 34110, "", need("story:plan_masque", once=True)),
+        ("(Roll it down the sappers' tunnel, roots first. It's a tight fit. Quillboar are good at tight fits.)", "", 0,
+         34111, 34111, "", need("story:plan_sappers", once=True)),
+        ("(Wave at the sky. Sky-Captain Zuvrak said if you ever needed a lift...)", "", 0, 34112, 34112, "",
+         need("story:wind_riders_free", once=True)),
         ("Attack.", "", 0, FIGHT, FIGHT, ""),
         ("Back away.", "", 0, END, END, ""),
     ]
@@ -269,10 +298,27 @@ def warchief_hub():
         ("(Ring the Great-father's bell.)", "", 0, 34205, 34205, "", need("story:greatfather_bell", once=True)),
         ("(Give him Mangletooth's carved wolf.)", "", 0, 34206, 34206, "", need("story:new_wolf", once=True)),
         ("Give us back our tree and our friend's presents, Warchief, or we take them.", "Intimidation", 18, 34209,
-         34210, "", ONCE),
+         34210, "", need("", adv="story:plan_bold", once=True)),
+        ("(Tell him what the bones on the Thornheart are for. Every Razorfen pup knows.)", "", 0, 34211, 34211,
+         "Razorfen", need("story:tree_saved", once=True)),
+        ("(Tell him what the bones on the Thornheart are for.)", "Religion", 13, 34211, 34212, "",
+         need("story:tree_saved", once=True)),
         ("Attack.", "", 0, FIGHT, FIGHT, ""),
     ]
 
+
+
+def empty_place_hub():
+    # the second step: he'll come to the feast - and what does he do with the empty place beside him?
+    return [
+        ("(Hang the wolf on the Thornheart, with the bones of everyone the Razorfen have lost.)", "", 0, 34207, 34207,
+         "", need("bones_told", once=True)),
+        ("Let the old man answer that one.", "", 0, 34214, 34214, "", need("story:greatfather_with_us", once=True)),
+        ("You keep it. You set her a bowl at the table. That's what the place is for.", "Persuasion", 15, 34207, 34208,
+         "", need("", adv="softened", once=True)),
+        ("(Say nothing. Sit down on the step beside him, and wait.)", "Insight", 14, 34207, 34208, "", ONCE),
+        ("Attack.", "", 0, FIGHT, FIGHT, ""),
+    ]
 
 DIALOGUE = {
     # ------------------------------------------------------------------ 335 The Gate of Orgrimmar
@@ -350,6 +396,16 @@ DIALOGUE = {
             "and then an orc grandmother, and then the whole Valley. Grakka stands it for two verses. Then she puts her "
             "cleaver down and carves the boar.", [("Merry Winter Veil.", "", 0, PEACE, PEACE, "")],
             say(story="valley_feast")),
+    33609: ("You strike up 'The Kodo Who Ate Winter Veil' - beards on, bells going - and Grakka's face lights up. \"The "
+            "REVELERS! Finally! The hold's been asking where you'd got to all night!\" The wardens clear a space for "
+            "you on the tables. By the second verse the Valley of Strength is singing along. By the third, somebody "
+            "has started carving, and nobody can remember whose idea it was not to.",
+            [("(Take a bow.)", "", 0, PEACE, PEACE, "")], say(emote=CHEER, story="valley_feast")),
+    33610: ("You pick up a whole roast kodo rib, eat it in one go - bone, gristle and the little paper frill - and hold "
+            "the other one out to Grakka. The feast-wardens stare. Grakka stares. Then Grakka, who has been walking "
+            "round this food for three days on cold rations, takes the rib and bites into it, and something goes out "
+            "of her shoulders. \"Oh, that's GOOD,\" she says, mouth full. \"Oi! You lot! Plates!\"",
+            [("(Wipe your tusks.)", "", 0, PEACE, PEACE, "")], say(emote=LAUGH, story="valley_feast")),
     33680: ("Grakka waves her cleaver. \"Just go. And take a roll. Nobody saw.\"", [("(Go.)", "", 0, SOUR, SOUR, "")],
             say()),
     33690: ("\"That's it!\" The feast-wardens come at you over the tables.", [("Fight.", "", 0, FIGHT, FIGHT, "")],
@@ -380,6 +436,10 @@ DIALOGUE = {
     33708: ("By the time Kizzle has finished explaining why the price has doubled since you walked up, every "
             "bark-wrapped present on her stall is in your sack. You thank her kindly and leave her haggling.",
             [("(Go, quickly.)", "", 0, PEACE, PEACE, "")], narr(story="presents_recovered,lean-1")),
+    33709: ("Kizzle goes the colour of old cheese. \"Grubjaw? He knows about Discreet Goods?\" She shoves the "
+            "bark-wrapped presents across the counter before you've finished the sentence. \"These are his cut. These "
+            "are ALL his cut. Tell him we're square. Tell him I said Merry Winter Veil. Tell him nothing.\"",
+            [("(We'll tell him.)", "", 0, PEACE, PEACE, "")], say(story="presents_recovered")),
     33790: ("\"Thieves!\" Kizzle comes over the counter with a popper pistol.", [("Fight.", "", 0, FIGHT, FIGHT, "")],
             say(emote=ROAR)),
 
@@ -408,6 +468,11 @@ DIALOGUE = {
             "for a reason. The jailers fall over backwards. \"Metzen!\" says the Great-father. \"Good. Then we're "
             "nearly all here.\" He gives you a small silver bell. \"For the Warchief.\"",
             [("Ho ho ho.", "", 0, PEACE, PEACE, "")], say(emote=LAUGH, story="greatfather_with_us,greatfather_bell")),
+    33908: ("BANG. The lock is gone, and most of the cage door with it, and both jailers are sitting in the snow with "
+            "their helmets on backwards. Great-father Winter steps out through the smoke, brushes soot off his beard, "
+            "and laughs until the frost cracks off the bars. \"Subtle,\" he says. He presses a small silver bell into "
+            "your hand. \"Ring it when you see him.\"", [("(Ears ringing, go.)", "", 0, PEACE, PEACE, "")],
+            narr(story="greatfather_with_us,greatfather_bell")),
     33980: ("Gorka unlocks the cage with a curse and stomps off to find a fire. The Great-father shakes your hand, and "
             "goes his own way into the city.", [("(Go.)", "", 0, SOUR, SOUR, "")], say(story="greatfather_with_us")),
     33990: ("\"Prison break!\" Gorka swings his flail.", [("Fight.", "", 0, FIGHT, FIGHT, "")], say(emote=ROAR)),
@@ -470,6 +535,25 @@ DIALOGUE = {
     34108: ("You grab the trunk and run, and the tree comes with you, roots and paper and all, and the goblin comes "
             "after it shrieking and the treewarden after him - but you're quillboar, and you know how to run with a "
             "thorn tree, and they don't.", [("(Gone!)", "", 0, PEACE, PEACE, "")], narr(story="tree_saved")),
+    34109: ("You wave, and four Razormane in red bows and gold ribbon march into the courtyard in step. \"Warchief's "
+            "returns department,\" Kreenig announces. \"This one's going back.\" Ribbonknot opens his mouth, closes it, "
+            "and signs the docket Kreenig hands him. The treewarden helps them lift. Then the Razormane go back up to "
+            "the hold to wait among the presents. \"Surprise,\" Kreenig whispers as he goes, \"is the whole point of a "
+            "present.\"", [("(Away with the tree.)", "", 0, PEACE, PEACE, "")], narr(story="tree_saved,tree_quiet")),
+    34110: ("\"Revelers!\" Ribbonknot throws his arms in the air. \"Thank the stars - it can't go up in the hold "
+            "looking like THIS.\" He helps you heave the tree onto your shoulders and waves you off toward the "
+            "'dressing room'. Out in the street, the whole Valley watches a troupe of bearded singers carry a thorn tree "
+            "away from Grommash Hold, and assumes it's part of the show.", [("(Sing as you go.)", "", 0, PEACE, PEACE,
+                                                                               "")],
+            narr(story="tree_saved")),
+    34111: ("The sappers' tunnel comes up under the courtyard's drain, and the Thornheart goes down it roots first, "
+            "with you pushing and a great deal of language. It's a tight fit. Quillboar are good at tight fits. The "
+            "treewarden hears the scraping, looks down the drain, sees nothing but thorns, and decides it's rats.",
+            [("(Push.)", "", 0, PEACE, PEACE, "")], narr(story="tree_saved")),
+    34112: ("You wave at the sky, and out of the snow-cloud over the city come three wind riders, low and fast. Zuvrak "
+            "grins down from the lead. Ropes drop, you loop them round the trunk, and the Thornheart rises out of the "
+            "courtyard and away over the walls like a very prickly kite, with Ribbonknot still clinging to the paper.",
+            [("(Wave him down, eventually.)", "", 0, PEACE, PEACE, "")], narr(story="tree_saved")),
     34190: ("\"GUARD!\" The treewarden's axe comes up.", [("Fight.", "", 0, FIGHT, FIGHT, "")], say(emote=ROAR)),
 
     # ------------------------------------------------------------------ 342 The Warchief of Winter
@@ -493,7 +577,7 @@ DIALOGUE = {
     34206: ("You hold out the carved wolf. Running, head up, white as the first snow. The Warchief stops in the middle "
             "of a word. He takes it in both hands, very carefully, and looks at it, and for a long moment Grommash Hold "
             "is utterly silent. / \"Snowsong,\" he says.", [
-                ("It's Winter Veil, Warchief. She'd want you at the feast.", "Persuasion", 16, 34207, 34208, "",
+                ("It's Winter Veil, Warchief. She'd want you at the feast.", "Persuasion", 16, 34213, 34208, "",
                  need("", adv="softened")),
                 ("Attack.", "", 0, FIGHT, FIGHT, ""),
             ], say()),
@@ -511,6 +595,21 @@ DIALOGUE = {
             "don't care.\" He sits back down on the throne in the old man's coat. He doesn't look up as you go.",
             [("(Take the tree home.)", "", 0, SOUR, SOUR, "")], say()),
     34210: ("\"You DARE.\" The Doomhammer comes up, and the fire flares.", warchief_hub(), say(emote=ROAR, patience=-1)),
+    34211: ("You tell him. When a Razorfen dies, the family keeps a bone - a knuckle, a tusk-tip - and at Thornfeast it "
+            "hangs on the Thornheart among the berries, so the ones who are gone have a place at the feast too. That's "
+            "what the bone-and-berry tinsel is. It always has been. The Warchief of the Horde is very quiet for a long "
+            "time. \"You hang them on the tree,\" he says at last, \"so they're there.\"", warchief_hub(),
+            say(sets="bones_told,softened")),
+    34212: ("You start to explain, and lose the thread somewhere between knuckles and berries. The Warchief isn't "
+            "listening any more.", warchief_hub(), narr(patience=-1)),
+    34213: ("He sits down heavily on the step of his throne, the wolf in both hands, and for the first time he looks at "
+            "you as if you were really there. \"She'd want me at the feast,\" he says. \"Yes. She would. First at the "
+            "table.\" His thumb moves over the carved ruff. \"And when I sit down at it, quillboar, what do I do with the "
+            "empty place beside me?\"", empty_place_hub(), say()),
+    34214: ("Great-father Winter steps out of the shadows by the door, where nobody saw him come in, and sits down on "
+            "the Warchief's other side; the step creaks. \"You fill it with stories, lad,\" he says. \"Every year. "
+            "Loudly. Until the ones who never knew her know her too.\" The Warchief lets out a breath that might have "
+            "been a laugh, a long way down.", [("(Let him answer.)", "", 0, 34207, 34207, "")], narr()),
     34290: ("\"ENOUGH!\" The Warchief of Winter brings the Doomhammer down, and the hold shakes.",
             [("Fight.", "", 0, FIGHT, FIGHT, "")], say(emote=ROAR)),
 }
@@ -529,24 +628,55 @@ OUTCOMES = {
 # lair actions (format: tools/undercity.py LAIR; "phase" and "before:/after:" stops: tools/endgame.py)
 LAIR = {
     342: [
+        # the three stages: the coat (above 66%), Thrall (66-33%), the storm (under 33%)
         ("phase", "The Disguise Tears", "The red coat splits down the back and the white beard comes away in the "
          "Warchief's fist. Thrall throws it into the fire, and the hold goes dark and cold.", "2d10", "Cold", "DEX",
-         0, 0.0, 4527, 60, ""),
+         0, 0.0, 4527, 66, ""),
         ("phase", "Winter's Wrath", "Thrall raises the Doomhammer to the roof and calls the storm, and the storm "
-         "answers - snow and lightning together, howling round the hold.", "1d10", "Lightning", "DEX", 0, 0.0, 0, 30,
-         ""),
+         "answers - snow and lightning together, howling round the hold in the shape of wolves.", "2d10", "Lightning",
+         "DEX", 0, 0.0, 0, 33, ""),
+        # his: each but the last two can be put right on the road
         ("burst", "Exploding Presents", "A heap of confiscated presents catches a spark from the fire, and goes up "
          "in a shower of paper and burning ribbon.", "3d6", "Fire", "DEX", 15, 3.0, 0, 0, "before:1"),
         ("call", "The Honor Guard", "Boots on the stair: a Kor'kron honor guard runs in to stand by his Warchief.", "",
-         "Slashing", "DEX", 0, 0.0, 9100089, 2, "cleared:338"),
+         "Slashing", "DEX", 0, 0.0, 9100089, 2, "cleared:338,story:plan_sappers,story:valley_feast"),
         ("burst", "Feast-Breaker", "A crate of the Warchief's own fireworks - the Venture Co.'s finest - goes off "
-         "under the tables.", "3d6", "Fire", "DEX", 15, 4.0, 0, 0, "cleared:327"),
+         "under the tables.", "3d6", "Fire", "DEX", 15, 4.0, 0, 0, "cleared:327,story:fireworks_spoiled"),
         ("grip", "Winter's Grip", "Frost races out from the Great-father's coat across the floor, and freezes whoever "
-         "stands on it to the stone.", "", "Cold", "STR", 15, 4.0, 0, 0, "after:1"),
+         "stands on it to the stone.", "", "Cold", "STR", 15, 4.0, 0, 0, "after:1,story:greatfather_with_us"),
+        ("burst", "Fel Fire", "Green fire licks up from a brazier no orc lit - the Burning Blade's gift to the hold.",
+         "3d6", "Fire", "DEX", 15, 3.0, 0, 0, "cleared:333,story:blade_scattered"),
+        ("burst", "Kor'kron Volley", "Crossbows from the gallery: the hold's Kor'kron shoot at anything small and "
+         "bristly.", "2d8", "Piercing", "DEX", 14, 4.0, 0, 0, "story:plan_masque"),
+        ("call", "Grief-Wolves", "The storm takes a wolf's shape, white as first snow, and runs at you howling.", "",
+         "Cold", "DEX", 0, 0.0, 9100095, 2, "before:2,story:new_wolf"),
+        ("burst", "Howl of the Storm", "The storm howls in a wolf's voice, and the cold of it goes straight to the "
+         "heart.", "2d8", "Cold", "WIS", 14, 6.0, 0, 0, "before:2,story:new_wolf"),
         ("burst", "Chain Lightning", "Lightning leaps from the Doomhammer from one of you to the next.", "3d8",
          "Lightning", "DEX", 15, 3.0, 0, 0, "before:2"),
-        ("burst", "Fel Fire", "Green fire licks up from a brazier no orc lit - the Burning Blade's gift to the hold.",
-         "3d6", "Fire", "DEX", 15, 3.0, 0, 0, "cleared:333"),
+        ("burst", "The Doomhammer Falls", "Thrall brings the Doomhammer down on the floor of Grommash Hold, and the "
+         "floor breaks.", "4d6", "Thunder", "DEX", 15, 3.0, 0, 0, "before:2"),
+        # yours: the friends the road gave you, come to help
+        ("aid", "Kreenig's Surprise", "One of the presents heaped round the hold - a big one, with a bow - bursts open, "
+         "and Kreenig's Razormane come out of it swinging.", "3d8", "Slashing", "DEX", 0, 0.0, 0, 0, "if:plan_gift"),
+        ("aid", "The Last Keg", "Under the hold's floor, the last keg of Kul Tiran powder goes up exactly where the "
+         "sappers left it.", "4d6", "Fire", "DEX", 0, 0.0, 0, 0, "if:plan_sappers"),
+        ("mend", "The Revelers' Chorus", "Your troupe, still in red coats and beards, strike up the carol from the "
+         "doorway, and the hold's own guards forget to stop them.", "2d8", "Bludgeoning", "DEX", 0, 0.0, 0, 0,
+         "if:plan_masque"),
+        ("mend", "The City at the Door", "Half of Orgrimmar followed you up from the front gate to see what the "
+         "quillboar would do. They're in the doorway now, cheering - and not for him.", "2d8", "Bludgeoning", "DEX", 0,
+         0.0, 0, 0, "if:plan_bold"),
+        ("mend", "The Great-father's Laugh", "Great-father Winter laughs from the doorway - the big laugh, the one that "
+         "cracks the frost off windows - and the cold goes out of your bones.", "2d6", "Bludgeoning", "DEX", 0, 0.0, 0,
+         0, "if:greatfather_with_us"),
+        ("aid", "The Greench Drops In", "Something enormous and white drops through the smoke-hole, lands on whoever is "
+         "nearest, and hugs them. The Abominable Greench has come to Winter Veil.", "3d10", "Bludgeoning", "DEX", 0,
+         0.0, 0, 0, "if:greench_friend"),
+        ("aid", "Metzen", "The hold's doors bang open and Metzen the reindeer comes through them antlers first, bells "
+         "going like an alarm.", "2d10", "Piercing", "DEX", 0, 0.0, 0, 0, "if:metzen_freed"),
+        ("aid", "Zuvrak's Wind Riders", "Wind riders wheel over the smoke-hole, and Sky-Captain Zuvrak's javelins come "
+         "down through it.", "2d8", "Piercing", "DEX", 0, 0.0, 0, 0, "if:wind_riders_free"),
     ],
 }
 
@@ -593,4 +723,5 @@ def tells(dialogue, settings):
     retell(dialogue, settings, 342, [
         (0, "The Great-father's coat, and the Doomhammer across its knees."),
         (15, "His free hand keeps dropping to his side, where a wolf's head would be.", "softened"),
-    ], fits=[("(Give him Mangletooth's carved wolf", None)], clashes=["Give us back our tree"])
+    ], fits=[("(Give him Mangletooth's carved wolf", None), ("(Tell him what the bones", None)],
+        clashes=["Give us back our tree"])
