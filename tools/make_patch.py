@@ -12,6 +12,7 @@ restart the worldserver and the client.
 """
 import json
 import shutil
+import struct
 import sys
 from pathlib import Path
 
@@ -67,9 +68,18 @@ def build_ranges():
 
 
 VIS_DART, VIS_RAY = 201610, 201611         # Dnd.h SPELL_VIS_DART / SPELL_VIS_RAY
+VIS_FIREBALL_CORE = 201612                 # Dnd.h SPELL_VIS_FIREBALL_CORE: the molten heart inside the Fireball
+VIS_SKY_BOLT = 201613                      # Dnd.h SPELL_VIS_SKY_BOLT: Call Lightning's strike from the sky
+VIS_BOLT_BEAM, VIS_BOLT_HIT = 201614, 201615   # Dnd.h: Lightning Bolt's beam down the line, and its blast on each
+VIS_TIDAL_CREST = 201616                   # Dnd.h SPELL_VIS_TIDAL_CREST: Tidal Wave's flanking crests
+VIS_GUARDIAN_SMITE = 201617                # Dnd.h SPELL_VIS_GUARDIAN_SMITE: a spirit guardian strikes
+VIS_GORE = (201618, 201619, 201620, 201621, 201622, 201623)   # Dnd.h SPELL_VIS_GORE_*: a spell kill bursts apart (large)
+GORE_SIZES = ((0, 1.0), (6, 0.45), (12, 0.7))   # the same six for a small creature (6 on) and a medium one (12 on)
+GORE_ALL = [g + off for off, _ in GORE_SIZES for g in VIS_GORE]
 
 # SpellVisual.dbc columns (benilla-formats spell_visual VisualStages has what each one does)
-VIS_COL = {"precast": 1, "cast": 2, "impact": 3, "has_missile": 7, "missile": 8, "instant_area": 23, "impact_area": 24}
+VIS_COL = {"precast": 1, "cast": 2, "impact": 3, "state": 4, "has_missile": 7, "missile": 8, "missile_sound": 11, "follow_ground": 17,
+           "motion": 21, "instant_area": 23, "impact_area": 24}
 
 
 def build_visuals(s):
@@ -79,9 +89,18 @@ def build_visuals(s):
     bursts into frost round the target, Magic Missile flies the purple darts and Scorching Ray small fast bolts, three
     of each (the server sends the second and third: VIS_DART, VIS_RAY). New rows in SpellVisual, SpellVisualKit and
     SpellVisualEffectName, numbered on from the stock tables' last; a burst at a point plays its kit's head, world and
-    base models at their effect row's own scale (column 4)."""
+    base models at their effect row's own scale (column 4).
+
+    Fireball is the big one: a slow lob (12 m/s on a high arc - our own SpellMissileMotion script, which the client runs
+    each frame: it only bends the path, so the missile still lands when the server's hit does), Pyroblast's ball of
+    flame at double size swelling as it falls, with a tumbling molten core inside it (VIS_FIREBALL_CORE, which the
+    server launches beside it on the same arc); the caster's hands flare as they throw; where it lands Sartharion's
+    Lava Strike explosion, Ragnaros's fire nova ring and a Flamestrike eruption, an infernal's crash and a hard jolt."""
     vis, kit, eff = Dbc("SpellVisual"), Dbc("SpellVisualKit"), Dbc("SpellVisualEffectName")
-    nxt = {"e": max(eff.records) + 1, "k": max(kit.records) + 1, "v": max(vis.records) + 1}
+    motion = Dbc("SpellMissileMotion")
+    chain = Dbc("SpellChainEffects")
+    nxt = {"e": max(eff.records) + 1, "k": max(kit.records) + 1, "v": max(vis.records) + 1, "m": max(motion.records) + 1,
+           "c": max(chain.records) + 1}
 
     def effect(src, scale):
         i = nxt["e"]
@@ -92,16 +111,56 @@ def build_visuals(s):
         eff.set(i, 6, 100.0)
         return i
 
-    def new_kit(head=0, chest=0, base=0, world=0, sound=0, shake=0):
+    def new_kit(head=0, chest=0, base=0, world=0, sound=0, shake=0, lhand=0, rhand=0, anim=0xFFFFFFFF):
         i = nxt["k"]
         nxt["k"] += 1
         kit.clone(2064, i)                    # Fire Nova's area kit: no animation, no char procs
         for f in range(3, 17):
             kit.set(i, f, 0)
         kit.set(i, 1, 0xFFFFFFFF)
-        kit.set(i, 2, 0xFFFFFFFF)
-        for f, v in ((3, head), (4, chest), (5, base), (14, world), (15, sound), (16, shake)):
+        kit.set(i, 2, anim)
+        for f, v in ((3, head), (4, chest), (5, base), (6, lhand), (7, rhand), (14, world), (15, sound), (16, shake)):
             kit.set(i, f, v)
+        return i
+
+    # SpellChainEffects (beams): a 177-byte row - 39 four-byte columns, the bytes alpha, red, green, blue, blend (156-160),
+    # the combo string (161), three more; a combo lists more rows to draw with it, each id packed so no byte is 0
+    def new_chain(src, half_width, rgba, life_ms=900):
+        i = nxt["c"]
+        nxt["c"] += 1
+        chain.clone(src, i)
+        rec = chain.records[i]
+        struct.pack_into("<f", rec, 2 * 4, float(half_width))
+        struct.pack_into("<I", rec, 5 * 4, life_ms)
+        r, g, b, a = rgba
+        rec[156:160] = bytes((a, r, g, b))
+        struct.pack_into("<I", rec, 161, 0)   # (no combo of its own)
+        return i
+
+    def combo_word(row):
+        for hb in range(1, 256, 2):
+            lo = [((row >> (8 * k)) & 0xFF) | 1 for k in range(3)]
+            w = lo[0] | lo[1] << 8 | lo[2] << 16 | hb << 24
+            bits = w & 0xFEFEFEFE        # the client's decode (0x9a8ce0)
+            high = (bits >> 7) & 0x200000
+            high = ((high | (bits & 0x20000000)) >> 3) | (bits & 0x2000000)
+            high = ((high >> 4) | (bits & 0x40000000)) >> 3
+            high |= bits & 0x4000000
+            if ((high >> 11) | ((((bits >> 4) & 0xFF800000) | bits) & 0xFFFFFF)) & 0xFFFFFFFF == row:
+                return w
+        raise ValueError(row)
+
+    def set_combo(row, rows):
+        off = len(chain.strings)
+        chain.strings += b"".join(struct.pack("<I", combo_word(r)) for r in rows) + b"\0\0\0\0"   # (read on past the end)
+        struct.pack_into("<I", chain.records[row], 161, off)
+
+    def new_motion(name, script):
+        i = nxt["m"]
+        nxt["m"] += 1
+        motion.clone(13, i)                   # (Parabola's row: one missile, no flags)
+        motion.set(i, 1, motion.add_string(name))
+        motion.set(i, 2, motion.add_string(script.replace("\n", "\r\n")))
         return i
 
     def visual(src, **cols):
@@ -117,9 +176,95 @@ def build_visuals(s):
         if speed is not None:
             s.set(sid, 47, float(speed))      # a missile flies (and the hit waits for it) whenever speed > 0
 
-    # Fireball (200131): Fireball's own bead, cast and impact; where it lands, the eruption
-    burst = new_kit(world=effect(420, 1.0), base=effect(714, 0.75), sound=3077, shake=3)
-    spell(200131, visual(67, impact_area=burst), speed=20)
+    # Fireball (200131): lobbed high and slow (transAngle 0 is up; the arc's height grows with the throw), swelling
+    # as it comes down; the core inside it tumbles
+    arc = ("local arc = (progress * 2) - 1\n"
+           "transAngle = 0\n"
+           "transMag = (1 - (arc * arc)) * (startDistance * .3 + 2)\n")
+    lob = new_motion("DnD Fireball Lob", arc + "scale = 1 + (progress * .4)")
+    tumble = new_motion("DnD Fireball Core", arc + "modelPitch = time * 400\nmodelRoll = time * 170\nscale = 1 + (progress * .4)")
+    throw = new_kit(lhand=effect(3350, 1.6), rhand=effect(3350, 1.6), sound=1484, anim=53)    # the hands flare, a throw
+    burst = new_kit(world=effect(4715, 2.2),          # Sartharion's Lava Strike: the fireball bursts
+                    base=effect(2503, 1.4),           # Ragnaros's fire nova: a ring rolls out over the 6 m
+                    head=effect(420, 1.4),            # a Flamestrike eruption at the heart of it
+                    sound=7315, shake=4)              # an infernal's crash, and a hard jolt
+    spell(200131, visual(67, cast=throw, impact_area=burst, missile=effect(1179, 2.2), motion=lob, follow_ground=0),
+          speed=12)
+    spell(VIS_FIREBALL_CORE, visual(67, precast=0, cast=0, impact=0, impact_area=0, missile_sound=0, follow_ground=0,
+                                    missile=effect(4469, 1.2), motion=tumble), speed=12)
+    # Call Lightning (201105): the caster throws up both arms (crackling) to a crack of thunder, and 0.7 s later (the
+    # server: DndSpells.cpp BOLT_DELAY_MS) the bolt comes down out of the sky on the spot (VIS_SKY_BOLT, at the point):
+    # the sky-strike, a lightning blast, Thorim's Hammer's ring rolling out, Netherstorm's crack and a hard jolt
+    thunder = new_kit(lhand=effect(293, 1.4), rhand=effect(293, 1.4), sound=13006, anim=54)
+    strike = new_kit(base=effect(74, 1.6), head=effect(5243, 0.9), world=effect(4015, 1.0), sound=9843, shake=4)
+    spell(201105, visual(s.get(201105, 131), precast=0, cast=thunder, impact=0, impact_area=0, has_missile=0, missile=0,
+                         missile_sound=0), speed=0)
+    spell(VIS_SKY_BOLT, visual(s.get(201105, 131), precast=0, cast=0, impact=0, impact_area=strike, has_missile=0,
+                               missile=0, missile_sound=0), speed=0)
+    # Tidal Wave (201735): the caster throws both arms up, hands streaming, as water bursts up around them to the roar of
+    # Dalaran's flooding arena; a great wave (Wave_Water, Oacha'noa's Tsunami's) rolls slowly along the ground to the
+    # point, with a crest either side of it fanning out (VIS_TIDAL_CREST, cast by the server: a wall of water), and
+    # crashes down - a water nova rolling out over the 4.5 m, a colossal splash, a burst of spray, a colossal crash and a
+    # hard jolt; everything caught is drenched (a water elemental's splash and Riptide's at the chest)
+    surge = new_kit(lhand=effect(126, 1.5), rhand=effect(126, 1.5), base=effect(3320, 0.8), sound=15355, anim=54)
+    crash = new_kit(world=effect(5460, 1.1), base=effect(3656, 1.2), head=effect(5958, 2.5), sound=1269, shake=4)
+    drench = new_kit(base=effect(3320, 0.8), chest=effect(5103, 1.4), sound=10012)
+    spell(201735, visual(9248, precast=0, cast=surge, impact=drench, impact_area=crash, missile=effect(3541, 3.0),
+                         missile_sound=12994), speed=10)
+    spell(VIS_TIDAL_CREST, visual(9248, precast=0, cast=0, impact=0, impact_area=0, missile_sound=0,
+                                  missile=effect(4233, 2.2)), speed=10)
+    # Spirit Guardians (201331): the cleric throws up both shining hands, Divine Hymn's pillar of light rises about them
+    # and Guardian Spirit's wings open, to the hymn's chord. While they hold it (the status aura 201514, DndCombat.cpp
+    # ConcentrationVisual) a disc of holy light lies on the ground exactly as far as the spirits reach - the Holy Zone
+    # (8.2 m across) at 1.1: 4.5 m all round - and Divine Storm's whirl of light spins about them; both go where they
+    # go, and go when concentration does. Each creature the spirits strike is hit by a burst of light
+    # (VIS_GUARDIAN_SMITE: Divine Storm's blow and a holy blast, with its sound)
+    call = new_kit(lhand=effect(119, 1.3), rhand=effect(119, 1.3), base=effect(4220, 1.6), chest=effect(4726, 1.0),
+                   sound=13000, shake=2, anim=54)
+    spell(201331, visual(s.get(201331, 131), precast=0, cast=call, impact=0, impact_area=0))
+    guard = new_kit(base=effect(6017, 1.1), chest=effect(4674, 1.9), sound=13876)
+    spell(201514, visual(s.get(201514, 131), precast=0, cast=0, impact=0, state=guard))
+    spell(VIS_GUARDIAN_SMITE, visual(s.get(201331, 131), precast=0, cast=0, impact_area=0, has_missile=0, missile=0,
+                                     missile_sound=0, impact=new_kit(chest=effect(110, 1.2), base=effect(4675, 1.0),
+                                                                     sound=13445)), speed=0)
+    # Gore (DndSpells.cpp SpellKillGore): a creature a spell kills bursts apart where it stood - Death Knight's Corpse
+    # Explosion, a ghoul's burst, a bloody explosion and blood splashed over the ground, a ghoul's pop and a jolt; the
+    # undead in a shower of bones instead. On top, the killing spell's mark: a burst of flame, a lightning blast, an
+    # icy shatter, a green splash
+    # - in three sizes, as big as the creature (a kobold pops; the server picks by its model's height)
+    for off, f in GORE_SIZES:
+        shake = 2 if f >= 0.7 else 0
+        burst = new_kit(world=effect(4260, 1.6 * f), head=effect(4282, 1.3 * f), chest=effect(228, 2.2 * f),
+                        base=effect(6334, 1.2 * f), sound=12878, shake=shake)
+        shower = new_kit(world=effect(6189, 1.3 * f), chest=effect(3200, 1.2 * f), head=effect(4282, 0.8 * f),
+                         base=effect(6334, 0.6 * f), sound=13001, shake=shake)
+        flames = new_kit(world=effect(2503, 0.7 * f), head=effect(420, 0.7 * f), sound=6525)
+        blast = new_kit(chest=effect(5243, 1.0 * f), base=effect(74, 1.0 * f), sound=9843)
+        shatter = new_kit(world=effect(282, 1.2 * f), head=effect(6480, 1.0 * f), sound=14178)
+        splash = new_kit(chest=effect(621, 2.2 * f), base=effect(6334, 0.8 * f), sound=16568)
+        for sid, k in zip(VIS_GORE, (burst, shower, flames, blast, shatter, splash)):
+            spell(sid + off, visual(s.get(VIS_SKY_BOLT, 131), precast=0, cast=0, impact=0, impact_area=k, has_missile=0,
+                                    missile=0, missile_sound=0), speed=0)
+    # Lightning Bolt (200132): no little bolt flies - a beam the width of a man runs the whole 30 m line (to a wall, if
+    # one's nearer): the server leaves an invisible mark at its end (NPC_BOLT_END) and draws VIS_BOLT_BEAM to it. The
+    # beam is four SpellChainEffects rows in one (a combo): a thick blue-white core, two jagged lightning arcs about it
+    # and a wide glow. Each creature it catches bursts (VIS_BOLT_HIT); the caster thrusts both crackling hands forward
+    # to a boom of thunder and a jolt
+    core = new_chain(881, half_width=1.3, rgba=(150, 210, 255, 235))           # (ManaBeam: a solid beam)
+    arcs = new_chain(743, half_width=0.9, rgba=(220, 235, 255, 255))           # (Chain Lightning's: jagged)
+    arcs2 = new_chain(1, half_width=0.7, rgba=(180, 220, 255, 255))            # (Lightning.blp: more jags)
+    glow = new_chain(671, half_width=2.6, rgba=(40, 110, 255, 200))            # (a wide blue glow)
+    set_combo(core, [arcs, arcs2, glow])
+    blast = new_kit(lhand=effect(293, 1.6), rhand=effect(293, 1.6), sound=13006, shake=3, anim=53)
+    spell(200132, visual(s.get(200132, 131), precast=0, cast=blast, impact=0, has_missile=0, missile=0, missile_sound=0),
+          speed=0)
+    beam = new_kit()
+    kit.set(beam, 17, 0)                       # CharProc 0: a beam (to the spell's target), the row in CharParamZero
+    kit.set(beam, 21, float(core))
+    spell(VIS_BOLT_BEAM, visual(s.get(200132, 131), precast=0, cast=beam, has_missile=0, missile=0, missile_sound=0,
+                                impact=new_kit(chest=effect(5243, 1.2), sound=1506)), speed=0)
+    spell(VIS_BOLT_HIT, visual(s.get(200132, 131), precast=0, cast=0, has_missile=0, missile=0, missile_sound=0,
+                               impact=new_kit(chest=effect(332, 1.6), base=effect(5243, 0.7), sound=1506)), speed=0)
     # Shatter (200123): a directed cast at the hand, a thunderclap and a lightning ring at the point
     ring = new_kit(world=effect(349, 0.7), base=effect(4015, 0.45), sound=3090, shake=3)
     spell(200123, visual(145, cast=730, instant_area=ring))
@@ -133,7 +278,7 @@ def build_visuals(s):
     ray = visual(67, missile=effect(365, 0.5))
     spell(200121, ray, speed=34)
     spell(VIS_RAY, ray, speed=34)
-    return vis, kit, eff
+    return vis, kit, eff, motion, chain
 
 
 def build_spells():
@@ -279,8 +424,9 @@ def build_spells():
          "light 1.5 m across: whoever is in it, or starts a turn in it, makes a Constitution save, taking 2d10 Radiant damage "
          "(half on a success).\nRange 18 m.", spot(RAD_1), R_20, clear_attr_ex=True)
     make(201105, 403, "Call Lightning", "Level 3 Conjuration", "Action  -  3rd-level spell slot (concentration)\nA storm cloud: "
-         "a bolt strikes a 1.5 m radius - Dexterity save, 3d10 Lightning damage, half on a success. While you concentrate, cast "
-         "it again on a later turn with no slot.\nRange 27 m.", spot(RAD_3), R_30, clear_attr_ex=True)
+         "thunder cracks, and a bolt comes down out of the sky on a 1.5 m radius - Dexterity save, 3d10 Lightning damage, "
+         "half on a success. While you concentrate, cast it again on a later turn with no slot. Under an open sky the "
+         "storm breaks into rain (a drizzle for 3 minutes, unless it's snowing or raining already).\nRange 27 m.", spot(RAD_3), R_30, clear_attr_ex=True)
     make(201106, 22812, "Barkskin", "Level 2 Transmutation", "Action  -  2nd-level spell slot (concentration)\nYour skin turns "
          "to bark: your Armour Class can't be less than 16.", selfd, R_SELF)
     for sid, name, src, desc in (
@@ -357,8 +503,9 @@ def build_spells():
     make(201323, 596, "Prayer of Healing", "Level 2 Evocation", "Action  -  2nd-level spell slot, not in a fight\nUp to six "
          "allies within 9 m each heal 2d8 + your spellcasting modifier.", selfd, R_SELF)
     make(201331, 48263, "Spirit Guardians", "Level 3 Conjuration", "Action  -  3rd-level spell slot (concentration)\nSpirits "
-         "circle you: a creature that starts its turn within 4.5 m of you makes a Wisdom save, taking 3d8 Radiant damage (half on "
-         "a success), and moves at half speed. They go where you go.", selfd, R_SELF)
+         "circle you, as far as the light on the ground: a creature that starts its turn within 4.5 m of you, or comes in on its "
+         "turn, makes a Wisdom save (once a turn), taking 3d8 Radiant damage (half on a success), and moves at half speed. They "
+         "go where you go, and last as long as you concentrate.", selfd, R_SELF)
     make(201332, 596, "Mass Healing Word", "Level 3 Evocation", "Bonus Action  -  3rd-level spell slot\nUp to six allies within "
          "18 m each heal 1d4 + your spellcasting modifier.", selfd, R_SELF)
     make(201341, 5277, "Channel Divinity: Turn Undead", "Action", "Action  -  Channel Divinity\nUndead within 9 m make a Wisdom "
@@ -434,9 +581,10 @@ def build_spells():
     make(201726, 10, "Snowball Swarm", "Level 2 Evocation", "Action  -  2nd-level spell slot\nA flurry of magic snowballs bursts "
          "in a 3 m radius: each creature makes a Dexterity save, taking 3d6 Cold damage (+1d6 a slot level above 2nd), half on a "
          "success.\nRange 18 m.", [E(DUMMY, T_DEST_AREA_ENEMY, radius=RAD_3)], R_20, clear_attr_ex=True)
-    make(201727, 2120, "Flaming Sphere", "Level 2 Conjuration", "Action  -  2nd-level spell slot (concentration)\nA 1.5 m ball of "
+    make(201727, 2120, "Flaming Sphere", "Level 2 Conjuration", "Action  -  2nd-level spell slot (concentration)\nA ball of "
          "fire: whoever is beside it when it appears, or starts a turn there, makes a Dexterity save, taking 2d6 Fire damage "
-         "(+1d6 on the cast a slot level above 2nd), half on a success.\nRange 18 m.", spot(RAD_1), R_20, clear_attr_ex=True)
+         "(+1d6 on the cast a slot level above 2nd), half on a success.\nIt takes a turn after yours: cast it again then "
+         "(free) to roll it up to 9 m - the first creature it rams makes the save, and it stops there.\nRange 18 m.", spot(RAD_1), R_20, clear_attr_ex=True)
     make(201728, 1714, "Ray of Enfeeblement", "Level 2 Necromancy", "Action  -  2nd-level spell slot (concentration)\nA black "
          "beam of enervating energy: spell attack; on a hit, its weapons deal half damage. It makes a Constitution save at the "
          "start of each of its turns to end it.\nRange 18 m.", hit, R_20)
@@ -453,7 +601,7 @@ def build_spells():
          "27 m away; a thunderous boom where you stood: each creature within 3 m of it makes a Constitution save, taking 3d10 "
          "Thunder damage (+1d10 a slot level above 3rd), half on a success.", [E(DUMMY, T_DEST_DEST, radius=RAD_1)], R_30,
          clear_attr_ex=True)
-    make(201735, 50516, "Tidal Wave", "Level 3 Conjuration", "Action  -  3rd-level spell slot\nA wall of water crashes down in a "
+    make(201735, 50516, "Tidal Wave", "Level 3 Conjuration", "Action  -  3rd-level spell slot\nA great wave rolls out and crashes down in a "
          "4.5 m radius: each creature makes a Dexterity save, taking 4d8 Bludgeoning damage and knocked prone, or half and on its "
          "feet on a success.\nRange 18 m.", [E(DUMMY, T_DEST_AREA_ENEMY, radius=RAD_5)], R_20, clear_attr_ex=True)
     make(201736, 774, "Aura of Vitality", "Level 3 Evocation", "Bonus Action  -  3rd-level spell slot (concentration)\nHealing "
@@ -604,6 +752,14 @@ def build_spells():
     # and third bolts, which the server sends after the spell's own (DndSpells.cpp Volley); build_visuals sets their look
     make(VIS_DART, 7268, "Magic Missile", "", "", hit, R_30, gcd=0)
     make(VIS_RAY, 3110, "Scorching Ray", "", "", hit, R_30, gcd=0)
+    make(VIS_FIREBALL_CORE, 2120, "Fireball", "", "", [E(DUMMY, T_DEST_DEST, radius=RAD_1)], R_FAR, gcd=0)
+    make(VIS_SKY_BOLT, 403, "Call Lightning", "", "", [E(DUMMY, T_DEST_DEST, radius=RAD_1)], R_FAR, gcd=0)
+    make(VIS_BOLT_BEAM, 403, "Lightning Bolt", "", "", [E(DUMMY, T_ANY)], R_FAR, gcd=0)
+    make(VIS_BOLT_HIT, 403, "Lightning Bolt", "", "", hit, R_FAR, gcd=0)
+    make(VIS_TIDAL_CREST, 50516, "Tidal Wave", "", "", [E(DUMMY, T_DEST_DEST, radius=RAD_1)], R_FAR, gcd=0)
+    make(VIS_GUARDIAN_SMITE, 403, "Spirit Guardians", "", "", hit, R_FAR, gcd=0)
+    for sid in GORE_ALL:
+        make(sid, 403, "Gore", "", "", [E(DUMMY, T_DEST_DEST, radius=RAD_1)], R_FAR, gcd=0)
 
     # fighter
     make(200201, 2687, "Second Wind", "Bonus Action", "Bonus Action  -  once per short rest\nDraw on a reserve of "
@@ -874,7 +1030,7 @@ ICONS = {
 }
 # a spell's own effect: aura -> the spell it belongs to (it takes that spell's icon)
 AURA_OF = {
-    VIS_DART: 200111, VIS_RAY: 200121,                                               # the extra darts and bolts
+    VIS_DART: 200111, VIS_RAY: 200121, VIS_FIREBALL_CORE: 200131, VIS_SKY_BOLT: 201105, VIS_BOLT_BEAM: 200132, VIS_BOLT_HIT: 200132, VIS_TIDAL_CREST: 201735, VIS_GUARDIAN_SMITE: 201331, **{g: 200132 for g in GORE_ALL},                                               # the extra darts and bolts
     200409: 200401, 200811: 200802, 200812: 200804, 200813: 200803, 200609: 200603,   # Raging, Hexed, Readied...
     200509: 200501, 200510: 200501,                                                  # Hidden, Sneaking: Hide
     201501: 201213, 201502: 200124, 201503: 201222, 201504: 201006, 201505: 201231,  # Asleep, Held, Restrained...
@@ -928,7 +1084,7 @@ STATUS_AURAS = [
     (201511, 17, "Shield of Faith", "+2 Armour Class."),
     (201512, 22812, "Barkskin", "Armour Class at least 16."),
     (201513, 31224, "Blur", "Attacks against you have disadvantage."),
-    (201514, 47788, "Spirit Guardians", "Spirits guard you: within 4.5 m, a foe starting its turn saves against 3d8 Radiant."),
+    (201514, 47788, "Spirit Guardians", "Spirits guard you while you concentrate: a foe that starts its turn within 4.5 m, or comes in, saves against 3d8 Radiant."),
     (201515, 12536, "Concentrating", "You're holding a concentration spell. Damage calls for a Constitution save to keep it."),
     (201516, 2825, "Heroism", "Temporary hit points at the start of each turn."),
     (201517, 20170, "Stunned", "It loses its turn. Attacks against it have advantage."),
