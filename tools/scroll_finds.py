@@ -7,7 +7,7 @@ zones and the capitals the 4th-level ones - the only way to some of them besides
 """
 
 SCROLL_FINDS = {
-    2: "Scroll of Healing Word", 9: "Scroll of Magic Missile",                  # Coldridge Valley
+    36: "Scroll of Healing Word", 52: "Scroll of Magic Missile",                # Coldridge Valley
     102: "Scroll of Bless", 107: "Scroll of Cure Wounds",                       # Dun Morogh
     202: "Scroll of Sleep", 205: "Scroll of Misty Step",                        # Loch Modan
     704: "Scroll of Hold Person", 706: "Scroll of Mirror Image",                # Ironforge

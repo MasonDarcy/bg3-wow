@@ -10,6 +10,7 @@
 Base is always data/dbc.stock (pristine client DBCs, tools/extract_stock_dbc.py). Re-run after any change, then
 restart the worldserver and the client.
 """
+import json
 import shutil
 import sys
 from pathlib import Path
@@ -980,6 +981,35 @@ def build_items():
 
 
 # CharTitles.dbc: the endgame's titles (tools/endgame.py TITLES), cloned from a stock "%s the ..." title
+def build_props(files):
+    """GameObjectDisplayInfo rows for the props (tools/props.py), and our own models built and added to `files`: a model each, its bounding box from the model's
+    vertices (measured once into tools/props_bounds.json by `python tools/props.py`; the client picks by it, the
+    server reads it). Cloned from a plain stock row (259, a chest) so the sounds and effect package are empty."""
+    import props
+    d = Dbc("GameObjectDisplayInfo")
+    cache = props.measured()
+    for key, (did, name, metres, yaw) in props.CUSTOM.items():
+        import make_m2
+        made, (lo, hi) = make_m2.convert(props.ASSETS / f"{name}.glb", props.custom_path(name), WORK / "props" / name,
+                                         metres, yaw)
+        cache[props.custom_path(name)] = [[float(v) for v in lo], [float(v) for v in hi]]
+        files.extend((local, inside) for inside, local in made.items())
+    if props.CUSTOM:
+        props.CACHE.write_text(json.dumps(cache, indent=0, sort_keys=True) + "\n", newline="\n")
+    for key, (did, path) in props.PROPS.items():
+        assert did not in d.records, f"prop {key}: display {did} is a stock row"
+        assert path in cache, f"prop {key}: not measured - run python tools/props.py"
+        lo, hi = cache[path]
+        d.clone(259, did)
+        d.set(did, 1, d.add_string(props.dbc_path(path)))
+        for f in range(2, 12):
+            d.set(did, f, 0)
+        for f, v in zip(range(12, 18), (*lo, *hi)):
+            d.set(did, f, float(v))
+        d.set(did, 18, 0)
+    return d
+
+
 def build_titles():
     import endgame
     t = Dbc("CharTitles")
@@ -1166,7 +1196,7 @@ def main():
     files = []
     ranges = build_ranges()
     skill_lines, skill_abilities = build_skills()
-    for d in (spells, classes, ranges, skill_lines, skill_abilities, build_items(), build_titles(), *visuals):
+    for d in (spells, classes, ranges, skill_lines, skill_abilities, build_items(), build_titles(), build_props(files), *visuals):
         local = WORK / f"{d.name}.dbc"
         d.write(local)
         shutil.copy2(local, SERVER_DBC / local.name)

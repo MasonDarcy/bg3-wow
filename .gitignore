@@ -24,6 +24,7 @@ logs/
 # rebuilt by the tools from the client / the packs
 data/dbc.stock/
 data/patch-build/
+data/scenes/
 data/extract/
 data/_p*.png
 

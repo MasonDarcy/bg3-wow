@@ -161,6 +161,15 @@ Treats (small discoveries, unmarked on the map): content per zone in `tools/trea
 `tools/make_treats_sql.py` (run by `make_world_sql.py`). Each sits on a stock spawn point - an old herb/ore/chest
 spawn, a lone quest giver, or a deleted monster camp - listed by `python tools/treat_anchors.py X1 X2 Y1 Y2`; nothing is
 hand-placed. Engine: `DndTreats.cpp` (passive Perception on approach, or a roll when the tell is clicked).
+Coldridge is laid out the newer way, with props: each find stands on a spot picked on the real terrain (`at`; candidates
+from `python tools/find_spots.py X1 X2 Y1 Y2` - flat, dry ground against a cliff, boulder or trees, clear of fights,
+towns and fences; `python tools/zone_map.py` draws a zone's relief, fights and finds), its tell is a model from the
+client's 24,000 (`tools/props.py`: GameObjectDisplayInfo rows of our own, 12000 up, written by `make_patch.py`), and a
+few more models dress the spot (`props`, sizes in metres). Our own models (Meshy) go in `assets/props/*.glb` and
+`props.CUSTOM`: `tools/make_m2.py` makes static M2s of them, packed into patch-D. `python tools/props.py` measures new
+stock models once (slow: tools/props_bounds.json); `python tools/scene_shots.py coldridge [ids]` renders each find from a
+player's-eye view through benilla's scene viewer (`data/scenes/`, spoilers) to check the layout without a server.
+`tools/terrain.py` reads the client's ADT terrain: ground height, slope, water and doodads anywhere. `PROPS.md` is the write-up for the crew (the experiment, Kalimdor, Meshy).
 One find for everyone: the first character to claim a treat takes it from the world for every other character, for
 good (characters `dnd_treat_taken`; the tell vanishes, others are told who got there first), and gets a share of its
 gold and items for each player within 30 m to hand out. `.dnd restart` gives back what that character took;
