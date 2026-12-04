@@ -32,13 +32,16 @@ function Set-Realm($address) {
     Set-Content "$root\client\Data\enUS\realmlist.wtf" "set realmlist ${address}:3725" -Encoding ASCII
     $wtf = "$root\client\WTF\Config.wtf"
     if (Test-Path $wtf) {
-        $lines = @(Get-Content $wtf | Where-Object { $_ -notmatch '^\s*SET\s+realmList\s' })
+        # (and not straight into the Razorman realm, if Play-Razorman.cmd was used last: scripts/play-razorman.ps1)
+        $lines = @(Get-Content $wtf | Where-Object { $_ -notmatch '^\s*SET\s+realmList\s' -and $_ -notmatch '^\s*SET\s+realmName\s+"BG3 Razorman"' })
         Set-Content $wtf (@($lines) + "SET realmList `"${address}:3725`"") -Encoding ASCII
     }
 }
 # Start the client on a realm address. -Benilla: our own build of the open-source client (2026-12-02), shipped in the
 # synced BG3Shared\kit\benilla\ (nobody needs Rust); its glue screens' D&D additions (addon\BG3Glue) go beside it.
 function Start-Client($address) {
+    # Razorman's snow is for Razorman only (scripts/play-razorman.ps1): never in the client for the main campaign
+    Remove-Item "$root\client\Data\patch-R.MPQ" -Force -ErrorAction SilentlyContinue
     Copy-Item "$root\addon\DnD" "$root\client\Interface\AddOns\" -Recurse -Force    # (joining someone: their main = ours)
     if ($Benilla) {
         $shared = python -c "import sys; sys.path.insert(0, r'$root\tools'); import hostenv; print(hostenv.SHARED)"

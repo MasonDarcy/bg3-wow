@@ -9,6 +9,7 @@ can never be confused in a log):
   contacts        9102011-9102030 (tools/rm_endgame.py)
   story spawns    9004001-9004099 (tools/rm_story.py)
   props           9005001-9005299 (Winter Veil gameobjects: tools/rm_world.py PROPS)
+  snow scenery    9006001-9006999 (gameobjects: tools/make_scenery.py), templates 9106001-9106099 (tools/rm_world.py)
   treats          601-699
 """
 from dialogue_defs import TALK  # noqa: F401

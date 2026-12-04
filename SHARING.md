@@ -64,6 +64,7 @@ side.
 | C++ in mod-dnd | `sh scripts/build.sh`, then the host restarts (`scripts\start.ps1 -Restart -NoClient`) |
 | SQL in mod-dnd (`data/sql/`), or a generator in `tools/` | if only a generator changed: `python tools/make_world_sql.py`; then the host restarts the worldserver (players are kicked for about a minute: pick a quiet moment) |
 | `addon/`, `tools/launcher/`, the client patch | the host republishes the friend update: `python tools/publish_update.py` (launchers fetch from whoever hosts) |
+| Razorman's snow (`tools/make_snow_patch.py`, `tools/adt.py`) | `python tools/make_snow_patch.py`; it's only used by `Play-Razorman.cmd` (friends' launchers don't carry it yet) |
 | `BG3Shared\kit\benilla\` (the new client) | nothing to build: `Play-BG3-New.cmd` copies it in; the host republishes so friends' launchers get it |
 
 ### The new client (benilla-bg3, optional)

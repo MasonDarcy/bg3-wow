@@ -141,6 +141,73 @@ PROPS = [
 assert len(PROPS) < 300
 
 
+# ---------------------------------------------------------------------------- the snow scenery (not story: decoration)
+# tools/make_scenery.py picks the spots (tools/rm_scenery.json); each is a template key and a size, spawned here as
+# guid SCENERY_GUID + n. Stock models with snow on them, as unselectable, nameless decorations of our own (the client
+# draws any display its GameObjectDisplayInfo has: no client change). A spawn has no scale of its own in this core, so
+# each model comes in three sizes and a spot takes the nearest.
+SCENERY_GUID = 9006000
+SCENERY_ENTRY = 9106000
+SCENERY_TEMPLATES = {                       # key: (display, (small, medium, large) template sizes)
+    "snowpile": (9037, (0.25, 0.35, 0.5)),      # Borean Tundra snow pile (models with collision: solid at any size)
+    # (the mound and the bush have no collision in their models: kept small enough to wade through - a drift under a
+    # metre high, a bush 3-5 m across. Winterspring's frost rock is left out: its model is 170 m across with no
+    # collision, a cliff you walk into at any size that still looks like a rock)
+    "mound": (5333, (0.8, 1.1, 1.4)),           # Winter Veil snow mound
+    "snowbush": (7702, (0.25, 0.35, 0.45)),     # Howling Fjord snowy bush
+    "snowpine": (5316, (0.8, 1.0, 1.2)),        # the white Christmas pine
+    # the Feast of Winter Veil's own (new keys go at the end: a key's place in this list is its template entry)
+    "xmastree": (5252, (0.6, 0.8, 1.0)),        # the Horde's great Winter Veil tree
+    "xmastree_m": (5371, (0.8, 1.0, 1.2)),      # the Horde's smaller one
+    "gift1": (5254, (0.8, 1.1, 1.5)),           # the wrapped presents, six papers
+    "gift2": (5255, (0.8, 1.1, 1.5)),
+    "gift3": (5256, (0.8, 1.1, 1.5)),
+    "gift4": (5257, (0.8, 1.1, 1.5)),
+    "gift5": (5258, (0.8, 1.1, 1.5)),
+    "gift6": (5259, (0.8, 1.1, 1.5)),
+    "lantern": (6540, (0.8, 1.0, 1.2)),         # a standing Horde lantern: light on the road at night
+}
+GO_FLAG_NOT_SELECTABLE = 0x10
+
+
+def _scenery_entry(key, scale):
+    k = list(SCENERY_TEMPLATES).index(key)
+    size = 0 if scale < 0.85 else 1 if scale < 1.2 else 2
+    return SCENERY_ENTRY + 1 + k * 3 + size
+
+
+def scenery_sql():
+    import json
+    import math
+    from pathlib import Path
+    spots_file = Path(__file__).with_name("rm_scenery.json")
+    spots = json.loads(spots_file.read_text())["spots"] if spots_file.exists() else []
+    assert len(spots) < 1000
+    tmpl, addon = [], []
+    for k, (key, (display, sizes)) in enumerate(SCENERY_TEMPLATES.items()):
+        for i, size in enumerate(sizes):
+            entry = SCENERY_ENTRY + 1 + k * 3 + i
+            tmpl.append(f"({entry}, 5, {display}, '', {size})")
+            addon.append(f"({entry}, 0, {GO_FLAG_NOT_SELECTABLE})")
+    sep = ",\n"
+    rows = sep.join(f"({SCENERY_GUID + n}, {_scenery_entry(key, scale)}, {MAP}, 1, 1, {x}, {y}, {z}, {o}, 0, 0, "
+                       f"{math.sin(o / 2):.5f}, {math.cos(o / 2):.5f}, 0, 100, 1)"
+                       for n, (key, x, y, z, o, scale) in enumerate(spots, 1))
+    sql = f"""-- the snow scenery (tools/make_scenery.py, tools/rm_scenery.json): decoration on the Barrens, Durotar and Orgrimmar
+DELETE FROM `gameobject_template` WHERE `entry` BETWEEN {SCENERY_ENTRY + 1} AND {SCENERY_ENTRY + 99};
+DELETE FROM `gameobject_template_addon` WHERE `entry` BETWEEN {SCENERY_ENTRY + 1} AND {SCENERY_ENTRY + 99};
+INSERT INTO `gameobject_template` (`entry`, `type`, `displayId`, `name`, `size`) VALUES
+{sep.join(tmpl)};
+INSERT INTO `gameobject_template_addon` (`entry`, `faction`, `flags`) VALUES
+{sep.join(addon)};
+DELETE FROM `gameobject` WHERE `guid` BETWEEN {SCENERY_GUID + 1} AND {SCENERY_GUID + 999};"""
+    if rows:
+        sql += f"""
+INSERT INTO `gameobject` (`guid`, `id`, `map`, `spawnMask`, `phaseMask`, `position_x`, `position_y`, `position_z`,
+  `orientation`, `rotation0`, `rotation1`, `rotation2`, `rotation3`, `spawntimesecs`, `animprogress`, `state`) VALUES
+{rows};"""
+    return sql
+
 def strip_sql(custom_guid):
     """the Razorman world's own clearing (in place of the main campaign's cleared cities): Camp Taurajo's and Orgrimmar's
     stock people, the stock Mankrik and Gar'Thok; Orgrimmar's Winter Veil decorations up for good (the Warchief's
@@ -180,4 +247,5 @@ DELETE FROM `gameobject` WHERE `id` = {HOLLY_PRESERVER};
 DELETE FROM `gameobject` WHERE `guid` BETWEEN {PROP_BASE + 1} AND {PROP_BASE + 299};
 INSERT INTO `gameobject` (`guid`, `id`, `map`, `spawnMask`, `phaseMask`, `position_x`, `position_y`, `position_z`,
   `orientation`, `rotation0`, `rotation1`, `rotation2`, `rotation3`, `spawntimesecs`, `animprogress`, `state`) VALUES
-{props};"""
+{props};
+""" + scenery_sql()

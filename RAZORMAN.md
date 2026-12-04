@@ -8,7 +8,11 @@ the people who build the campaign, not the people who play it.
 
 ## Playing it
 
-- In the realm list, pick **BG3 Razorman**. *BG3 Razorman Test* is the GM-only test realm.
+- Start it with **`Play-Razorman.cmd`** (`-Benilla` for the new client). It starts this PC's Razorman realm, puts the
+  campaign's **snow** in the client (Winterspring's snow on the ground, its grey winter sky) and logs you straight
+  into **BG3 Razorman**. *BG3 Razorman Test* is the GM-only test realm. The snow is for Razorman only: `Play-BG3.cmd`
+  and the other launchers take it out again. The client loads it at start, so if you switch to a main-campaign realm
+  from Razorman's realm list, you'll see snow there until you restart with `Play-BG3.cmd`.
 - Make a new character there. Your main-campaign characters stay on their own realm and nothing on this realm touches
   them.
 - Pick any **Horde race** and any of the nine classes. Whatever race you pick, your hero is a quillboar and looks like
@@ -61,5 +65,18 @@ characters databases.
   - `py tools/check_dialogue.py --campaign razorman`
 - **Config:** `Dnd.Campaign = "razorman"`, `Dnd.MaxLevel = 8`, `Dnd.TownZones = "17,14,1637"`. Character creation is
   limited to the Horde races (`CharacterCreating.Disabled.RaceMask = 1101`).
+- **The snow:**
+  - The ground and sky: `py tools/make_snow_patch.py` builds `data/patch-build/patch-R.MPQ` (only
+    `scripts/play-razorman.ps1` puts it in the client). It's a prototype for now: the Crossroads and the land around
+    it. `--all` covers the Barrens, Durotar and Orgrimmar. It reads the stock client MPQs and never writes them; the
+    server needs nothing from it.
+  - The scenery (snow piles, drifts, snowy bushes, rocks and pines; Razorman's world only):
+    `py tools/make_scenery.py` picks the spots from the map tiles into `tools/rm_scenery.json`. Then run
+    `py tools/make_world_sql.py`, restart the test realm, and run `.dnd scenerycheck <first> <last>` (the range
+    the tool prints). That checks every spot against the server's collision data: indoors, under a roof, in
+    water. `py tools/make_scenery.py reject` drops the failures, and lifts spots that landed under Orgrimmar's
+    streets up onto them.
+  - The weather: light snow most of the time; heavy snow and blizzards no more often than before
+    (`DndWeather.cpp`).
 - A wipe, backup or restore of one realm never touches the others. For example, `py tools/hostctl.py wipe --realm
   razorman` affects only the Razorman realm.
