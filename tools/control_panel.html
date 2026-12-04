@@ -58,6 +58,8 @@
   <div class="realms" id="realms">
     <button data-realm="live"><b>Play realm</b><small id="rs-live">-</small></button>
     <button data-realm="test"><b>Test realm</b><small id="rs-test">-</small></button>
+    <button data-realm="razorman"><b>Razorman realm</b><small id="rs-razorman">-</small></button>
+    <button data-realm="razorman-test"><b>Razorman test</b><small id="rs-razorman-test">-</small></button>
   </div>
 
   <section>
@@ -135,7 +137,7 @@ const TOKEN = "__TOKEN__";
 const $ = id => document.getElementById(id);
 let last = null;
 let realm = (() => { try { return localStorage.getItem("realm") || "live"; } catch (e) { return "live"; } })();
-const REALM_NAME = { live: "play realm", test: "test realm" };
+const REALM_NAME = { live: "play realm", test: "test realm", razorman: "Razorman realm", "razorman-test": "Razorman test realm" };
 
 async function api(path, body) {
   const opt = { headers: { "X-Token": TOKEN } };
@@ -157,7 +159,7 @@ function render(s) {
   dot("d-mysql", s.mysql ? "on" : "off");
   dot("d-auth", s.auth ? "on" : "off");
   const r = (s.realms || {})[realm] || {};
-  for (const k of ["live", "test"]) {
+  for (const k of Object.keys(REALM_NAME)) {
     const x = (s.realms || {})[k];
     $("rs-" + k).textContent = !x ? "not set up" : (x.world ? "up" : "down") + (x.players != null ? " - " + x.players + " online" : "") +
       (x.party ? " - party of " + x.party : "");

@@ -108,3 +108,8 @@ def column(entry):
         out.append(f"{SPELL_IDS[name]}:{int(uses)}" if uses else str(SPELL_IDS[name]))
     assert len(out) <= 8, f"creature {entry}: at most eight spells"
     return ",".join(out)
+
+
+import campaign  # noqa: E402
+if campaign.RAZORMAN:               # Razorman Christmas's own casters (tools/rm_casters.py)
+    from rm_casters import CASTS  # noqa: E402,F811

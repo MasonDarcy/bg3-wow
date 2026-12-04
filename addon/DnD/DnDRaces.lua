@@ -42,3 +42,17 @@ function DnD_SubraceText(name)
     end
     return ""
 end
+
+-- Razorman Christmas: every hero is a quillboar, whatever race is under the look, and picks a tribe (the server's
+-- SubracesOf / RacialSaveAdvantage, DndLevels.cpp). The realm's name says which campaign it is.
+if string.find(GetRealmName() or "", "Razorman") then
+    local tribes = {
+        { "Razormane", "Bristled Hide: +1 hit point for every level, and proficiency in Intimidation." },
+        { "Bristleback", "Thornweaver's Blood: resistance to poison damage, advantage on saves against poison, and proficiency in Survival." },
+        { "Razorfen", "Agamaggan's Chosen: advantage on saves against being frightened, and proficiency in Nature." },
+    }
+    for _, race in ipairs({ "Orc", "Scourge", "Tauren", "Troll", "BloodElf" }) do
+        DnD_SUBRACES[race] = tribes
+        DnD_RACE_TRAITS[race] = "Quillboar (your tribe's gifts are your people's)"
+    end
+end

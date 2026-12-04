@@ -289,13 +289,17 @@ def sql():
             sets += [f"`armor` = {nums}"]
         out.append(f"UPDATE `item_template` SET {', '.join(sets)} WHERE `entry` = {entry};")
     import premium
-    prize = premium.by_vendor()
-    assert set(prize) <= set(SHOPS), "a prize piece for someone who isn't a shop"
+    import campaign
+    # who sells what: the main campaign's merchants, or Razorman Christmas's own (tools/rm_shops.py) - the items above
+    # are the same 5e list in both
+    shops = __import__("rm_shops").SHOPS if campaign.RAZORMAN else SHOPS
+    prize = __import__("rm_shops").PRIZES if campaign.RAZORMAN else premium.by_vendor()
+    assert set(prize) <= set(shops), "a prize piece for someone who isn't a shop"
     assert not set(premium.PREMIUM) & set(ITEMS), "a prize piece is a plain shop item too"
-    entries = ",".join(map(str, SHOPS))
+    entries = ",".join(map(str, shops))
     out.append(f"DELETE FROM `npc_vendor` WHERE `entry` IN ({entries});")
     rows = []
-    for vendor, items in SHOPS.items():
+    for vendor, items in shops.items():
         for slot, item in enumerate(items + ([prize[vendor]] if vendor in prize else [])):
             assert item in ITEMS or item in premium.PREMIUM, item
             rows.append(f"({vendor}, {slot}, {item}, 0, 0, 0)")

@@ -5,6 +5,10 @@
 db-password.txt
 server/
 server-test/
+# Razorman Christmas's realms (tools/razorman_realm.py): its servers, and the junction tree its SQL is read from
+server-razorman/
+server-razorman-test/
+realms/
 # character database backups (tools/hostctl.py: before a wipe, or on demand) - everyone's characters
 backups/
 

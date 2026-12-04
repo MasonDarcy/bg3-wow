@@ -687,8 +687,15 @@ def _build():
 
 
 import guards  # noqa: E402  (named guards first: their names must match before the generic guard role)
-ROLES = (guards.ROLES + MENETHIL_ROLES + REFUGE_ROLES + BADLANDS_ROLES + CAPITAL_ROLES + THORIUM_ROLES + IRONFORGE_ROLES +
-         STORMWIND_ROLES + ELWYNN_ROLES + ROLES)
+import campaign  # noqa: E402
+if campaign.RAZORMAN:
+    # Razorman Christmas's own towns (tools/rm_townsfolk.py): the Barrens, Durotar and Orgrimmar's roles - the main
+    # campaign's are written for the Alliance lands and never stand there
+    import rm_townsfolk  # noqa: E402
+    ROLES = rm_townsfolk.ROLES
+else:
+    ROLES = (guards.ROLES + MENETHIL_ROLES + REFUGE_ROLES + BADLANDS_ROLES + CAPITAL_ROLES + THORIUM_ROLES +
+             IRONFORGE_ROLES + STORMWIND_ROLES + ELWYNN_ROLES + ROLES)
 
 # Every one-of-a-kind villager's own talk, and the pools for a generic name spawned many times (villagers_*.py,
 # SPOILERS). Keyed "=name" (an exact name match, DndDialogue.cpp TownRoleOf), ahead of every other role. Node ids:
@@ -844,6 +851,8 @@ TITLES = {
     853: "Coldridge Watch", 5595: "Gate Warden", 1267: "Brewmaster", 1373: "Cellarer", 1374: "Brewer", 1375: "Brewer",
     1376: "Depot Master", 1104: "Armorer", 945: "Weaponsmith",
 }
+if campaign.RAZORMAN:               # its own towns' area, prunes, titles and gifts (tools/rm_townsfolk.py)
+    PRUNE, AREA, TITLES = rm_townsfolk.PRUNE, rm_townsfolk.AREA, rm_townsfolk.TITLES
 
 
 def q(s):
@@ -906,6 +915,11 @@ GIFT_POOLS = {
              (0, 5115, "A dried wishbone, for luck. It's what they have."),
              (300, 4540, "A heel of bread and a few coins.")],
 }
+
+
+if campaign.RAZORMAN:
+    GIFT_POOLS = rm_townsfolk.GIFT_POOLS
+    GAMES = rm_townsfolk.GAMES
 
 
 def gift_kind(role):

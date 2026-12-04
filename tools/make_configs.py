@@ -79,6 +79,40 @@ TEST_WORLD = dict(WORLD, **{
     "SOAP.Port": "7980",
 })
 
+# Razorman Christmas (tools/razorman_realm.py): two more worldservers on the same login server - realm 3, "BG3 Razorman"
+# (server-razorman\, everyone) and realm 4, "BG3 Razorman Test" (server-razorman-test\, GM accounts only). Their own
+# databases; their SQL from the campaign's tree (SourceDirectory realms\razorman: tools/campaign.py); Horde races only
+# (every hero is a quillboar under the look); levels 1-8; the Barrens, Durotar and Orgrimmar are the towns.
+RAZORMAN_ROOT = ROOT / "server-razorman"
+RAZORMAN_TEST_ROOT = ROOT / "server-razorman-test"
+RAZORMAN_SOURCE = ROOT / "realms" / "razorman"
+RAZORMAN_WORLD = dict(WORLD, **{
+    "RealmID": "3",
+    "WorldDatabaseInfo": f'"{DB.format("bg3_world_razorman")}"',
+    "CharacterDatabaseInfo": f'"{DB.format("bg3_characters_razorman")}"',
+    "DataDir": f'"{(ROOT / "server" / "data").as_posix()}"',
+    "SourceDirectory": f'"{RAZORMAN_SOURCE.as_posix()}"',
+    "CharacterCreating.Disabled.RaceMask": "1101",    # Human, Dwarf, Night Elf, Gnome, Draenei: the Horde's races only
+    "WorldServerPort": "8116",
+    "SOAP.Port": "7981",
+})
+RAZORMAN_TEST_WORLD = dict(RAZORMAN_WORLD, **{
+    "RealmID": "4",
+    "WorldDatabaseInfo": f'"{DB.format("bg3_world_razorman_test")}"',
+    "CharacterDatabaseInfo": f'"{DB.format("bg3_characters_razorman_test")}"',
+    "WorldServerPort": "8126",
+    "SOAP.Port": "7982",
+})
+EXTRA_RAZORMAN = EXTRA_WORLD + """
+# Razorman Christmas (DndRazorman.cpp)
+#    Dnd.Campaign  - which campaign's rules this realm plays: main | razorman
+#    Dnd.MaxLevel  - the realm's last level
+#    Dnd.TownZones - the zones that are towns (no ambushes; townsfolk talk): the Barrens, Durotar, Orgrimmar
+Dnd.Campaign = "razorman"
+Dnd.MaxLevel = 8
+Dnd.TownZones = "17,14,1637"
+"""
+
 
 def write(name, values, extra="", conf_dir=CONF):
     text = (CONF / f"{name}.conf.dist").read_text(encoding="utf-8")
@@ -94,4 +128,7 @@ def write(name, values, extra="", conf_dir=CONF):
 write("authserver", AUTH)
 write("worldserver", WORLD, EXTRA_WORLD)
 write("worldserver", TEST_WORLD, EXTRA_WORLD, TEST_ROOT / "configs")
-print("configs written (the play realm's, and the test realm's in server-test\\configs)")
+write("worldserver", RAZORMAN_WORLD, EXTRA_RAZORMAN, RAZORMAN_ROOT / "configs")
+write("worldserver", RAZORMAN_TEST_WORLD, EXTRA_RAZORMAN, RAZORMAN_TEST_ROOT / "configs")
+print("configs written (the play realm's; the test realm's in server-test\\configs; Razorman Christmas's in "
+      "server-razorman\\configs and server-razorman-test\\configs)")

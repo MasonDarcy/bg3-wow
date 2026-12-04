@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from dbc import Dbc  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
+# (the same in every campaign: the main campaign's tree; tools/make_world_sql.py copies it into the others)
 OUT = ROOT / "azerothcore" / "modules" / "mod-dnd" / "data" / "sql" / "db-world" / "2026_11_17_02_dnd_harmless_fires.sql"
 
 ENVIRONMENTAL_DAMAGE = 7

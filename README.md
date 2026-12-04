@@ -32,6 +32,9 @@ Log in as `burter` / `felweed1` (GM; `dnd` / `dnd` also works). New accounts: `p
 | In-game UI addon (source; copied to the client) | `addon\DnD\` |
 | Dice / combat log | `server\logs\dnd.log` |
 
+**Razorman Christmas**, a level 1-8 holiday campaign on its own two realms (BG3 Razorman, and a GM test realm): see
+`RAZORMAN.md` - set up with `py tools/razorman_realm.py setup`, start with `scripts\start-razorman.ps1 [-Test]`.
+
 ## Change things
 
 | To change | Edit, then |

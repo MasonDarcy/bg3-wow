@@ -3,8 +3,10 @@
   python tools/gm.py ".dnd spawncheck"
   python tools/gm.py ".dnd spawncheck fix"
   python tools/gm.py --test ".dnd party"      the test realm (tools/test_realm.py)
+  python tools/gm.py --realm razorman-test ".dnd party"   any realm by name: live, test, razorman, razorman-test
 
-Only ever talks to this project's servers (127.0.0.1:7979 the play realm, :7980 the test realm); the live wotlk server
+Only ever talks to this project's servers (127.0.0.1:7979 the play realm, :7980 the test realm, :7981 / :7982
+Razorman Christmas's); the live wotlk server
 is not touched.
 """
 import base64
@@ -12,7 +14,7 @@ import sys
 import urllib.request
 from xml.sax.saxutils import escape
 
-PORTS = {"live": 7979, "test": 7980}
+PORTS = {"live": 7979, "test": 7980, "razorman": 7981, "razorman-test": 7982}
 USER, PASSWORD = "DND", "dnd"
 
 
@@ -37,5 +39,9 @@ def run(command, realm="live"):
 
 if __name__ == "__main__":
     args = sys.argv[1:]
-    realm = "test" if args[:1] == ["--test"] else "live"
-    print(run(" ".join(args[1:] if realm == "test" else args), realm))
+    realm = "live"
+    if args[:1] == ["--test"]:
+        realm, args = "test", args[1:]
+    elif args[:1] == ["--realm"] and len(args) > 1:
+        realm, args = args[1], args[2:]
+    print(run(" ".join(args), realm))

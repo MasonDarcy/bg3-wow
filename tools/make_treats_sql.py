@@ -27,8 +27,10 @@ import thunderbluff
 import treats_orgrimmar
 import orgrimmar
 
+import campaign  # noqa: E402  (--campaign razorman: Razorman Christmas's treats, below)
+
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "azerothcore" / "modules" / "mod-dnd" / "data" / "sql" / "db-world" / "2026_11_10_01_dnd_treats.sql"
+OUT = campaign.WORLD_SQL / "2026_11_10_01_dnd_treats.sql"
 COLDRIDGE_BOX = (-6700, -5950, 150, 800)
 # (box, map, content, anchor options): a zone's anchors leave out towns and any smaller zone inside it
 ZONES = [
@@ -46,6 +48,9 @@ ZONES = [
     (thunderbluff.CITY_BOX, 1, treats_thunderbluff, {"pruned": ((), ())}),
     (orgrimmar.CITY_BOX, 1, treats_orgrimmar, {"pruned": ((), ())}),
 ]
+if campaign.RAZORMAN:               # Razorman Christmas's zones and finds instead (tools/rm_treats.py)
+    import rm_treats
+    ZONES = rm_treats.ZONES
 
 TELL_BASE = 9100100        # gameobject_template entries for the tells, one per model
 GLINT_ENTRY = 9100190      # the find that appears on a passive success (keep in step with DndTreats.cpp)
@@ -239,6 +244,9 @@ MAGIC = {
     19539: ('Spirit-Bound Fetish', 'gear', None, 'Amulet. Your weapon hits deal +1d6 Radiant to fiends.',
             [('bane', '3 1d6 Radiant')]),
 }
+if campaign.RAZORMAN:               # Razorman Christmas's own magic finds and rewards (the main ones stay, unused)
+    assert not set(rm_treats.MAGIC) & set(MAGIC), "a Razorman magic item rewrites one the main campaign already has"
+    MAGIC.update(rm_treats.MAGIC)
 
 
 EFFECTS = {"save_all", "save", "skill", "skill_adv", "resist", "set_abil", "speed", "init", "temp_hp", "immune", "dr",
@@ -298,8 +306,9 @@ def q(t):
 
 
 def build():
-    import scroll_finds                      # spell scrolls tucked into some finds (tools/scroll_finds.py)
-    scroll_finds.apply([t for _, _, mod, _ in ZONES for t in mod.TREATS])
+    if not campaign.RAZORMAN:                # (the main campaign's finds: Razorman's write their scrolls in)
+        import scroll_finds                  # spell scrolls tucked into some finds (tools/scroll_finds.py)
+        scroll_finds.apply([t for _, _, mod, _ in ZONES for t in mod.TREATS])
     import find_rewards                      # coin by the zone's level, and consumables in the empty-handed finds
     find_rewards.apply(ZONES)
     kinds = list(TELLS)

@@ -59,6 +59,11 @@ local RACES = {
         { "Vindicator", "advantage on saves against fear, Athletics" },
         { "Anchorite", "healing spells restore 2 more, Medicine" } },
 }
+-- Razorman Christmas's realm: every hero a quillboar (the look is the tribe's, whatever race is under it)
+local QUILLBOAR = { "Quillboar: whatever race you pick, you play a quillboar, and look like one of your tribe.",
+    { "Razormane", "+1 hit point every level, Intimidation" },
+    { "Bristleback", "poison resistance, advantage on saves against poison, Survival" },
+    { "Razorfen", "advantage on saves against fear, Nature" } }
 
 local function Font(parent, template, size)
     local fs = parent:CreateFontString(nil, "OVERLAY", _G[template] and template or nil)
@@ -118,6 +123,7 @@ card:SetScript("OnUpdate", function()
     if key == shown then return end
     shown = key
     local c, r = CLASSES[classFile or ""], RACES[raceFile or ""]
+    if string.find(GetServerName and GetServerName() or "", "Razorman") then r = QUILLBOAR end
     if not c then
         cls:SetText("Not a BG3-WoW class")
         body:SetText("This class has no 5e rules yet - pick another to play in BG3-WoW.")

@@ -1,22 +1,25 @@
 r"""The host's controls for the BG3-WoW realms - also what the control panel (tools/control_panel.py) runs.
 
   python tools/hostctl.py status                 both realms
-  python tools/hostctl.py start | stop | restart [--realm test]
+  python tools/hostctl.py start | stop | restart [--realm R]
   python tools/hostctl.py client                 start everything and the game
-  python tools/hostctl.py party [N] [--realm test]   the party size fights are tuned for (set: live if the realm is up,
+  python tools/hostctl.py party [N] [--realm R]   the party size fights are tuned for (set: live if the realm is up,
                                                  otherwise at its next start)
-  python tools/hostctl.py difficulty [HP DC] [--realm test]   creatures' hit points and encounters' talk-check DCs,
+  python tools/hostctl.py difficulty [HP DC] [--realm R]   creatures' hit points and encounters' talk-check DCs,
                                                  in percent of what's written (e.g. 130 120)
-  python tools/hostctl.py backup [--realm test]  the realm's characters database to backups/
-  python tools/hostctl.py wipe --party 2 [--realm test]   a fresh start: EVERY CHARACTER ON THE REALM DELETED (accounts
+  python tools/hostctl.py backup [--realm R]  the realm's characters database to backups/
+  python tools/hostctl.py wipe --party 2 [--realm R]   a fresh start: EVERY CHARACTER ON THE REALM DELETED (accounts
                                                  stay), every find back in the world, the story undone. Backs up first;
                                                  asks you to type WIPE
-  python tools/hostctl.py restore backups/characters-....sql [--realm test]
+  python tools/hostctl.py restore backups/characters-....sql [--realm R]
 
-Two realms on one login server (tools/test_realm.py): "live" - the play realm, server\ (port 8086, SOAP 7979,
-bg3_characters) - and "test", server-test\ (8106, SOAP 7980, bg3_characters_test), where the self-tests run.
+Realms on one login server (tools/test_realm.py): "live" - the play realm, server\ (port 8086, SOAP 7979,
+bg3_characters) - and "test", server-test\ (8106, SOAP 7980, bg3_characters_test), where the self-tests run; and
+Razorman Christmas's two (tools/razorman_realm.py): "razorman", server-razorman\ (8116, SOAP 7981) and "razorman-test",
+server-razorman-test\ (8126, SOAP 7982), each with its own world and characters databases.
 Only this project's servers: MySQL on 3308 (bg3_*); the wotlk server is never touched. Restarting, stopping, wiping and
-restoring the play realm refuse while WoW is open on this PC (--force to do it anyway); the test realm doesn't ask.
+restoring a play realm (the play realm, Razorman's) refuse while WoW is open on this PC (--force to do it anyway); the
+test realms don't ask.
 """
 import argparse
 import datetime
@@ -40,7 +43,15 @@ REALMS = {
              "start": ["start.ps1", "-NoClient"], "restart": ["start.ps1", "-NoClient", "-Restart"]},
     "test": {"id": 2, "name": "Test realm", "dir": ROOT / "server-test", "port": 8106, "chars": "bg3_characters_test",
              "start": ["start-test.ps1"], "restart": ["start-test.ps1", "-Restart"]},
+    # Razorman Christmas (tools/razorman_realm.py): its own world and characters, levels 1-8
+    "razorman": {"id": 3, "name": "Razorman realm", "dir": ROOT / "server-razorman", "port": 8116,
+                 "chars": "bg3_characters_razorman", "play": True,
+                 "start": ["start-razorman.ps1"], "restart": ["start-razorman.ps1", "-Restart"]},
+    "razorman-test": {"id": 4, "name": "Razorman test realm", "dir": ROOT / "server-razorman-test", "port": 8126,
+                      "chars": "bg3_characters_razorman_test",
+                      "start": ["start-razorman.ps1", "-Test"], "restart": ["start-razorman.ps1", "-Test", "-Restart"]},
 }
+REALMS["live"]["play"] = True          # the realms people play on (the WoW-open guard); the test realms aren't
 CHARS = REALMS["live"]["chars"]
 
 # a wipe empties every characters table but these: the schema's own bookkeeping, per-account settings (key bindings,
@@ -181,8 +192,8 @@ def set_difficulty(hp, dc, realm="live"):
 def status():
     s = {"mysql": up(PORTS["mysql"]), "auth": up(PORTS["auth"]), "client": client_running(), "realms": {}}
     for realm in REALMS:
-        if realm == "test" and not (REALMS["test"]["dir"] / "configs" / "worldserver.conf").exists():
-            continue                                     # (no test realm set up)
+        if realm != "live" and not (REALMS[realm]["dir"] / "configs" / "worldserver.conf").exists():
+            continue                                     # (that realm isn't set up)
         r = {"world": world_up(realm)}
         r["players"] = players_online(realm) if r["world"] else None
         r["party"], r["party_from"] = party(realm) if s["mysql"] else (None, None)
@@ -192,7 +203,7 @@ def status():
 
 
 def _guard(force, what, realm):
-    if realm == "live" and client_running() and not force:
+    if REALMS[realm].get("play") and client_running() and not force:
         raise RuntimeError(f"WoW is open on this PC - close it first (or force it) before you {what}.")
 
 
@@ -259,7 +270,11 @@ def backups(realm="live"):
     if not BACKUPS.exists():
         return []
     files = sorted(BACKUPS.glob("characters-*.sql"), reverse=True)
-    return [f for f in files if f.name.startswith("characters-test-") == (realm == "test")]
+    tags = sorted((r for r in REALMS if r != "live"), key=len, reverse=True)     # (razorman-test before razorman)
+
+    def realm_of(f):
+        return next((r for r in tags if f.name.startswith(f"characters-{r}-")), "live")
+    return [f for f in files if realm_of(f) == realm]
 
 
 def wipe(party_size=None, force=False, realm="live"):

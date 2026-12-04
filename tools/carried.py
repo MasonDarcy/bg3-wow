@@ -59,3 +59,8 @@ def column(entry):
         assert 0 < int(chance) <= 100, f"creature {entry}: chance {chance}"
         out.append(f"{BY_NAME[name]}:{int(chance)}")
     return ",".join(out)
+
+
+import campaign  # noqa: E402
+if campaign.RAZORMAN:               # what Razorman Christmas's creatures carry (tools/rm_casters.py)
+    from rm_casters import CARRIES  # noqa: E402,F811

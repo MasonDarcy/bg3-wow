@@ -46,6 +46,17 @@ running tests there (the bots and the party override would be in their world). `
 - Every new action, feature, rule or reward kind gets a test in `Catalogue()` (`DndTest.cpp`). Expected numbers are
   worked out from the rule, not read back from the engine.
 
+## Razorman Christmas (a second campaign, its own realms)
+
+`RAZORMAN.md` (spoiler-free) and `RAZORMAN-SPOILERS.md` (the design). Realms 3 and 4 (`server-razorman\`,
+`server-razorman-test\`; `tools/razorman_realm.py setup`; `scripts/start-razorman.ps1 [-Test]`) with their own world and
+characters databases, `Dnd.Campaign = "razorman"`, levels 1-8. Its content is `tools/rm_*.py` (SPOILERS); with
+`--campaign razorman` (`tools/campaign.py`) those modules stand in for the main ones under the main names, so every
+generator and check works on either. `make_world_sql.py` builds both; Razorman's SQL goes to
+`mod-dnd/data/campaigns/razorman/sql`. Engine changes must keep both campaigns' tests green: run the Razorman tests with
+`selftest.py --realm razorman-test` (`razorman.`, `world.`, `campaign.two_adventurers`). `IsRazorman()` gates
+campaign-specific rules in C++; the addon checks the realm name.
+
 ## What "doing a zone" means
 
 A zone is one level: clearing all its encounters is exactly the XP from its level to the next. Two zones may share

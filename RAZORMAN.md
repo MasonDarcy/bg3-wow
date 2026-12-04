@@ -1,0 +1,65 @@
+# Razorman Christmas
+
+A holiday campaign for BG3-WoW on its own two realms, with new characters. Each hero is a quillboar of the Barrens.
+Someone has stolen Thornfeast, and the heroes travel north to get it back. The story goes from level 1 to level 8 in
+five acts, each act in a new part of the world. It uses the same D&D 5e rules, classes, spells, items, dice, tavern and
+treats as the main campaign. **This page has no spoilers.** The full design is in `RAZORMAN-SPOILERS.md`, which is for
+the people who build the campaign, not the people who play it.
+
+## Playing it
+
+- In the realm list, pick **BG3 Razorman**. *BG3 Razorman Test* is the GM-only test realm.
+- Make a new character there. Your main-campaign characters stay on their own realm and nothing on this realm touches
+  them.
+- Pick any **Horde race** and any of the nine classes. Whatever race you pick, your hero is a quillboar and looks like
+  one.
+- At level 1 you choose your **tribe**, which takes the place of the main campaign's subrace:
+
+  | Tribe | Gift |
+  |---|---|
+  | Razormane | +1 hit point every level, and Intimidation |
+  | Bristleback | poison resistance, advantage on saves against poison, and Survival |
+  | Razorfen | advantage on saves against fear, and Nature |
+
+  Spellcasters wear their tribe's mystic look and everyone else wears its warrior look. Wild Shape and disguises go
+  over the top of that look and come off again.
+- The campaign runs from level 1 to level 8. Levels 7 and 8 bring 4th-level spells for the full spellcasters, new class
+  features at level 7 (such as Evasion), and an ability score improvement or a feat at level 8.
+- Most problems have more than one way through: talk, sneak, disguise, sabotage or fight. What you choose carries
+  forward. You may earn titles and achievements for the way you solved things, not only for winning.
+- The Journal tracks the main quest and the side quests. Townsfolk and contacts along the way have rumours, and those
+  rumours change with what you have done.
+
+## Hosting it
+
+The two Razorman realms share the play realm's login server, MySQL, map data and build. Each realm has its own world and
+characters databases.
+
+| Realm | Folder | Port | SOAP | Databases | Who |
+|---|---|---|---|---|---|
+| 3 BG3 Razorman | `server-razorman\` | 8116 | 7981 | `bg3_world_razorman`, `bg3_characters_razorman` | everyone |
+| 4 BG3 Razorman Test | `server-razorman-test\` | 8126 | 7982 | `bg3_world_razorman_test`, `bg3_characters_razorman_test` | GM accounts only |
+
+- **Set up** (once): run `py tools/razorman_realm.py setup`. It makes the folders, the configs (from
+  `tools/make_configs.py`), the empty databases, the realm list rows and the `realms\razorman` source tree, which is
+  made of directory junctions. The first start of each realm builds its world database. That takes several minutes.
+- **Start / restart / stop:**
+  - `scripts\start-razorman.ps1 [-Test] [-Restart | -Stop]`
+  - `py tools/hostctl.py start|restart|stop --realm razorman` (or `--realm razorman-test`)
+  - the control panel's realm picker.
+- **GM commands:** `py tools/gm.py --realm razorman-test ".dnd party"`.
+- **Self-tests:**
+  - `py tools/selftest.py --realm razorman-test razorman.` runs the campaign's own rules.
+  - `py tools/selftest.py --realm razorman-test world.` fights every encounter and walks every conversation.
+  - `py tools/selftest.py --realm razorman-test campaign.two_adventurers` plays the whole campaign from level 1 to level
+    8. It takes hours.
+- **Content:** the content lives in `tools/rm_*.py` (SPOILERS). `py tools/make_world_sql.py` builds both campaigns. It
+  writes Razorman's SQL to `azerothcore/modules/mod-dnd/data/campaigns/razorman/sql`, which is the tree that
+  `realms\razorman` points the Razorman worldservers at. Any tool runs on Razorman's content with `--campaign razorman`.
+  For example:
+  - `py tools/check_story.py --campaign razorman`
+  - `py tools/check_dialogue.py --campaign razorman`
+- **Config:** `Dnd.Campaign = "razorman"`, `Dnd.MaxLevel = 8`, `Dnd.TownZones = "17,14,1637"`. Character creation is
+  limited to the Horde races (`CharacterCreating.Disabled.RaceMask = 1101`).
+- A wipe, backup or restore of one realm never touches the others. For example, `py tools/hostctl.py wipe --realm
+  razorman` affects only the Razorman realm.

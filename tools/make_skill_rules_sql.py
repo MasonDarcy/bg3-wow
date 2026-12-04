@@ -11,6 +11,7 @@ the skills back only after the load. One row per skill with no race or class mas
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+# (the same in every campaign: the main campaign's tree; tools/make_world_sql.py copies it into the others)
 OUT = ROOT / "azerothcore" / "modules" / "mod-dnd" / "data" / "sql" / "db-world" / "2026_11_17_01_dnd_skill_rules.sql"
 
 FIRST_ID = 1001          # above the stock rows (they go up to 970)

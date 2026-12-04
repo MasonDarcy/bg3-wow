@@ -86,12 +86,14 @@ def key(q, s):
 
 
 def _load():
-    """the zones' quest files (each calls quest() and place() as it's imported)"""
+    """the zones' quest files (each calls quest() and place() as it's imported): the campaign's own - quests_<zone>.py,
+    or Razorman Christmas's rm_quests_<zone>.py (tools/campaign.py)"""
     import importlib
     import pkgutil
     from pathlib import Path
+    import campaign
     for m in sorted(pkgutil.iter_modules([str(Path(__file__).parent)]), key=lambda m: m.name):
-        if m.name.startswith("quests_"):
+        if m.name.startswith(campaign.QUEST_PREFIX):
             importlib.import_module(m.name)
 
 

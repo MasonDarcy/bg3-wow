@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import campaign  # noqa: E402,F401  (--campaign razorman: Razorman Christmas's content)
 import coldridge  # noqa: E402
 
 D = coldridge.DIALOGUE

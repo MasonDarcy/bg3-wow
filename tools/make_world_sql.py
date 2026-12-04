@@ -12,10 +12,11 @@ from pathlib import Path
 import math
 
 sys.path.insert(0, str(Path(__file__).parent))
+import campaign  # noqa: E402  (--campaign razorman: Razorman Christmas's world, into its own SQL tree)
 from dbc import Dbc  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "azerothcore" / "modules" / "mod-dnd" / "data" / "sql" / "db-world"
+OUT = campaign.WORLD_SQL
 CUSTOM_GUID = 9000000          # our own spawns start here; the strip never touches them
 CUSTOM_SPAN = 1999             # our creature spawns are CUSTOM_GUID + 1 .. + CUSTOM_SPAN (zones take a hundred each)
 
@@ -136,8 +137,8 @@ DELETE c FROM `creature` c
    AND t.`faction` IN ({factions})
    AND t.`npcflag` = 0 AND t.`gossip_menu_id` = 0 AND t.`ScriptName` = '' AND t.`type` <> 8
    AND (t.`flags_extra` & 128) = 0;
-{horde_town_sql()}
-{city_sql()}
+{horde_town_sql() if not campaign.RAZORMAN else ""}
+{city_sql() if not campaign.RAZORMAN else RM.strip_sql(CUSTOM_GUID)}
 DELETE FROM `creature_addon` WHERE `guid` NOT IN (SELECT `guid` FROM `creature`);
 DELETE FROM `creature_formations` WHERE `memberGUID` NOT IN (SELECT `guid` FROM `creature`);
 DELETE FROM `pool_creature` WHERE `guid` NOT IN (SELECT `guid` FROM `creature`);
@@ -160,9 +161,7 @@ UPDATE `game_event` SET `start_time` = '2000-01-01 00:00:00', `end_time` = '2000
 -- class spells and action bars come from mod-dnd
 DELETE FROM `playercreateinfo_action`;
 
--- everyone starts in Coldridge Valley (the dwarves' spot), whatever their race; death knights keep Ebon Hold
-UPDATE `playercreateinfo` SET `map` = 0, `zone` = 1, `position_x` = -6240.32, `position_y` = 331.033,
-  `position_z` = 382.758, `orientation` = 6.17716 WHERE `class` <> 6;
+{start_sql()}
 
 -- items: no level requirements
 UPDATE `item_template` SET `RequiredLevel` = 0;
@@ -199,7 +198,7 @@ UPDATE `item_template` SET `name` = 'Shortbow', `dmg_min1` = 1, `dmg_max1` = 6, 
 UPDATE `player_xp_for_level` SET `Experience` = 2000000000 WHERE `Level` >= 12;
 
 {shops.sql()}
-{guards.sql()}"""
+{guards.sql() if not campaign.RAZORMAN else ""}"""
 
 
 import townsfolk  # noqa: E402
@@ -217,6 +216,38 @@ import wielded  # noqa: E402
 import treat_anchors  # noqa: E402
 assert set(casters.CASTS) <= set(STATS), "spells for a creature without a stat block"
 assert set(carried.CARRIES) <= set(STATS), "carried items for a creature without a stat block"
+
+RM = sys.modules["coldridge"] if campaign.RAZORMAN else None     # Razorman's folded tables (tools/rm_world.py)
+
+
+def start_sql():
+    """where a new character starts: Coldridge Valley in the main campaign, Razorman's own spot in its campaign"""
+    if campaign.RAZORMAN:
+        mp, zone, x, y, z, o = RM.START
+        return (f"-- everyone starts at Razorman Christmas's beginning (tools/rm_world.py START), whatever their race\n"
+                f"UPDATE `playercreateinfo` SET `map` = {mp}, `zone` = {zone}, `position_x` = {x}, `position_y` = {y},\n"
+                f"  `position_z` = {z}, `orientation` = {o} WHERE `class` <> 6;")
+    return """-- everyone starts in Coldridge Valley (the dwarves' spot), whatever their race; death knights keep Ebon Hold
+UPDATE `playercreateinfo` SET `map` = 0, `zone` = 1, `position_x` = -6240.32, `position_y` = 331.033,
+  `position_z` = 382.758, `orientation` = 6.17716 WHERE `class` <> 6;"""
+
+
+def main_levels(zone_xp, quests):
+    """the main campaign: each levelled zone is exactly one level; the capitals are endgame (no XP)"""
+    assert zone_xp(1) == XP_TO_NEXT[1], "Coldridge must add up to exactly level 2"
+    assert zone_xp(2) == XP_TO_NEXT[2], "Dun Morogh must add up to exactly level 3"
+    assert zone_xp(3) == XP_TO_NEXT[3], "Loch Modan must add up to exactly level 4"
+    assert zone_xp(5) == XP_TO_NEXT[4], "the Wetlands must add up to exactly level 5"
+    assert zone_xp(4) == XP_TO_NEXT[3], "Ironforge must add up to exactly level 4"
+    assert zone_xp(6) == XP_TO_NEXT[4], "the Badlands must add up to exactly level 5"
+    assert zone_xp(7) == XP_TO_NEXT[5], "Arathi must add up to exactly level 6"
+    assert zone_xp(10) == XP_TO_NEXT[5], "the Searing Gorge must add up to exactly level 6"
+    assert zone_xp(12) == XP_TO_NEXT[4], "Stormwind must add up to exactly level 5"
+    assert zone_xp(13) == XP_TO_NEXT[5], "Elwynn must add up to exactly level 6"
+    # the endgame capitals are past the last level: no XP (tools/endgame.py asserts it, and that each one pays)
+    assert sum(e[5] for e in ENCOUNTERS if e[1] in (17, 19, 20)) == 0, "the capitals are endgame: no XP"
+    assert all(quests.quest_xp(z) == 0 for z in (17, 19, 20)), "the capitals' quests pay items, not XP"
+
 
 YEAR = 31536000
 GATE_ENTRY = 9100198          # the portcullis template
@@ -243,19 +274,12 @@ def coldridge_sql():
     enc_rows, member_rows, spawn_rows = [], [], []
     q = lambda t: t.replace("\\", "\\\\").replace("'", "''")
     zone_rows = [f"({zid}, '{q(n)}', {lvl}, '{areas}', '{q(g)}', '{q(c)}')" for zid, n, lvl, areas, g, c in ZONES]
-    assert zone_xp(1) == XP_TO_NEXT[1], "Coldridge must add up to exactly level 2"
-    assert zone_xp(2) == XP_TO_NEXT[2], "Dun Morogh must add up to exactly level 3"
-    assert zone_xp(3) == XP_TO_NEXT[3], "Loch Modan must add up to exactly level 4"
-    assert zone_xp(5) == XP_TO_NEXT[4], "the Wetlands must add up to exactly level 5"
-    assert zone_xp(4) == XP_TO_NEXT[3], "Ironforge must add up to exactly level 4"
-    assert zone_xp(6) == XP_TO_NEXT[4], "the Badlands must add up to exactly level 5"
-    assert zone_xp(7) == XP_TO_NEXT[5], "Arathi must add up to exactly level 6"
-    assert zone_xp(10) == XP_TO_NEXT[5], "the Searing Gorge must add up to exactly level 6"
-    assert zone_xp(12) == XP_TO_NEXT[4], "Stormwind must add up to exactly level 5"
-    assert zone_xp(13) == XP_TO_NEXT[5], "Elwynn must add up to exactly level 6"
-    # the endgame capitals are past the last level: no XP (tools/endgame.py asserts it, and that each one pays)
-    assert sum(e[5] for e in ENCOUNTERS if e[1] in (17, 19, 20)) == 0, "the capitals are endgame: no XP"
-    assert all(quests.quest_xp(z) == 0 for z in (17, 19, 20)), "the capitals' quests pay items, not XP"
+    if campaign.RAZORMAN:
+        # every zone of the campaign is one level, start to finish (tools/rm_world.py LEVELS)
+        for zid, lvl in RM.LEVELS.items():
+            assert zone_xp(zid) == XP_TO_NEXT[lvl], f"zone {zid} must add up to exactly level {lvl + 1}: {zone_xp(zid)}"
+    else:
+        main_levels(zone_xp, quests)
     assert set(LEGENDARY) <= {e[0] for e in ENCOUNTERS}, "legendary actions for an unknown encounter"
     # an encounter's dialogue nodes are <id>01..: ids 90-109 would land in the townsfolk's 9000-10999 (townsfolk.py)
     assert not any(90 <= e[0] <= 109 for e in ENCOUNTERS), "encounter ids 90-109 are the townsfolk's node block"
@@ -545,5 +569,50 @@ def main():
     make_harmless_fires_sql.main()
 
 
+# what make_world_sql writes for a campaign; every other file in the main tree is the engine's own (tables, spells,
+# items, rules) and goes into another campaign's tree as it is
+RAZORMAN_STARTS = "2026_12_02_00_razorman_starts.sql"   # (Razorman only: after every shared file)
+CAMPAIGN_FILES = {"2026_11_09_01_world_strip.sql", "2026_11_09_02_coldridge.sql", "2026_11_15_00_dnd_endgame.sql",
+                  "2026_11_16_00_dnd_story.sql", "2026_11_10_01_dnd_treats.sql", RAZORMAN_STARTS}
+
+
+def razorman_main():
+    """Razorman Christmas's tree (tools/campaign.py SQL_DIR): its own world, the engine's shared files beside it"""
+    import shutil
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "2026_11_09_01_world_strip.sql").write_text(strip_sql(), encoding="utf-8", newline="\n")
+    (OUT / "2026_11_09_02_coldridge.sql").write_text(coldridge_sql(), encoding="utf-8", newline="\n")
+    (OUT / "2026_11_15_00_dnd_endgame.sql").write_text(endgame.sql(), encoding="utf-8", newline="\n")
+    import make_story_sql
+    make_story_sql.check_dialogue(DIALOGUE)
+    (OUT / "2026_11_16_00_dnd_story.sql").write_text(make_story_sql.sql(set(DIALOGUE), {e[0] for e in ENCOUNTERS}),
+                                                     encoding="utf-8", newline="\n")
+    import make_treats_sql
+    make_treats_sql.main()
+    # the start again, last: the shared class files (dnd_classes, dnd_warlock, dnd_bard_druid) put their new race/class
+    # pairs at Coldridge, after the strip file has run
+    (OUT / RAZORMAN_STARTS).write_text("-- Razorman Christmas: every start, once the shared files have made theirs\n"
+                                       + start_sql() + "\n", encoding="utf-8", newline="\n")
+    # the engine's own SQL, shared: every other world file, and the characters' tables
+    for sub in ("db-world", "db-characters"):
+        src, dst = campaign.MAIN_SQL_DIR / sub, campaign.SQL_DIR / sub
+        dst.mkdir(parents=True, exist_ok=True)
+        shared = {f.name for f in src.glob("*.sql")} - (CAMPAIGN_FILES if sub == "db-world" else set())
+        for name in sorted(shared):
+            shutil.copyfile(src / name, dst / name)
+        for f in dst.glob("*.sql"):              # a file the main tree no longer has
+            if f.name not in shared and not (sub == "db-world" and f.name in CAMPAIGN_FILES):
+                f.unlink()
+    print(f"Razorman Christmas: wrote {campaign.SQL_DIR}")
+
+
 if __name__ == "__main__":
-    main()
+    if campaign.RAZORMAN:
+        razorman_main()
+    else:
+        main()
+        # and Razorman Christmas's tree with it (its own world; the engine's files copied in fresh)
+        import subprocess
+        r = subprocess.run([sys.executable, __file__, "--campaign", "razorman"])
+        if r.returncode:
+            sys.exit(r.returncode)

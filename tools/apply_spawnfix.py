@@ -2,14 +2,17 @@
 they survive the next `python tools/make_world_sql.py`.
 
   python tools/apply_spawnfix.py
+  python tools/apply_spawnfix.py razorman     Razorman Christmas: the fixes its test realm wrote, into tools/rm_*.py
 """
 import json
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-FIXES = ROOT / "server" / "logs" / "dnd_spawnfix.json"
-DATA_FILES = [ROOT / "tools" / "coldridge.py", ROOT / "tools" / "dunmorogh.py", ROOT / "tools" / "lochmodan.py", ROOT / "tools" / "wetlands.py",
+RAZORMAN = len(sys.argv) > 1 and sys.argv[1] == "razorman"
+FIXES = ROOT / ("server-razorman-test" if RAZORMAN else "server") / "logs" / "dnd_spawnfix.json"
+DATA_FILES = sorted((ROOT / "tools").glob("rm_*.py")) if RAZORMAN else [ROOT / "tools" / "coldridge.py", ROOT / "tools" / "dunmorogh.py", ROOT / "tools" / "lochmodan.py", ROOT / "tools" / "wetlands.py",
               ROOT / "tools" / "arathi.py", ROOT / "tools" / "badlands.py",
               ROOT / "tools" / "searinggorge.py", ROOT / "tools" / "ironforge.py", ROOT / "tools" / "stormwind.py",
               ROOT / "tools" / "elwynn.py", ROOT / "tools" / "undercity.py",

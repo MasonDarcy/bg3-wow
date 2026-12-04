@@ -1199,7 +1199,7 @@ do
     slotRow:SetWidth(120)
     slotRow:SetHeight(30)
     local slotLabels, pips = {}, {}
-    for l = 1, 3 do
+    for l = 1, 4 do                                  -- (4th-level slots: Razorman Christmas's levels 7 - 8)
         local lab = slotRow:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         lab:SetWidth(18)
         lab:SetJustifyH("RIGHT")
@@ -1270,7 +1270,7 @@ do
         acText:SetText(sh.ac)
         -- slots: only the levels this character has
         local rows = {}
-        for l = 1, 3 do
+        for l = 1, 4 do
             local left, maxs = SlotsLeft(l)
             if maxs > 0 then table.insert(rows, l) end
             slotLabels[l]:Hide()
@@ -1312,6 +1312,8 @@ do
                 local t = pips[l][i]
                 t:ClearAllPoints()
                 t:SetPoint("LEFT", slotRow, "TOPLEFT", 22 + (i - 1) * 13, y)
+                t:SetWidth(math.min(10, rowH))               -- (four rows: the pips shrink to fit)
+                t:SetHeight(math.min(10, rowH))
                 if i <= left then t:SetVertexColor(0.5, 0.6, 1, 1) else t:SetVertexColor(0.18, 0.18, 0.22, 1) end
                 t:Show()
             end

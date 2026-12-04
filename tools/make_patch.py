@@ -901,11 +901,12 @@ def build_items():
     return d
 
 
-# CharTitles.dbc: the endgame's titles (tools/endgame.py TITLES), cloned from a stock "%s the ..." title
+# CharTitles.dbc: the endgame's titles and Razorman Christmas's (tools/endgame.py ALL_TITLES - one client for both
+# campaigns), cloned from a stock "%s the ..." title
 def build_titles():
     import endgame
     t = Dbc("CharTitles")
-    for tid, (name, bit) in endgame.TITLES.items():
+    for tid, (name, bit) in endgame.ALL_TITLES.items():
         assert all(t.get(r, 36) != bit for r in t.order if r != tid), f"title bit {bit} is taken"
         t.clone(175, tid)                    # "%s the Kingslayer"
         off = t.add_string(name)
@@ -934,6 +935,9 @@ def build_classes():
 # race/class pairs the character screen offers (CharBaseInfo: 2-byte records, race then class): dwarves and gnomes
 # can be any of the seven (Shaman = Barbarian, Druid = Monk, Priest = Sorcerer, dwarven Mages and Warlocks, gnome Priests)
 EXTRA_PAIRS = [(3, 7), (3, 9), (3, 11), (3, 8), (7, 7), (7, 11), (7, 5), (7, 2), (7, 3)]   # (gnome Paladin = Bard, Hunter = Druid)
+# and Razorman Christmas's Horde-only realm: every Horde race any of the nine (the main realm doesn't offer the Horde)
+from rm_defs import HORDE_PAIRS  # noqa: E402
+EXTRA_PAIRS += HORDE_PAIRS
 
 
 def build_charbase(out: Path):

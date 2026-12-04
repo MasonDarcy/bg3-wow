@@ -7,6 +7,7 @@ nothing), factions nobody moves, and threads nothing can open.
 import re
 import sys
 
+import campaign  # noqa: E402,F401  (--campaign razorman: Razorman Christmas's content)
 import quests
 import story
 from coldridge import DIALOGUE

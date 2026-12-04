@@ -16,6 +16,7 @@ Runs on the TEST REALM (tools/test_realm.py: its own worldserver, databases and 
 so the play realm stays up and nobody's fights are retuned for the run. --live runs on the play realm instead
 (SOAP 7979; Play-BG3.cmd -NoClient) - its fights are tuned for the self-test's party while it runs.
     python tools/selftest.py --live quests.
+    python tools/selftest.py --realm razorman-test razorman.    Razorman Christmas's test realm (tools/razorman_realm.py)
 """
 import subprocess
 import sys
@@ -32,14 +33,21 @@ def main():
     args = sys.argv[1:]
     realm = "live" if "--live" in args else "test"
     args = [a for a in args if a != "--live"]
+    if "--realm" in args:                                   # --realm razorman-test: Razorman Christmas's test realm
+        i = args.index("--realm")
+        realm = args[i + 1]
+        del args[i:i + 2]
     flt = args[0] if args else ""
-    report = ROOT / ("server" if realm == "live" else "server-test") / "logs" / "dnd_selftest.log"
-    if realm == "test":
-        # the test realm, up (started - or restarted onto a newer build - only if it isn't running)
+    folders = {"live": "server", "test": "server-test", "razorman": "server-razorman",
+               "razorman-test": "server-razorman-test"}
+    report = ROOT / folders[realm] / "logs" / "dnd_selftest.log"
+    if realm != "live":
+        # the realm, up (started - or restarted onto a newer build - only if it isn't running)
+        script = ["start-test.ps1"] if realm == "test" else ["start-razorman.ps1"] + (["-Test"] if realm.endswith("test") else [])
         r = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
-                            str(ROOT / "scripts" / "start-test.ps1")], capture_output=True, text=True)
+                            str(ROOT / "scripts" / script[0]), *script[1:]], capture_output=True, text=True)
         if r.returncode:
-            print("The test realm won't start:", (r.stdout + r.stderr).strip()[-400:])
+            print(f"The {realm} realm won't start:", (r.stdout + r.stderr).strip()[-400:])
             return 2
     REPORT = report
     before = REPORT.stat().st_mtime if REPORT.exists() else 0

@@ -16,7 +16,7 @@ import shops
 LEVEL = {"treats_coldridge": 1, "treats_dunmorogh": 2, "treats_lochmodan": 3, "treats_ironforge": 3, "treats_wetlands": 4,
          "treats_badlands": 4, "treats_stormwind": 4, "treats_arathi": 5, "treats_searinggorge": 5, "treats_elwynn": 5,
          "treats_undercity": 6, "treats_thunderbluff": 6, "treats_orgrimmar": 6}
-TARGET_GP = {1: 700, 2: 900, 3: 1100, 4: 1400, 5: 1800, 6: 2200}     # one character's share of a zone's finds (1 gp = 1 s)
+TARGET_GP = {1: 700, 2: 900, 3: 1100, 4: 1400, 5: 1800, 6: 2200, 7: 2600}     # one character's share of a zone's finds (1 gp = 1 s)
 FLOOR = 0.5                                                       # no find below half the zone's average
 EXTRA_CHANCE = 55                                         # percent of the item-less finds that get a consumable
 
@@ -30,6 +30,7 @@ TIERS = {
     5: [GREATER] * 3 + shops.SCROLLS2 + shops.SCROLLS3[:3] + shops.GRENADES2 + shops.ARROWS2 + [3825, 13445, 9187],
     6: [GREATER, SUPERIOR, SUPERIOR] + shops.SCROLLS3 + shops.GRENADES2 + shops.ARROWS2 + list(endgame.ELIXIRS),
 }
+TIERS[7] = TIERS[6]                                       # (Razorman Christmas's Orgrimmar, level 7)
 
 
 def _name(item):
@@ -45,7 +46,7 @@ def _a(name):
 def apply(zones):
     """zones: make_treats_sql.ZONES. Changes the treats in place."""
     for _box, _map, mod, _opts in zones:
-        lvl = LEVEL[mod.__name__]
+        lvl = getattr(mod, "LEVEL", None) or LEVEL[mod.__name__]       # (Razorman's zones carry their own)
         paying = [t for t in mod.TREATS if "trial" not in t]          # (a trial pays from its rungs)
         if not paying:
             continue

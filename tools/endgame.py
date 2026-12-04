@@ -88,8 +88,27 @@ ELIXIRS = {
            "hour).", 120, [("resist", "Fire")]),
 }
 
-LAIR_KINDS = {"burst", "grip", "call"}
+# burst / grip / call: the lair acting at the top of a round. phase: the boss changes once, the first round it starts
+# at or under `most` per cent of its hit points - `text` is told, `dice` it heals, `entry` its new display (0: keeps
+# its look). A lair action's stop "before:<n>" / "after:<n>" waits for the lair's n-th action (a phase, from 1) or
+# ends with it (DndCombat.cpp LairRound)
+LAIR_KINDS = {"burst", "grip", "call", "phase"}
 TITLES = {178: ("%s the Queenslayer", 143), 179: ("%s the Mesa-Breaker", 144), 180: ("%s, Bane of the Warchief", 145)}      # CharTitles.dbc rows (tools/make_patch.py): id -> (name, bit index)
+
+# Razorman Christmas (tools/campaign.py) has no portal keepers or contacts: its own lairs, rewards, titles and graveyards
+# (tools/rm_endgame.py). Its zones are levelled (LEVELLED in the zone's module): their encounters pay XP, and rewards on
+# top where they have them. Every title of both campaigns goes into CharTitles.dbc (one client): ALL_TITLES.
+import campaign  # noqa: E402
+import rm_titles  # noqa: E402
+ALL_TITLES = {**TITLES, **rm_titles.TITLES}
+if campaign.RAZORMAN:
+    from rm_endgame import CAPITALS, KEEPERS, PORTALS, CONTACTS, CLOSED_CAPITALS, GRAVEYARDS  # noqa: F811,E402
+    TITLES = rm_titles.TITLES
+
+
+SPAWN_HEAD = ("INSERT INTO `creature` (`guid`, `id`, `map`, `spawnMask`, `phaseMask`, `equipment_id`, `position_x`, "
+              "`position_y`,\n  `position_z`, `orientation`, `spawntimesecs`, `wander_distance`, `currentwaypoint`, "
+              "`MovementType`) VALUES")
 
 
 def q(t):
@@ -97,7 +116,8 @@ def q(t):
 
 
 def sql():
-    from coldridge import STATS
+    from coldridge import STATS, ENCOUNTERS as ALL_ENCOUNTERS
+    every_id = {e[0] for e in ALL_ENCOUNTERS}
     lair_rows, reward_rows = [], []
     for cap in CAPITALS:
         enc_ids = {e[0] for e in cap.ENCOUNTERS}
@@ -108,21 +128,26 @@ def sql():
                 assert kind != "call" or entry in STATS, f"encounter {eid}: lair call {entry} has no stat block"
                 assert kind != "burst" or dice, f"encounter {eid}: a burst needs dice"
                 if stop.startswith("cleared:"):
-                    assert int(stop[8:]) in {e[0] for c in CAPITALS for e in c.ENCOUNTERS}, f"lair stop {stop}"
+                    assert int(stop[8:]) in every_id, f"lair stop {stop}"
                 party_min = 2 if kind == "call" else 1      # (alone, no reinforcements: tools/balance.py)
                 lair_rows.append(f"({eid}, {i}, '{kind}', '{q(name)}', '{q(text)}', '{dice}', '{dtype}', '{save}', {dc}, "
                                  f"{radius}, {entry}, {most}, '{q(stop)}', {party_min})")
         for eid, rewards in cap.REWARDS.items():
             assert eid in enc_ids, f"rewards for unknown encounter {eid}"
-            for item, count, money, title in rewards:
+            for item, count, money, title, *when in rewards:
+                # (item, count, copper, title[, story condition]): a reward may wait on how it went - a title for the
+                # merciful ending, another for the hard one (DndEndgame.cpp GiveRewards)
                 assert not title or title in TITLES, f"encounter {eid}: unknown title {title}"
-                reward_rows.append(f"({eid}, {item}, {count}, {money}, {title})")
-        assert all(e[5] == 0 for e in cap.ENCOUNTERS), f"{cap.ZONE[1]}: endgame encounters pay no XP"
-        assert set(cap.REWARDS) == enc_ids, f"{cap.ZONE[1]}: every endgame encounter pays something"
+                cond = when[0] if when else ""
+                reward_rows.append(f"({eid}, {item}, {count}, {money}, {title}, '{q(cond)}')")
+        if not getattr(cap, "LEVELLED", False):
+            assert all(e[5] == 0 for e in cap.ENCOUNTERS), f"{cap.ZONE[1]}: endgame encounters pay no XP"
+            assert set(cap.REWARDS) == enc_ids, f"{cap.ZONE[1]}: every endgame encounter pays something"
     # the zone bosses' lairs, for bigger parties (tools/balance.py)
     import balance
     from coldridge import ENCOUNTERS, ZONES
-    capital_ids = {e[0] for c in CAPITALS for e in c.ENCOUNTERS}
+    # (a levelled zone's encounters keep the bigger-party lairs, all but the ones with a lair of their own)
+    capital_ids = {e[0] for c in CAPITALS for e in c.ENCOUNTERS if not getattr(c, "LEVELLED", False) or e[0] in c.LAIR}
     for r in balance.lair_rows(ENCOUNTERS, STATS, {z[0]: z[2] for z in ZONES}, capital_ids):
         (eid, i, kind, name, text, dice, dtype, save, dc, radius, entry, most, stop, party_min) = r
         assert kind != "call" or entry in STATS, f"encounter {eid}: lair call {entry} has no stat block"
@@ -167,6 +192,9 @@ INSERT INTO `creature_template_model` (`CreatureID`, `Idx`, `CreatureDisplayID`,
     undead = [e for cap in CAPITALS for e in getattr(cap, "UNDEAD", [])]
     nl = ",\n"
     lo, hi = KEEPER_BASE, KEEPER_BASE + 98
+
+    def insert(head, rows):
+        return f"{head}\n{nl.join(rows)};" if rows else "-- (none)"
     return f"""-- mod-dnd: the endgame (generated by tools/endgame.py)
 
 -- lair actions: a boss's home acts at the top of each round (DndEndgame.cpp, DndCombat.cpp LairRound)
@@ -188,8 +216,7 @@ CREATE TABLE `dnd_lair` (
   `party_min` TINYINT UNSIGNED NOT NULL DEFAULT 1,
   PRIMARY KEY (`encounter_id`, `idx`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-INSERT INTO `dnd_lair` VALUES
-{nl.join(lair_rows)};
+{insert("INSERT INTO `dnd_lair` VALUES", lair_rows)}
 
 -- what endgame encounters pay instead of XP (first clear): items, coin (copper), a title (CharTitles.dbc)
 DROP TABLE IF EXISTS `dnd_encounter_reward`;
@@ -199,10 +226,10 @@ CREATE TABLE `dnd_encounter_reward` (
   `count` INT UNSIGNED NOT NULL DEFAULT 1,
   `money` INT UNSIGNED NOT NULL DEFAULT 0,
   `title` INT UNSIGNED NOT NULL DEFAULT 0,
+  `cond` VARCHAR(128) NOT NULL DEFAULT '',
   KEY `encounter_id` (`encounter_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-INSERT INTO `dnd_encounter_reward` VALUES
-{nl.join(reward_rows)};
+{insert("INSERT INTO `dnd_encounter_reward` VALUES", reward_rows)}
 
 -- portal keepers' destinations
 DROP TABLE IF EXISTS `dnd_portal`;
@@ -217,8 +244,7 @@ CREATE TABLE `dnd_portal` (
   `level` TINYINT UNSIGNED NOT NULL DEFAULT 1,
   PRIMARY KEY (`entry`, `idx`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-INSERT INTO `dnd_portal` VALUES
-{nl.join(portal_rows)};
+{insert("INSERT INTO `dnd_portal` VALUES", portal_rows)}
 
 -- elixirs (their effects are dnd_item_effect rows, like the magic items')
 DROP TABLE IF EXISTS `dnd_elixir`;
@@ -227,8 +253,7 @@ CREATE TABLE `dnd_elixir` (
   `item` INT UNSIGNED NOT NULL,
   PRIMARY KEY (`spell`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-INSERT INTO `dnd_elixir` VALUES
-{nl.join(elixir_rows)};
+{insert("INSERT INTO `dnd_elixir` VALUES", elixir_rows)}
 DELETE FROM `spell_script_names` WHERE `ScriptName` = 'spell_dnd_elixir';
 INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES
 {nl.join(f"({spell}, 'spell_dnd_elixir')" for spell, *_r in ELIXIRS.values())};
@@ -239,19 +264,15 @@ DELETE FROM `creature_template_model` WHERE `CreatureID` BETWEEN {lo} AND {hi};
 {chr(10).join(keeper_sql)}
 
 -- each capital's graveyard: a death there is raised there (Brother Marrow beside it), not in the Horde lands outside
-DELETE FROM `graveyard_zone` WHERE `GhostZone` IN ({",".join(gy_zones)}) AND `Faction` <> 67;
+DELETE FROM `graveyard_zone` WHERE `GhostZone` IN ({",".join(gy_zones) or "0"}) AND `Faction` <> 67;
 DELETE FROM `graveyard_zone` WHERE `ID` BETWEEN {GRAVEYARD_BASE} AND {GRAVEYARD_BASE + 9};
 DELETE FROM `game_graveyard` WHERE `ID` BETWEEN {GRAVEYARD_BASE} AND {GRAVEYARD_BASE + 9};
-INSERT INTO `game_graveyard` (`ID`, `Map`, `x`, `y`, `z`, `Comment`) VALUES
-{nl.join(gy_rows)};
-INSERT INTO `graveyard_zone` (`ID`, `GhostZone`, `Faction`, `Comment`) VALUES
-{nl.join(gyz_rows)};
+{insert("INSERT INTO `game_graveyard` (`ID`, `Map`, `x`, `y`, `z`, `Comment`) VALUES", gy_rows)}
+{insert("INSERT INTO `graveyard_zone` (`ID`, `GhostZone`, `Faction`, `Comment`) VALUES", gyz_rows)}
 
 DELETE FROM `creature` WHERE `guid` BETWEEN {SPAWN_BASE} AND {SPAWN_BASE + 98};
-INSERT INTO `creature` (`guid`, `id`, `map`, `spawnMask`, `phaseMask`, `equipment_id`, `position_x`, `position_y`,
-  `position_z`, `orientation`, `spawntimesecs`, `wander_distance`, `currentwaypoint`, `MovementType`) VALUES
-{nl.join(spawn_rows)};
+{insert(SPAWN_HEAD, spawn_rows)}
 
 -- the Forsaken are undead (Turn Undead, holy water and the bane gear work on them)
-UPDATE `creature_template` SET `type` = 6 WHERE `entry` IN ({",".join(map(str, undead))});
+UPDATE `creature_template` SET `type` = 6 WHERE `entry` IN ({",".join(map(str, undead)) or "0"});
 """
