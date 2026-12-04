@@ -245,7 +245,7 @@ Word of Radiance and Thunderclap (everything right beside you), Infestation, Pri
 1st Command (a lost turn), Hideous Laughter, Bane, Earth Tremor, Catapult, Chaos Bolt (sorcerer; a double leaps),
 Sanctuary (a foe saves WIS to attack the ward: `SanctuaryHolds` in `PickTarget`), Color Spray (a pool, blinded); 2nd
 Spiritual Weapon (strikes again free each turn), Acid Arrow, Blindness, Mirror Image (a d20 sends attacks at a double, in
-`AttackRoll`), Mind Spike, Snowball Swarm, Flaming Sphere, Ray of Enfeeblement; 3rd Haste (lethargy when it ends), Slow,
+`AttackRoll`), Mind Spike, Snowball Swarm, Flaming Sphere (a ball of fire you can see - `tools/summons.py`, `SyncSpheres` - with a turn of its own after its caster's: End Turn hands it over, a free recast rolls it up to 9 m and rams the first foe in its way), Ray of Enfeeblement; 3rd Haste (lethargy when it ends), Slow,
 Dispel Magic (a friend's conditions, or a foe's own spells), Thunder Step, Tidal Wave, Aura of Vitality, Revivify (a friend
 who fell in this fight). Their lasting conditions run in `SpellTurnReset` / `SpellTurnStart` (DndSpells.cpp). 4th level
 (201741-201751, `spells4.`): Ice Storm, Blight, Vitriolic Sphere, Banishment (ten turns at most), Greater Invisibility,
@@ -554,6 +554,17 @@ numbered on from the stock tables. Fireball flies a bead that bursts where it la
 fire, a jolt of the camera), Shatter rings out at its point, Ice Knife bursts into frost round its target, Magic Missile
 and Scorching Ray fly three darts / bolts (the second and third are looks-only spells the server sends a moment after,
 `Volley` in `DndSpells.cpp`). A spell with a missile speed resolves when the missile lands.
+The big ones go further. Fireball is a slow high lob (our own SpellMissileMotion script) with a tumbling molten core
+inside it. Lightning Bolt is a beam the whole 30 m line (four SpellChainEffects rows drawn as one, to an invisible mark
+the server leaves at the line's end, `NPC_BOLT_END`). Call Lightning thunders, then strikes out of the sky 0.7 s later
+and brings a passing rain (`BoltRain` in `DndWeather.cpp`). Tidal Wave rolls a great wave with a crest either side. Spirit
+Guardians lay a disc of holy light exactly as far as they reach, which goes with their concentration.
+Gore: a creature a player's spell kills (not a weapon) bursts apart - a burst sized to the creature (its model's height:
+small, medium, large), the killing spell's mark (fire, lightning, frost, acid), pieces flung about for 45 s, and the
+body a heap of bones that can still be looted (`SpellKillGore` in `DndSpells.cpp`; the pieces are `tools/summons.py`).
+Undead burst into bones; elementals and constructs just fall.
+Lasting areas (Moonbeam, Cloud of Daggers, Spirit Guardians...) count rounds, not seconds: a minute is 10 rounds
+(`Lasting`, `EndAreasByRound`), and losing concentration ends them sooner.
 Magic Missile in a fight goes a dart at a time, so its darts can split however the caster likes (`TakeDart` /
 `FlushDarts` in `DndSpells.cpp`): the cast pays (Action, slot) and sends the first; each recast that turn is one more dart,
 free, at any target; End Turn sends what's left at the last dart's target. From a wand or scroll, or outside a fight,
