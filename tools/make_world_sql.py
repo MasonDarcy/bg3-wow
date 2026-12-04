@@ -532,6 +532,8 @@ def main():
     (OUT / "2026_11_09_02_coldridge.sql").write_text(coldridge_sql(), encoding="utf-8", newline="\n")
     (OUT / "2026_11_15_00_dnd_endgame.sql").write_text(endgame.sql(), encoding="utf-8", newline="\n")
     (OUT / "2026_11_21_01_dnd_throwables.sql").write_text(throwables.sql(), encoding="utf-8", newline="\n")
+    import summons
+    (OUT / "2026_12_04_01_dnd_summons.sql").write_text(summons.sql(), encoding="utf-8", newline="\n")
     import make_story_sql
     make_story_sql.check_dialogue(DIALOGUE)
     (OUT / "2026_11_16_00_dnd_story.sql").write_text(make_story_sql.sql(set(DIALOGUE), {e[0] for e in ENCOUNTERS}),

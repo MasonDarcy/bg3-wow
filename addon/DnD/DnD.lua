@@ -1124,7 +1124,7 @@ end
 local function RenderHud()
     if not S.inCombat then hud:Hide() return end
     hud:Show()
-    turnText:SetText(S.myTurn and "|cffffd100Your turn|r" or ("|cff999999Waiting for " .. CurrentName() .. "...|r"))
+    turnText:SetText(S.myTurn and (S.sphereTurn and "|cffff8000Your Flaming Sphere's turn|r" or "|cffffd100Your turn|r") or ("|cff999999Waiting for " .. CurrentName() .. "...|r"))
     SetPip(pipAction, pipActionText, S.action, 0.25, 0.9, 0.3)
     SetPip(pipBonus, pipBonusText, S.bonus, 1, 0.6, 0.15)
     SetPip(pipReact, pipReactText, S.reaction, 0.75, 0.45, 1)
@@ -1516,6 +1516,7 @@ if DnD_UpcastSetup then DnD_UpcastSetup(SPELLS, function() return S.sheet end) e
 local function Blocked(name)
     local sp = SPELLS[name]
     if not sp then return false end
+    if S.sphereTurn and S.inCombat and S.myTurn then return name ~= "Flaming Sphere" and name ~= "End Turn" end
     if name == "Magic Missile" and S.inCombat and S.myTurn and (S.darts or 0) > 0 then return false end   -- a dart still to send
     if sp.combat and not S.inCombat then return true end
     if sp.rest and (S.inCombat or (S.sheet and S.sheet.rests <= 0)) then return true end
@@ -4467,8 +4468,9 @@ local function OnMessage(msg)
         map:Hide()
         RefreshButtons()
     elseif kind == "E" then
-        local _, inCombat, myTurn, a, b, r, moved, max, darts = strsplit("^", msg)
+        local _, inCombat, myTurn, a, b, r, moved, max, darts, sphere = strsplit("^", msg)
         S.darts = tonumber(darts) or 0           -- Magic Missile darts still to send this turn (each recast free)
+        S.sphereTurn = sphere == "1"             -- your Flaming Sphere's turn: moved/max are its roll, only it can act
         S.inCombat = inCombat == "1"
         S.myTurn, S.action, S.bonus, S.reaction = myTurn == "1", a == "1", b == "1", r == "1"
         S.moved, S.moveMax = tonumber(moved) or 0, tonumber(max) or 0
