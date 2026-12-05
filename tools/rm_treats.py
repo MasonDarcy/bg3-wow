@@ -42,7 +42,7 @@ DOWNS = _zone("rm_treats_downs", 1, [
      "claim": "A belt buckle, black iron, a wolf's head on it: Kor'kron issue. Somebody lost it in a hurry - maybe "
               "while carrying something heavy, like a tree.",
      "flag": "korkron_buckle"},
-    {"id": 602, "at": (-4741, -2312, 1.30), "tell": "cargo_sledge", "tell_name": "Wrecked Gift-Sled", "tell_m": 2.4,
+    {"id": 602, "at": (-4741, -2312, 1.30), "tell": "orc_crate_broken", "tell_name": "Wrecked Gift-Sled", "tell_m": 1.4,
      "props": [("xmas_gift3", 0.9, 0.8, 0.4, 0.6), ("rope_coil", 0.8, -0.9, 0.0, 0.6),
                ("fallen_branch", 0.6, 1.8, 1.2, 2.2), ("winter_bush", -1.0, 2.0, 0.0, 1.4),
                ("xmas_lights_broken", 0.2, 1.7, 1.0, 1.2)],
