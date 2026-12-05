@@ -59,8 +59,10 @@ ENCOUNTERS = [
         (G + 21, 9100004, -4845.9, -2328.1, 96.3, 0.52),
     ]),
     (304, ZONE_ID, "The Snoutmother's Rampage", 13, 30, 80, 0, "", [
-        (G + 33, 9100006, -4646.0, -2392.0, 86.4, 2.40),
-        (G + 31, 3099, -4640.6, -2386.6, 86.4, 2.81),
+        # (z 87.0: the floor over the feast-pit's slope, where the players stand, ~86.7 - the bare terrain under it is
+        # 81-85, and at 86.4 she showed up in the bank and below the floor; playtest 2026-12-05)
+        (G + 33, 9100006, -4646.0, -2392.0, 87.0, 2.40),
+        (G + 31, 3099, -4640.6, -2386.6, 87.0, 2.81),
     ]),
     (305, ZONE_ID, "The Kor'kron Straggler", 10, 30, 60, 0, "", [
         (G + 41, 9100005, -4462.0, -2146.4, 88.9, 2.11),
