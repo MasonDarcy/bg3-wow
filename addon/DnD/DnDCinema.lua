@@ -18,9 +18,25 @@ local FONT_TEXT = "Fonts\\FRIZQT__.TTF"
 local GOLD = "|cffffd100"
 local NARRATION = { 0.93, 0.89, 0.78 }        -- the narrator: parchment, set apart from the speakers
 
-local CVARS = { "cameraDistanceMax", "cameraDistanceMaxFactor", "cameraSmoothStyle", "cameraZoomSpeed", "UnitNameNPC",
-    "UnitNameOwn", "UnitNameFriendlyPlayerName" }
+-- the zoom's speed: 3.3.5 has no cameraZoomSpeed (a newer client's) - its zoom eases at cameraDistanceMoveSpeed /
+-- cameraDistanceSmoothSpeed. Whichever of them this client has.
+local ZOOM_SPEED = { "cameraDistanceMoveSpeed", "cameraDistanceSmoothSpeed", "cameraZoomSpeed" }
+local CVARS = { "cameraDistanceMax", "cameraDistanceMaxFactor", "cameraSmoothStyle", "UnitNameNPC", "UnitNameOwn",
+    "UnitNameFriendlyPlayerName", unpack(ZOOM_SPEED) }
 local MAX_ZOOM = 50
+
+-- a setting this client doesn't have is skipped, never an error: an error here once left the scene with no letterbox
+-- and no subtitles (SetCVar on a name the client doesn't know raises one)
+local function CVarGet(k)
+    local ok, v = pcall(GetCVar, k)
+    if ok then return v end
+end
+local function CVarSet(k, v)
+    if CVarGet(k) ~= nil then pcall(SetCVar, k, v) end
+end
+local function ZoomSpeed(speed)
+    for _, k in ipairs(ZOOM_SPEED) do CVarSet(k, speed) end
+end
 
 local playing, saved, uiWasShown, zoom, skipAt = false, nil, true, MAX_ZOOM, nil
 local SKIP_WAIT = 4                           -- seconds: Escape and no answer (the server lost the scene) ends it here
@@ -127,7 +143,7 @@ local function SetZoom(dist, ms)
     local delta = dist - zoom
     if math.abs(delta) < 0.05 then return end
     local speed = (ms and ms > 0) and math.max(1, math.min(50, math.abs(delta) / (ms / 1000))) or 50
-    SetCVar("cameraZoomSpeed", speed)
+    ZoomSpeed(speed)
     if delta > 0 then pcall(CameraZoomOut, delta) else pcall(CameraZoomIn, -delta) end
     zoom = dist
 end
@@ -138,25 +154,7 @@ local function Start(resume)
     if playing then return end
     playing = true
     skipAt = nil
-    -- the player's own settings: those from before an unfinished scene if there was one (a /reload in the middle: the
-    -- settings now are the scene's)
-    DnDSaved = DnDSaved or {}
-    saved = DnDSaved.cinemaCvars
-    if not saved then
-        saved = {}
-        for _, k in ipairs(CVARS) do saved[k] = GetCVar(k) end
-        DnDSaved.cinemaCvars = saved
-    end
-    SetCVar("cameraDistanceMax", MAX_ZOOM)
-    SetCVar("cameraDistanceMaxFactor", 1)
-    SetCVar("cameraSmoothStyle", 2)            -- always swing round behind what the view follows
-    SetCVar("UnitNameNPC", 0)
-    SetCVar("UnitNameOwn", 0)
-    SetCVar("UnitNameFriendlyPlayerName", 0)
-    pcall(SetView, 2)
-    SetCVar("cameraZoomSpeed", 50)
-    pcall(CameraZoomOut, MAX_ZOOM)
-    zoom = MAX_ZOOM
+    -- the picture first (nothing below can stop the letterbox and the subtitles)
     uiWasShown = UIParent:IsShown()
     if uiWasShown then UIParent:Hide() end
     caption:SetText("")
@@ -165,12 +163,31 @@ local function Start(resume)
     skipHint:SetText("Esc  skip")
     black:SetAlpha(resume and 0 or 1)          -- (a scene opens from black: its first beat fades in)
     root:Show()
+    -- the player's own settings: those from before an unfinished scene if there was one (a /reload in the middle: the
+    -- settings now are the scene's)
+    DnDSaved = DnDSaved or {}
+    saved = DnDSaved.cinemaCvars
+    if not saved then
+        saved = {}
+        for _, k in ipairs(CVARS) do saved[k] = CVarGet(k) end
+        DnDSaved.cinemaCvars = saved
+    end
+    CVarSet("cameraDistanceMax", MAX_ZOOM)
+    CVarSet("cameraDistanceMaxFactor", 1)
+    CVarSet("cameraSmoothStyle", 2)            -- always swing round behind what the view follows
+    CVarSet("UnitNameNPC", 0)
+    CVarSet("UnitNameOwn", 0)
+    CVarSet("UnitNameFriendlyPlayerName", 0)
+    pcall(SetView, 2)
+    ZoomSpeed(50)
+    pcall(CameraZoomOut, MAX_ZOOM)
+    zoom = MAX_ZOOM
 end
 
 local function Restore()
     saved = saved or (DnDSaved and DnDSaved.cinemaCvars)
     if saved then
-        for k, v in pairs(saved) do if v then SetCVar(k, v) end end
+        for k, v in pairs(saved) do if v then CVarSet(k, v) end end
     end
     saved = nil
     if DnDSaved then DnDSaved.cinemaCvars = nil end
@@ -180,15 +197,15 @@ local function Stop(skipped)
     if not playing then return end
     playing = false
     skipAt = nil
-    Restore()
-    SetCVar("cameraZoomSpeed", 50)
-    pcall(SetView, 2)
-    if zoom > 12 then pcall(CameraZoomIn, zoom - 12) elseif zoom < 12 then pcall(CameraZoomOut, 12 - zoom) end
-    zoom = MAX_ZOOM
     fades = {}
     captionUntil = 0
     root:Hide()
     if uiWasShown then UIParent:Show() end
+    ZoomSpeed(50)                              -- (quickly back to the hero; then the player's own speed)
+    pcall(SetView, 2)
+    if zoom > 12 then pcall(CameraZoomIn, zoom - 12) elseif zoom < 12 then pcall(CameraZoomOut, 12 - zoom) end
+    zoom = MAX_ZOOM
+    Restore()
 end
 
 local function Say(speaker, line)

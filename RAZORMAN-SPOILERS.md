@@ -559,10 +559,17 @@ Staging problems these caught, all fixed:
 
 ### Known limitations
 
-- **The prologue has not been watched in the client yet.** The tests check what the server can know: sight lines,
-  marks, paths, timing and cleanup. They can't check the client's own camera. That includes whether it swings round
-  behind the camera marker's facing, how the zoom eases, and whether the tree and presents (world models worn as
-  creatures) render. Watch it once (`.dnd cinema 1` on the test realm) before players do.
+- **The prologue's first viewing in the client** (the playtest, 2026-12-05) found two faults, both fixed:
+  - **No letterbox and no subtitles.** The addon set `cameraZoomSpeed`, which this client doesn't have (it's a newer
+    client's), so the scene's start raised a Lua error before it put anything on screen. The server's camera still
+    played. The addon now skips any setting the client lacks, and `tools/smoke_cinema.py` reads the client's real
+    setting names from `client/Wow.exe` and fails on any other.
+  - **The class choices came up over the scene.** The welcome and the tribe, feat and subclass pickers were pushed at
+    login, before the scene. They now wait for it (`CinemaHolds`, `AfterPrologue`), and the scene is queued in the
+    login hook, which the core runs before the first-login hook.
+
+  Still not confirmed by eye: how well the shots frame (whether the client's camera swings round behind the camera
+  marker's facing, and how the zoom eases), and whether the tree and presents (world models worn as creatures) render.
 
 - **Party size:** `Dnd.PartySize = 4`, and every fight is tuned for four. The two-bot test therefore gives up
   12 of 42 fights and ends at level 6, not 8. A party of four is expected to clear them. Retuning for 2–3 is a

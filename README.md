@@ -266,7 +266,7 @@ per character and spell (`NoteCastLevel`), so its missiles, its area's turns and
 spell that scales asks `CastLevel(p, spell->Id, its level)`. Tests: `selftest.py upcast.`, `tools/smoke_upcast.py`.
 Invocations (`inv:Name`, two at 2, three at 5) and the pact boon (`pact:Blade|Tome`, at 3) in
 `DndLevels.cpp`; Armor of Agathys, Hellish Rebuke and the patrons' damage reactions in `AfterDamage` (`DndSpells.cpp`,
-called by `ApplyDamage`). Starting gear and action bars: `SetupNewCharacter`. Addon side: `CLASS_SKILLS`,
+called by `ApplyDamage`). Starting gear (four 12-slot bags each) and action bars: `SetupNewCharacter`. Addon side: `CLASS_SKILLS`,
 `RECOMMENDED`, `CLASS_CHOICES` (level-up pages, including the sorcerer's metamagic picks) and the `SPELLS` entries in
 `DnD.lua`.
 
