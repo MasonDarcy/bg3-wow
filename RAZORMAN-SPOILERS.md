@@ -449,6 +449,20 @@ New tests added in this round:
 - `combat.a_creature_immune_to_players_can_be_fought`
 - `progress.the_fallen_still_earn_the_win`
 
+### After the content pass (2026-12-04, evening)
+
+Act climaxes, allies in the lair, tribe options and the heist payoffs, merged with Mason's spell looks:
+
+| Suite | Realm | Result |
+|---|---|---|
+| Full suite | razorman-test | 572 / 573 |
+| Full suite | live | 625 / 626 |
+| `.dnd spawncheck` | razorman-test | all 75 spawns fine |
+
+The one failure on each is `upcast.magic_missile_with_a_second_level_slot`, which comes from main's spell code. The
+two-bot campaign playthrough (`campaign.two_adventurers`, about three hours) has **not** been rerun since the
+climaxes got harder.
+
 ### Playthrough history (2 bots, 42 encounters)
 
 | Run | Won | Given up | Stalls/fails | Final levels | Outcome |
