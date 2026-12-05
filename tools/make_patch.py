@@ -19,6 +19,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from dbc import Dbc, STOCK  # noqa: E402
 import mpq  # noqa: E402
+import gore_looks  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SERVER_DBC = ROOT / "server" / "data" / "dbc"
@@ -303,8 +304,10 @@ def build_visuals(s):
     # every other spell and class action: tools/spell_looks.py (Magic Missile's darts, Scorching Ray's rays, the beams...)
     import spell_looks
     from types import SimpleNamespace
-    spell_looks.build(SimpleNamespace(fx=effect, new_kit=new_kit, visual=visual, spell=spell, new_chain=new_chain,
-                                      set_combo=set_combo, new_motion=new_motion, kit=kit), s)
+    looks = SimpleNamespace(fx=effect, new_kit=new_kit, visual=visual, spell=spell, new_chain=new_chain,
+                            set_combo=set_combo, new_motion=new_motion, kit=kit)
+    spell_looks.build(looks, s)
+    gore_looks.build(looks, s, s.get(VIS_SKY_BOLT, 131))     # deaths by damage type: tools/gore_looks.py
     return vis, kit, eff, motion, chain
 
 
@@ -792,6 +795,8 @@ def build_spells():
     make(VIS_GUARDIAN_SMITE, 403, "Spirit Guardians", "", "", hit, R_FAR, gcd=0)
     for sid in GORE_ALL:
         make(sid, 403, "Gore", "", "", [E(DUMMY, T_DEST_DEST, radius=RAD_1)], R_FAR, gcd=0)
+    gore_looks.make_spells(s, make, E, [E(DUMMY, T_DEST_DEST, radius=RAD_1)], R_FAR, R_SELF,
+                           [E(APPLY_AURA, T_CASTER, aura=AURA_DUMMY)], DUR_1MIN)   # deaths by damage type
 
     # fighter
     make(200201, 2687, "Second Wind", "Bonus Action", "Bonus Action  -  once per short rest\nDraw on a reserve of "
@@ -1063,7 +1068,7 @@ ICONS = {
 }
 # a spell's own effect: aura -> the spell it belongs to (it takes that spell's icon)
 AURA_OF = {
-    VIS_DART: 200111, VIS_RAY: 200121, VIS_FIREBALL_CORE: 200131, VIS_SKY_BOLT: 201105, VIS_BOLT_BEAM: 200132, VIS_BOLT_HIT: 200132, VIS_TIDAL_CREST: 201735, VIS_GUARDIAN_SMITE: 201331, VIS_EB_BEAM: 200801, **{g: 200132 for g in GORE_ALL},                                               # the extra darts and bolts
+    VIS_DART: 200111, VIS_RAY: 200121, VIS_FIREBALL_CORE: 200131, VIS_SKY_BOLT: 201105, VIS_BOLT_BEAM: 200132, VIS_BOLT_HIT: 200132, VIS_TIDAL_CREST: 201735, VIS_GUARDIAN_SMITE: 201331, VIS_EB_BEAM: 200801, **gore_looks.aura_of(), **{g: 200132 for g in GORE_ALL},                                               # the extra darts and bolts
     200409: 200401, 200811: 200802, 200812: 200804, 200813: 200803, 200609: 200603,   # Raging, Hexed, Readied...
     200509: 200501, 200510: 200501,                                                  # Hidden, Sneaking: Hide
     201501: 201213, 201502: 200124, 201503: 201222, 201504: 201006, 201505: 201231,  # Asleep, Held, Restrained...
