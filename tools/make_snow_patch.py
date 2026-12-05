@@ -42,10 +42,9 @@ W = "Tileset\\Winterspring Grove\\"
 SNOW = W.replace("Winterspring Grove\\", "IronForge\\") + "IronForgeSnow01solid.blp"
 RIPPLE = W + "WinterspringSnowRipple.blp"
 SNOWROCK = W + "WinterspringRockSnow.blp"
-ROCK = W + "WinterspringRock.blp"
 TRODDEN = "Tileset\\IronForge\\IronForgeSnow05ScrapeBrown.blp"
 # each Winterspring texture's ground effect (GroundEffectTexture), as Winterspring's own tiles pair them
-EFFECT = {SNOW: 5057, RIPPLE: 4436, SNOWROCK: 4431, ROCK: 4358, TRODDEN: 6984}
+EFFECT = {SNOW: 5057, RIPPLE: 4436, SNOWROCK: 4431, TRODDEN: 6984}
 
 # the zones' own textures, by name; anything else in them (a neighbour's texture at the edges) goes by what it looks like
 EXACT = {
@@ -56,7 +55,7 @@ EXACT = {
     "Tileset\\Barrens\\BarrensBaseBush.blp": TRODDEN,
     "Tileset\\Barrens\\BarrensRockLighter.blp": SNOWROCK,
     "Tileset\\Barrens\\BarrensRock01.blp": SNOWROCK,
-    "Tileset\\The Badlands\\BadlandsRock.blp": ROCK,
+    "Tileset\\The Badlands\\BadlandsRock.blp": SNOWROCK,      # the hills' rock: Razorfen Downs is mostly this
     "Tileset\\Durotar\\DurotarDirt.blp": RIPPLE,
     "Tileset\\Durotar\\DurotarDirtSmooth.blp": SNOW,
     "Tileset\\Durotar\\DurotarRock.blp": SNOWROCK,
