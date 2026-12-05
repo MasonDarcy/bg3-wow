@@ -559,22 +559,31 @@ inside it. Lightning Bolt is a beam the whole 30 m line (four SpellChainEffects 
 the server leaves at the line's end, `NPC_BOLT_END`). Call Lightning thunders, then strikes out of the sky 0.7 s later
 and brings a passing rain (`BoltRain` in `DndWeather.cpp`). Tidal Wave rolls a great wave with a crest either side. Spirit
 Guardians lay a disc of holy light exactly as far as they reach, which goes with their concentration.
+Every other spell and class action has a look of its own (`tools/spell_looks.py`, run by `build_visuals`): bolts fly a
+missile and burst (Magic Missile's darts corkscrew in, Scorching Ray's rays weave), rays are beams (Ray of Frost, Eldritch
+Blast, Witch Bolt, Thorn Whip's vine...), saves land on the target, areas burst at their point as wide as their radius,
+lasting areas lie on the ground (a bonfire, a rolling ball of fire, a poison cloud; Black Tentacles' tentacles writhe up
+like Hunger of Hadar's), buffs glow and their statuses keep a quiet loop while they last.
 Gore: a creature a player's spell kills (not a weapon) bursts apart - a burst sized to the creature (its model's height:
 small, medium, large), the killing spell's mark (fire, lightning, frost, acid), pieces flung about for 45 s, and the
 body a heap of bones that can still be looted (`SpellKillGore` in `DndSpells.cpp`; the pieces are `tools/summons.py`).
 Undead burst into bones; elementals and constructs just fall.
 Lasting areas (Moonbeam, Cloud of Daggers, Spirit Guardians...) count rounds, not seconds: a minute is 10 rounds
 (`Lasting`, `EndAreasByRound`), and losing concentration ends them sooner.
-Magic Missile in a fight goes a dart at a time, so its darts can split however the caster likes (`TakeDart` /
-`FlushDarts` in `DndSpells.cpp`): the cast pays (Action, slot) and sends the first; each recast that turn is one more dart,
-free, at any target; End Turn sends what's left at the last dart's target. From a wand or scroll, or outside a fight,
-they all go at once.
+Magic Missile, Scorching Ray and Eldritch Blast (two beams from level 5) in a fight go one at a time, so they split
+however the caster likes (`TakeDart` / `FlushDarts` in `DndSpells.cpp`): the cast pays (Action, slot) and sends the first;
+each recast that turn is one more, free, at any target; End Turn, or any other action, sends what's left at the last
+one's target. While some are left the spell's buttons show the count and a prompt says so (`addon/DnD/DnDVolley.lua`).
+From a wand or scroll, or outside a fight, they all go at once.
 Rangefinders, on the new client only (`addon/DnD/DnDRangefinder.lua`; the benilla fork's `bg3_ground.rs` draws them,
 `BG3_GroundShape` / `BG3_GroundClear` / `BG3_GetCursorWorldPosition` / `BG3_GetUnitPosition`): point at a spell and its
 range rings you and what it covers shows on the ground - a cone ahead, a line through your target, a circle round you or
 the target; armed, the template follows the cursor, gold in range and red out of it. The shapes are read from the
-spells' tooltips ("a 6 m radius", "a 5 m cone", "a 30 m line", "within 4.5 m", "Range 18 m"), so new spells need
-nothing. `/bg3range` turns them off and on.
+spells' tooltips ("a 6 m radius", "a 5 m cone", "a 30 m line", "Range 18 m"; "within 4.5 m" is round you on a spell with
+no range, "within 6 m of it" round the target, "within 3 m of where you stood" round you), so new spells need nothing.
+Spell ranges are the rules' 18 m and 27 m (our own SpellRange rows), and every area - the core's target search and ours
+alike - catches a creature whose body touches its circle on the ground (`InArea` in `DndRules.cpp`), so what the
+template covers is what gets hit. `/bg3range` turns them off and on.
 Inspect (`addon/DnD/DnDInspect.lua`; `Inspect` in `DndRules.cpp`): the eye on the target frame, `/bg3 inspect` or a key
 binding - free, in a fight or out. A passive check, 10 + the better of Perception and the lore for the creature's kind
 (Nature, Arcana, Religion, History), against a DC by how dangerous it is (10 / 12 / 14 / 16 by XP): below DC - 5 only what

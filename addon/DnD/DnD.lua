@@ -45,24 +45,24 @@ local SPELLS = {
     ["Jump"]                     = { cost = "bonus",  range = 4, jump = true },
     ["Shove"]                    = { cost = "bonus",  range = 0 },
     ["Short Rest"]               = { cost = "free",   rest = true },
-    ["Fire Bolt"]                = { cost = "action", range = 20 },
-    ["Ray of Frost"]             = { cost = "action", range = 20 },
+    ["Fire Bolt"]                = { cost = "action", range = 18 },
+    ["Ray of Frost"]             = { cost = "action", range = 18 },
     ["Shocking Grasp"]           = { cost = "action", range = 0 },
-    ["Magic Missile"]            = { cost = "action", slot = 1, range = 20 },
+    ["Magic Missile"]            = { cost = "action", slot = 1, range = 18 },
     ["Burning Hands"]            = { cost = "action", slot = 1, range = 5, cone = true },
-    ["Chromatic Orb: Fire"]      = { cost = "action", slot = 1, range = 20 },
-    ["Chromatic Orb: Cold"]      = { cost = "action", slot = 1, range = 20 },
-    ["Chromatic Orb: Lightning"] = { cost = "action", slot = 1, range = 20 },
-    ["Ice Knife"]                = { cost = "action", slot = 1, range = 20 },
+    ["Chromatic Orb: Fire"]      = { cost = "action", slot = 1, range = 18 },
+    ["Chromatic Orb: Cold"]      = { cost = "action", slot = 1, range = 18 },
+    ["Chromatic Orb: Lightning"] = { cost = "action", slot = 1, range = 18 },
+    ["Ice Knife"]                = { cost = "action", slot = 1, range = 18 },
     ["Mage Armor"]               = { cost = "action", slot = 1 },
     ["False Life"]               = { cost = "action", slot = 1 },
-    ["Grease"]                   = { cost = "action", slot = 1, range = 20 },
+    ["Grease"]                   = { cost = "action", slot = 1, range = 18 },
     ["Enhanced Leap"]            = { cost = "action", slot = 1, range = 0 },
-    ["Scorching Ray"]            = { cost = "action", slot = 2, range = 20 },
+    ["Scorching Ray"]            = { cost = "action", slot = 2, range = 18 },
     ["Misty Step"]               = { cost = "bonus",  slot = 2, range = 18 },
-    ["Shatter"]                  = { cost = "action", slot = 2, range = 20 },
-    ["Hold Person"]              = { cost = "action", slot = 2, range = 20 },
-    ["Fireball"]                 = { cost = "action", slot = 3, range = 20 },
+    ["Shatter"]                  = { cost = "action", slot = 2, range = 18 },
+    ["Hold Person"]              = { cost = "action", slot = 2, range = 18 },
+    ["Fireball"]                 = { cost = "action", slot = 3, range = 18 },
     ["Lightning Bolt"]           = { cost = "action", slot = 3, range = 30 },
     ["Ranged Attack"]            = { cost = "action", range = 30 },
     ["Throw"]                    = { cost = "action", range = 18 },
@@ -1519,7 +1519,7 @@ local function Blocked(name)
     local sp = SPELLS[name]
     if not sp then return false end
     if S.sphereTurn and S.inCombat and S.myTurn then return name ~= "Flaming Sphere" and name ~= "End Turn" end
-    if name == "Magic Missile" and S.inCombat and S.myTurn and (S.darts or 0) > 0 then return false end   -- a dart still to send
+    if name == S.dartSpell and S.inCombat and S.myTurn and (S.darts or 0) > 0 then return false end   -- a dart/ray still to send
     if sp.combat and not S.inCombat then return true end
     if sp.rest and (S.inCombat or (S.sheet and S.sheet.rests <= 0)) then return true end
     local picks = S.sheet and S.sheet.picks or ""
@@ -3598,7 +3598,7 @@ do
         ["Shocking Grasp"] = { kind = "attack", dice = { "cantrip", 8 }, dtype = "Lightning", range = "Melee",
             notes = { "On a hit: no reactions until its turn - walk away without an Opportunity Attack." } },
         ["Magic Missile"] = { kind = "auto", dice = { 3, 4, 3 }, dtype = "Force", range = "18 m",
-            notes = { "Three darts of 1d4+1, each one always hits.", "Good for finishing a fleeing or hard-to-hit foe." } },
+            notes = { "Three darts of 1d4+1, each one always hits.", "In a fight one flies a cast: target the next foe and cast again (free) to split them." } },
         ["Burning Hands"] = { kind = "save", save = "DEX", dice = { 3, 6 }, dtype = "Fire", range = "5 m cone",
             notes = { "Every creature in the cone; half damage on a successful save.", "Mind your allies." } },
         ["Chromatic Orb: Fire"] = { kind = "attack", dice = { 3, 8 }, dtype = "Fire", range = "18 m" },
@@ -3614,7 +3614,7 @@ do
             notes = { "Absorbs damage first; lasts until your next long rest." } },
         ["Enhanced Leap"] = { kind = "self", range = "Touch", notes = { "Jump distance tripled for 1 minute." } },
         ["Scorching Ray"] = { kind = "attack", dice = { 2, 6 }, dtype = "Fire", range = "18 m",
-            notes = { "Three rays, each its own attack roll and 2d6.", "All three go at your target." } },
+            notes = { "Three rays, each its own attack roll and 2d6.", "In a fight one flies a cast: target the next foe and cast again (free) to split them." } },
         ["Eldritch Blast"] = { kind = "attack", dice = { "cantrip", 10 }, dtype = "Force", range = "27 m",
             notes = { "Each beam is its own attack (two from level 5).", "Agonizing Blast: + CHA per beam; Searing Blast: +2 per beam." } },
         ["Hex"] = { kind = "self", range = "18 m", notes = { "+1d6 Necrotic on each of your hits against it, all fight.",
@@ -4470,8 +4470,10 @@ local function OnMessage(msg)
         map:Hide()
         RefreshButtons()
     elseif kind == "E" then
-        local _, inCombat, myTurn, a, b, r, moved, max, darts, sphere = strsplit("^", msg)
-        S.darts = tonumber(darts) or 0           -- Magic Missile darts still to send this turn (each recast free)
+        local _, inCombat, myTurn, a, b, r, moved, max, darts, sphere, volley = strsplit("^", msg)
+        S.darts = tonumber(darts) or 0           -- Magic Missile darts / Scorching Ray rays still to send this turn (each recast free)
+        S.dartSpell = (tonumber(volley) or 0) > 0 and GetSpellInfo(tonumber(volley)) or nil
+        if DnD_OnVolley then DnD_OnVolley(S.darts, S.dartSpell, inCombat == "1" and myTurn == "1") end
         S.sphereTurn = sphere == "1"             -- your Flaming Sphere's turn: moved/max are its roll, only it can act
         S.inCombat = inCombat == "1"
         S.myTurn, S.action, S.bonus, S.reaction = myTurn == "1", a == "1", b == "1", r == "1"

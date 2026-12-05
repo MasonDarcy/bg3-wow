@@ -40,11 +40,19 @@ local function ShapeOf(id)
     if n then sh.kind, sh.size = "cone", Num(n) end
     n = not sh.kind and t:match("(%d+[%.,]?%d*) m line")
     if n then sh.kind, sh.size = "line", Num(n) end
-    n = not sh.kind and (t:match("(%d+[%.,]?%d*) m radius") or t:match("(%d+[%.,]?%d*)%-m radius"))
+    n = not sh.kind and (t:match("(%d+[%.,]?%d*) m radius") or t:match("(%d+[%.,]?%d*)%-m radius") or
+        t:match("(%d+[%.,]?%d*) m sphere") or t:match("(%d+[%.,]?%d*) m burst"))
     if n then sh.kind, sh.size = "disc", Num(n) end
     if not sh.kind then
-        n = Num(t:match("within (%d+[%.,]?%d*) m"))
-        if n and n ~= sh.range then sh.kind, sh.size = "disc", n end
+        n = Num(t:match("within (%d+[%.,]?%d*) m of where you stood"))
+        if n then sh.kind, sh.size, sh.self = "disc", n, true end
+    end
+    if not sh.kind and sh.range then
+        n = Num(t:match("within (%d+[%.,]?%d*) m of it"))              -- round the target (Slow, Bane, Ice Knife)
+        if n then sh.kind, sh.size = "disc", n end
+    elseif not sh.kind then
+        n = Num(t:match("within (%d+[%.,]?%d*) m"))                    -- round you (Thunderwave, Arms of Hadar...)
+        if n then sh.kind, sh.size = "disc", n end
     end
     cache[id] = sh
     return sh
@@ -101,8 +109,8 @@ local function Draw()
     local px, py, pz = BG3_GetPlayerPosition()
     if not px or (px == 0 and py == 0) then return Clear() end
     local drew = {}
-    -- the range: a ring round you
-    if sh.range and sh.range > 0 then
+    -- the range: a ring round you (not for a cone: it's aimed at a spot only for its direction)
+    if sh.range and sh.range > 0 and sh.kind ~= "cone" then
         Put("range", "ring", px, py, pz, sh.range, nil, nil, nil, GOLD, 0.7)
         drew.range = true
     end
@@ -130,7 +138,7 @@ local function Draw()
         Put("area", "line", px, py, pz, sh.size, LINE_WIDTH, at[1], at[2], c, a)
         drew.area = true
     elseif sh.kind == "disc" then
-        if not sh.range then
+        if not sh.range or sh.self then
             Put("area", "disc", px, py, pz, sh.size, nil, nil, nil, AREA, 0.6)            -- all round you
             drew.area = true
         elseif at then

@@ -5,6 +5,8 @@ Flaming Sphere: an invisible stalker (Ahn'kahet's flame sphere, 30106, cloned wi
 Its size is the model's DisplayScale: about a beach ball.
 Gore: the pieces a creature killed by a spell bursts into (DndSpells.cpp SpellKillGore) - stock bloody meat and ogre
 bones, flung on arcs, gone after 45 s.
+Hunger of Hadar's tentacles: five of Yogg-Saron's thin tentacles writhing in the blackness while it lasts
+(DndCombat.cpp SummonTentacles).
 Lightning Bolt's end: the same invisible stalker with no look, left at the far end of the bolt's line for 3 s; the
 bolt's beam (SPELL_VIS_BOLT_BEAM) is drawn to it (DndSpells.cpp).
 
@@ -22,6 +24,7 @@ SUMMONS = {
     9103003: (30106, "Gore", 1.6, 33554434, 25538),     # BloodyMeat02
     9103004: (30106, "Gore", 1.6, 33554434, 25539),     # BloodyMeat01
     9103005: (30106, "Bones", 1.0, 33554434, 25540),    # OM_Bones_03
+    9103006: (30106, "Hunger of Hadar", 0.25, 33554434, 28815),   # Yogg-Saron's thin tentacle (10.5 m: 2.6 m here)
 }
 
 
