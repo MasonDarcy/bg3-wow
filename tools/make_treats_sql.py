@@ -379,7 +379,8 @@ def build():
                 assert key in props.PROPS, f"treat {t['id']}: no prop {key}"
                 assert n < 10, f"treat {t['id']}: ten props at most"
                 px, py, po = props.place(x, y, o, dx, dy, po)
-                pz = ground[mapid].height(px, py) if ground else z
+                # seated on the terrain - or, in a city whose floors are buildings (`seat: tell`), at the find's own height
+                pz = z if t.get("seat") == "tell" or not ground else ground[mapid].height(px, py)
                 pguid = PROP_GUID_BASE + t["id"] * 10 + n
                 assert pguid < PROP_GUID_BASE + 1000 * 10
                 prop_spawns.append(f"({pguid}, {prop_entry(key, props.scale(key, metres), False)}, {mapid}, 1, 1, {px:.3f}, {py:.3f}, "

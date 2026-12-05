@@ -33,12 +33,17 @@ ZONES = (("Coldridge", treats_coldridge), ("Dun Morogh", treats_dunmorogh), ("Lo
          ("Badlands", treats_badlands), ("Searing Gorge", treats_searinggorge),
          ("Ironforge", treats_ironforge), ("Stormwind", treats_stormwind), ("Elwynn Forest", treats_elwynn),
          ("Undercity", treats_undercity), ("Thunder Bluff", treats_thunderbluff), ("Orgrimmar", treats_orgrimmar))
+import campaign  # noqa: E402  (--campaign razorman: Razorman Christmas's finds, tools/rm_treats.py)
+if campaign.RAZORMAN:
+    import rm_treats
+    ZONES = tuple((m.__name__.replace("rm_treats_", "").title(), m) for _, _, m, _ in rm_treats.ZONES)
 
 
 def main():
     problems = []
     dialogue = "".join(p.read_text(encoding="utf-8") for p in (ROOT / "tools").glob("*.py")
-                       if p.name.startswith(("dialogue_", "coldridge", "dunmorogh", "lochmodan", "wetlands", "arathi", "badlands", "searinggorge", "ironforge", "stormwind", "elwynn", "undercity", "thunderbluff", "orgrimmar", "townsfolk", "guards")))
+                       if p.name.startswith(("dialogue_", "coldridge", "dunmorogh", "lochmodan", "wetlands", "arathi", "badlands", "searinggorge", "ironforge", "stormwind", "elwynn", "undercity", "thunderbluff", "orgrimmar", "townsfolk", "guards")
+                                                                + (("rm_",) if campaign.RAZORMAN else ())))
     used = set(re.findall(r"found:([a-z_]+)", dialogue))
     every = [t for _, m in ZONES for t in m.TREATS]
     hints = {t["hint"] for t in every if t.get("hint")}

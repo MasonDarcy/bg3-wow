@@ -26,7 +26,11 @@ All of this works for a new zone from scratch, and **it works on Kalimdor** (map
   (WMOs), doodads, our spawns, stock creatures and finds. It's useful when laying out encounters too, not only finds.
 - `python tools/find_spots.py X1 X2 Y1 Y2 [cell] [gap] map=1` lists good spots for finds: flat, dry, tucked against
   something, away from fights, NPCs and fences. Ignore the ones high up a slope (check `z` against the valley floor).
-- `tools/props.py` lists the models we can place (about 75 so far, display ids 12000 up). Any of the client's ~24,000
+  `campaign=razorman` keeps clear of Razorman's fights instead; each spot also gets a facing toward the open ground.
+- `tools/props.py` lists the models we can place (about 150, display ids 12000 up; since 2026-12-05 a Kalimdor set too:
+  quillboar huts, posts and troughs, Barrens kodo bones, eggs and termite mounds, Durotar rocks, orc crates, banners and
+  braziers, tauren drums, totems and baskets, centaur ruins, goblin tents and carts, harpy and wyvern nests, and Winter
+  Veil gifts, stockings, trees and wreaths). Any of the client's ~24,000
   models can be added: give it a key, an id and its path, then run `python tools/props.py` once to measure it (slow: it
   reads the MPQs). Durotar will want its own set: orc tents, spiked barricades, Barrens/Durotar rocks and bones,
   kodo skulls. The client's own Durotar doodads are a good place to look (`Terrain("Kalimdor").doodads(x, y, r)` lists
@@ -37,7 +41,11 @@ All of this works for a new zone from scratch, and **it works on Kalimdor** (map
 - `python tools/scene_shots.py <zone> [ids]` renders every find from a player's-eye view through the new client's
   scene viewer, so you can see the layout without a server, a client or walking there. It caught almost every problem
   in Coldridge: things under a cave's overhang, on a road, giant-sized, or floating. It needs a benilla **dev** build
-  (see below); the pictures land in `data/scenes/`.
+  (see below); the pictures land in `data/scenes/`. `rm:<ZONE>` renders a Razorman zone; `--data DIR` points it at
+  another copy of the client's Data (hard links to the MPQs plus the new patch-D) while the play client is running. It
+  can't see the props on a city's building floors (Orgrimmar): a find there (`at` with its height, `seat: "tell"`) is
+  checked in the game. Stock buildings aren't in find_spots' checks: a spot inside a hut or under a thorn canopy shows
+  up in the pictures as a wall in front of the camera.
 
 ### Our own models (Meshy)
 

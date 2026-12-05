@@ -16,6 +16,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 X2 = "World\\Expansion02\\Doodads\\"
 DWARF = "World\\GENERIC\\DWARF\\PASSIVE DOODADS\\"
+QB = "World\\GENERIC\\QuilBoar\\Passive Doodads\\"
+ORC = "World\\GENERIC\\ORC\\PASSIVE DOODADS\\"
+TAU = "World\\GENERIC\\TAUREN\\PASSIVE DOODADS\\"
+GOB = "World\\GENERIC\\GOBLIN\\PASSIVEDOODADS\\"
+BAR = "World\\KALIMDOR\\Barrens\\PassiveDoodads\\"
+DUR = "World\\KALIMDOR\\Durotar\\PassiveDoodads\\"
+XMAS = "World\\GENERIC\\PASSIVEDOODADS\\CHRISTMAS\\"
 
 # key -> (display id, model path in the client's data). Paths are as in the MPQs' listfiles; the DBC holds them
 # with .mdx (what the stock rows do), the client loads the .m2.
@@ -101,6 +108,84 @@ PROPS = {
     "powder_keg":          (12070, "World\\Generic\\Dwarf\\Passive Doodads\\PowderKegs\\PowderKeg01.M2"),
     "boulder3":            (12072, X2 + "Stormpeaks\\Rocks\\StormPeaks_RockC.M2"),
     "winter_bush":         (12071, "World\\Kalimdor\\Winterspring\\PassiveDoodads\\WinterspringBushes\\WinterspringBush01.M2"),
+    # --- Kalimdor: the Barrens, Durotar and Razorfen (Razorman Christmas, tools/rm_treats.py)
+    "qb_hut_small":        (12073, QB + "Huts\\Quillboar_small_hut01.m2"),
+    "qb_leanto":           (12074, QB + "LeanTos\\RazorFen Leanto03.m2"),
+    "qb_post":             (12075, QB + "Post\\QuillboarPost.m2"),
+    "qb_painting":         (12076, QB + "QuilboarRockPaintings\\QuillboarPaintingRock01.m2"),
+    "qb_canopy":           (12077, QB + "ThornCanopies\\ThornCanopy_02.m2"),
+    "qb_trough":           (12078, QB + "Troughs\\RazorFenTrough01.m2"),
+    "qb_pinata":           (12079, ORC + "Pinata\\QuillBoarPinata.m2"),
+    "kodo_bone":           (12080, BAR + "Bones\\KotoBeastBone01.m2"),
+    "kodo_bone2":          (12081, BAR + "Bones\\KotoBeastBone03.m2"),
+    "kodo_bone3":          (12082, BAR + "Bones\\KotoBeastBone05.m2"),
+    "kodo_egg":            (12083, BAR + "KodoEggs\\KodoEgg01.m2"),
+    "termite_mound":       (12084, BAR + "Mounds\\BarrensTermiteMound01.m2"),
+    "wagon_busted":        (12085, BAR + "Wagon\\BarrensBustedWagon.m2"),
+    "wagon":               (12086, BAR + "Wagon\\BarrensWagon01.m2"),
+    "barrens_lamp":        (12087, BAR + "LampPosts\\BarrensLampPost01.m2"),
+    "mk_shrine":           (12088, BAR + "MkShrine\\MKShrine.m2"),
+    "barrens_bush":        (12089, BAR + "Bushes\\BarrensBush01.m2"),
+    "durotar_rock":        (12090, DUR + "Rocks\\DurotarRock01.m2"),
+    "durotar_rock2":       (12091, DUR + "Rocks\\DurotarRock04.m2"),
+    "flat_rock":           (12092, DUR + "Rocks\\FlatRock01.m2"),
+    "cactus_apple":        (12093, DUR + "Bushes\\CactusApple01.m2"),
+    "orc_crate":           (12094, ORC + "BARRELSANDCRATES\\OrcCrate01.m2"),
+    "orc_crate2":          (12095, ORC + "BARRELSANDCRATES\\OrcCrate03.m2"),
+    "orc_crate_broken":    (12096, ORC + "BARRELSANDCRATES\\OrcCrateBroken01.M2"),
+    "orc_barrel":          (12097, ORC + "BARRELSANDCRATES\\Orcbarrel01.m2"),
+    "horde_banner":        (12098, ORC + "HordeBanners\\HordeBanner01.m2"),
+    "orc_brazier":         (12099, ORC + "BRAZIERS\\SmallBrazier01.m2"),
+    "orc_firepit":         (12100, ORC + "FIREPITS\\SmallFirePit01.M2"),
+    "orc_signpost":        (12101, ORC + "SignPosts\\OrcSignPost01.m2"),
+    "orc_shield":          (12102, ORC + "Shields\\OrcShield01.m2"),
+    "boar_skull":          (12103, ORC + "AnimalSkulls\\Boarskull.m2"),
+    "strider_skull":       (12104, ORC + "AnimalSkulls\\TallStriderSkull.m2"),
+    "orc_hanging_bones":   (12105, ORC + "HANGINGBONES\\OrcHangingBones01.m2"),
+    "meat_rack":           (12106, ORC + "MeatRacks\\SmokedMeatRack01.m2"),
+    "orc_jar":             (12107, ORC + "JARS\\JarOrc01.m2"),
+    "orc_tent":            (12108, ORC + "Tents\\DurotarOrcTent01.m2"),
+    "kodo_wagon":          (12109, ORC + "KODOWAGON\\Kodowagon.m2"),
+    "wyvern_nest":         (12110, ORC + "WyvernNests\\WyvernNest01.m2"),
+    "kodo_skulls":         (12111, TAU + "KodoSkulls\\KodoSkulls01.m2"),
+    "kodo_horns":          (12112, TAU + "KodoHornContainers\\BasketKodoHorns.m2"),
+    "kodo_hide":           (12113, TAU + "KodoHide\\TaurenKodoHide.m2"),
+    "tauren_drum":         (12114, TAU + "DRUMS\\TaurenDrumSmall01.m2"),
+    "dreamcatcher":        (12115, TAU + "DreamCatchers\\DreamCatcher01.m2"),
+    "tauren_totem":        (12116, TAU + "Totems\\TaurenTotem01.m2"),
+    "burned_totem":        (12117, TAU + "Totems\\Burned_Totem01.m2"),
+    "grim_totem":          (12118, TAU + "Totems\\GrimTotem01.m2"),
+    "tauren_sack":         (12119, TAU + "Sacks\\TaurenSack01.m2"),
+    "tauren_basket":       (12120, TAU + "Baskets\\LargeBasket01.m2"),
+    "sand_painting":       (12121, TAU + "SandPaintings\\TaurenSandPainting01.m2"),
+    "animal_cage":         (12122, TAU + "ANIMALCAGES\\AnimalCage01.m2"),
+    "travois":             (12123, TAU + "TAURENTRAVOIS\\Travois.m2"),
+    "tauren_lamp_broken":  (12124, TAU + "LampPosts\\TaurenLampPostBroken.m2"),
+    "peace_pipe":          (12125, TAU + "PeacePipe\\PeacePipe05.m2"),
+    "wind_chimes":         (12126, TAU + "Chimes\\TaurenChimesBells.m2"),
+    "centaur_banner":      (12127, "World\\KALIMDOR\\DESOLACE\\PASSIVEDOODADS\\KODOGRAVEBONES\\BannerCentaur01.m2"),
+    "centaur_spears":      (12128, "World\\KALIMDOR\\DESOLACE\\PASSIVEDOODADS\\SpearWalls\\CentaurSpears01.m2"),
+    "centaur_tent_ruined": (12129, "World\\KALIMDOR\\MAURADON\\PASSIVEDOODADS\\RuinedTents\\RuinedCentaurTent01.m2"),
+    "centaur_brazier":     (12130, "World\\KALIMDOR\\MAURADON\\PASSIVEDOODADS\\CentaurBraziers\\CentaurBrazierRed01.m2"),
+    "centaur_pillar":      (12131, "World\\GENERIC\\Centaur\\Passive Doodads\\CentaurRuins\\Centaur_Brokepillar01.m2"),
+    "goblin_tent":         (12132, GOB + "GOBLINTENTS\\GoblinTent01.m2"),
+    "goblin_tnt_wagon":    (12133, GOB + "GoblinTNTWagon\\GoblinWagonTNT_01.m2"),
+    "goblin_cart_crashed": (12134, GOB + "GOBLINROCKETCARTS\\CrashedGoblinRC.m2"),
+    "harpy_nest":          (12135, "World\\KALIMDOR\\StoneTalon\\PASSIVEDOODADS\\HarpyNests\\StoneTalonHarpysNest01.m2"),
+    "kultiras_banner":     (12136, "World\\GENERIC\\Human\\Passive Doodads\\Banners\\KulTirasBanner01.m2"),
+    "treasure_chest":      (12137, "World\\SKILLACTIVATED\\CONTAINERS\\TreasureChest01.M2"),
+    "gold_pile":           (12138, "World\\GENERIC\\PASSIVEDOODADS\\TreasurePiles\\GoldPilesmall01.m2"),
+    # --- Winter Veil
+    "xmas_gift":           (12139, XMAS + "XmasGift01.M2"),
+    "xmas_gift2":          (12140, XMAS + "XmasGift03.M2"),
+    "xmas_gift3":          (12141, XMAS + "XmasGift05.M2"),
+    "xmas_stocking":       (12142, XMAS + "XmasStocking01.m2"),
+    "nutcracker":          (12143, XMAS + "G_Nutcracker.m2"),
+    "xmas_wreath":         (12144, XMAS + "G_XmasWreath.m2"),
+    "xmas_tree":           (12145, XMAS + "XmasTree_MediumHorde01.m2"),
+    "xmas_lights_broken":  (12146, XMAS + "Xmas_lights_broken.m2"),
+    "mistletoe":           (12147, XMAS + "mistletoe.m2"),
+    "snowball_mound":      (12148, "World\\GENERIC\\ACTIVEDOODADS\\Christmas\\SnowBallMound01.m2"),
 }
 
 
