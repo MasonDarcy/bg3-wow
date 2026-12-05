@@ -29,6 +29,7 @@ DnDListen.lua
 DnDJig.lua
 DnDJournal.lua
 DnDBenilla.lua
+DnDCinema.lua
 DnDRangefinder.lua
 DnDClasses.lua
 DnDCharacter.lua

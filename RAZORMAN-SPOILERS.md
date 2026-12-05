@@ -66,6 +66,11 @@ tools/make_world_sql.py     builds main, then runs itself with --campaign razorm
 tools/razorman_realm.py     realms 3 and 4: folders, configs, databases, realmlist, the realms\razorman junction tree
 scripts/start-razorman.ps1  start / restart / stop (-Test for realm 4)
 mod-dnd/src/DndRazorman.cpp campaign config, Evasion, the quillboar look
+tools/rm_prologue.py        the opening cinematic, "Thornfeast Eve" (scene 1, trigger first_login)
+tools/cinema.py             the engine's scene writer (both campaigns): shots, cast, beats -> dnd_cinema* tables;
+                            checks timing and continuity; LOOKS (the tree and presents as creature models, make_patch)
+mod-dnd/src/DndCinema.cpp   plays a scene for one viewer: its own phase and cast, a camera the view is bound to
+addon/DnD/DnDCinema.lua     the client's half: letterbox, subtitles, titles, fades, the camera's zoom, Escape to skip
 ```
 
 At runtime, the Razorman worldserver reads `Dnd.Campaign = "razorman"`. Its `SourceDirectory` is `realms\razorman`, so
@@ -75,6 +80,28 @@ starts from AzerothCore's base files, so it is a fresh, stock world.
 ## 4. Questline breakdown by act
 
 The XP per zone takes a party from level 1 to level 8 exactly: 300 + 600 + 1800 + 3800 + 7500 + 9000 + 11000 = 34000.
+
+### The prologue: "Thornfeast Eve" (a cinematic, about 2 minutes)
+
+A new character's first login plays it before character creation opens. Escape skips it; `/prologue` plays it again.
+It shows the raid the night before, told by the narrator and ending on Elder Bramblewhisk at the fire next morning,
+where the heroes actually stand. Each beat plants an Act I scene:
+
+| Beat | What the players see | Pays off in |
+|---|---|---|
+| The watch | Old Grumblesnout on watch at the Bare Clearing nods off. "Mostly." | 301: he saw it all, and is ashamed |
+| The column | Kor'kron and wolves come in at the north gate. Grunt Thokk is told to be quiet ("There's a rope") | 305 |
+| The giant | A giant in a red coat and a white beard comes out of the bramble tunnel at their head. "HO. HO. HO. Take it. All of it." | the finale |
+| The raid | The looters grab the presents. Grumblesnout is axed. Old Snoutmother wakes with the feast-crown over one eye and a lit lantern in her tusks, and bolts | 301, 304 |
+| The trip | Thokk trips over a present. "Something small and iron fell into the snow" (his buckle) | 305 (the iron by the pit) |
+| The toymaker | Mangletooth charges ("you great green lump!") and is knocked down. The carved white wolf falls from his apron; the giant goes still: "...Bring the carver. No more feasts. Not this winter. Not ever." | Snowsong, and why Mangletooth was taken |
+| The haul | Goblin haulers sign for the tree ("Holiday rates, boss!") and want the leftovers in the contract | 302 |
+| Left behind | Thokk, on a bad ankle: "...Sarge? Guys?" | 305 |
+| The ridge | The only snowman in the Barrens watches them go | 303 |
+| The next morning | Elder Bramblewhisk: Grumblesnout won't talk to her; "Somebody to go north." Then the campaign's title | the charge |
+
+The giant is Thrall, but the prologue never names him. Doomhammer, his Kor'kron and "great green lump" are there for
+players who know Warcraft. Thokk names him in 305, and the coat comes off in 342.
 
 ### Act I - Razorfen Downs (zone 40, level 1)
 
@@ -502,7 +529,40 @@ two-bot party three times at level 6.
     - Frozen (no HP change for 3 min) is a failure.
     - Slog (still going after 10 min) is called off and counted as given up.
 
+### The prologue (2026-12-05)
+
+| Suite | Realm | Result |
+|---|---|---|
+| `cinema.` (4 tests) | razorman-test | 4 / 4, 371 checks |
+
+- `cinema.the_prologue_is_staged` checks every shot from where the client hangs the camera. It checks the ground
+  and the world's models along the line to the subject, and along each glide at a quarter, half and three quarters.
+  It also checks that every mark is on the ground (not in a rock) and that every walk has a path no more than about
+  a third longer than straight.
+- `cinema.the_prologue_is_the_viewers_alone`: only the viewer sees the cast; the player beside them sees none of it.
+  Escape skips it and everything goes back.
+- `cinema.the_prologue_plays_to_its_end`: at 25× speed, every line is spoken and the scene ends and cleans up.
+- `cinema.a_new_hero_sees_the_prologue_before_making_themselves`: the first-login queue, the hello, a /reload in the
+  middle, then creation opening when it ends, and `/prologue`.
+- `tools/cinema.py` refuses a scene that turns, sits or emotes an actor while it is still walking, because the
+  server's facing would stop it short. It also refuses a scene where an actor appears, vanishes or jumps mid-shot
+  inside the picture (unless at a cut, or a pickup marked `seen=True`).
+
+Staging problems these caught, all fixed:
+
+- The giant started in a pocket and would have walked 66 m round for a 43 m road, arriving late.
+- His first shots looked at him through the roof of the bramble tunnel north of the fire. His entrance is now shot
+  from the tree side, down the road, as he comes out of it.
+- He, a pup and Thokk would each have been stopped short by a later beat.
+- The presents vanished before the looters reached them, and Snoutmother vanished in the middle of the picture.
+- A pup's scatter spot was on a rock, and another was off the navmesh.
+
 ### Known limitations
+
+- **The prologue has not been watched in the client yet.** The tests check what the server can know: sight lines,
+  marks, paths, timing and cleanup. They can't check the client's own camera. That includes whether it swings round
+  behind the camera marker's facing, how the zoom eases, and whether the tree and presents (world models worn as
+  creatures) render. Watch it once (`.dnd cinema 1` on the test realm) before players do.
 
 - **Party size:** `Dnd.PartySize = 4`, and every fight is tuned for four. The two-bot test therefore gives up
   12 of 42 fights and ends at level 6, not 8. A party of four is expected to clear them. Retuning for 2–3 is a

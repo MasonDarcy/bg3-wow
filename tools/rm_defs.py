@@ -11,6 +11,8 @@ can never be confused in a log):
   props           9005001-9005299 (Winter Veil gameobjects: tools/rm_world.py PROPS)
   snow scenery    9006001-9006999 (gameobjects: tools/make_scenery.py), templates 9106001-9106099 (tools/rm_world.py)
   treats          601-699
+  cinematics      scene 1 (tools/rm_prologue.py); the cast's body 9103001 and the creature looks 32801-32809 (models
+                  3501-3509, in the client patch) are the engine's (tools/cinema.py), the same in both campaigns
 """
 from dialogue_defs import TALK  # noqa: F401
 
