@@ -16,6 +16,7 @@ the people who build the campaign, not the people who play it.
 - **Joining someone else's Razorman realm:** `Play-Razorman.cmd -Join <their address>` (the same address you use for
   their main realm). It starts nothing on your PC but still puts the snow in your client, so you'll need the snow patch
   built here first (`py tools/make_snow_patch.py --all`).
+- **A friend with the friends' launcher** (no copy of the repos): tick **Razorman Christmas** in the launcher and press PLAY. It downloads the snow, opens the game on BG3 Razorman, and takes the snow out again when the box is unticked.
 - Make a new character there. Your main-campaign characters stay on their own realm and nothing on this realm touches
   them.
 - When a new character first comes into the world, a short opening scene of about two minutes shows what happened the

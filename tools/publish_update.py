@@ -46,6 +46,11 @@ def stage():
     if not patch.exists():
         patch = ROOT / "client" / "Data" / "patch-D.MPQ"
     put(patch, "Data/patch-D.MPQ")
+    # Razorman Christmas's snow (tools/make_snow_patch.py --all): not in Data/ - the launcher fetches it only for a player
+    # who ticks Razorman, and copies it into Data/ at PLAY (and out again for the main campaign)
+    snow = ROOT / "data" / "patch-build" / "patch-R.MPQ"
+    if snow.exists():
+        put(snow, "Extras/patch-R.MPQ")
     addon_src, addon_dst = ROOT / "addon" / "DnD", FILES / "Interface" / "AddOns" / "DnD"
     want = set()
     for f in addon_src.rglob("*"):

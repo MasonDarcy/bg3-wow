@@ -34,6 +34,7 @@ $ClientDir   = Split-Path $LauncherDir -Parent
 $StateFile   = Join-Path $LauncherDir 'state.json'
 $BaseUrl     = "http://${ServerIp}:$UpdatePort"
 $ZeroTierExe = 'C:\ProgramData\ZeroTier\One\zerotier-one_x64.exe'
+$RazormanPort = 8116          # Razorman Christmas's realm (tools/razorman_realm.py): same login server, its own world
 $Preview     = $env:LAUNCHER_PREVIEW   # host-side screenshot of the window, no network: see the end of this file
 
 # ---------------------------------------------------------------- helpers
@@ -97,8 +98,9 @@ function Set-Realmlist {
     # Config.wtf can carry its own realmList line that overrides realmlist.wtf.
     $cfg = Join-Path $ClientDir 'WTF\Config.wtf'
     if (Test-Path $cfg) {
-        $lines = Get-Content $cfg | Where-Object { $_ -notmatch '^SET realmList ' }
-        Set-Content $cfg (@($lines) + "SET realmList `"${ServerIp}:$AuthPort`"") -Encoding ASCII
+        $lines = Get-Content $cfg | Where-Object { $_ -notmatch '^SET (realmList|realmName) ' }
+        $realm = $(if (Test-Razorman) { 'BG3 Razorman' } else { 'BG3 WoW' })      # (straight into the campaign picked)
+        Set-Content $cfg (@($lines) + "SET realmList `"${ServerIp}:$AuthPort`"" + "SET realmName `"$realm`"") -Encoding ASCII
     }
 }
 
@@ -110,6 +112,7 @@ function Move-Leftovers {
     if (-not $script:Manifest) { return @() }
     $ours = @{}
     foreach ($f in @($script:Manifest.files)) { $ours[($f.path -replace '/', '\').ToLower()] = $true }
+    $ours['data\patch-r.mpq'] = $true       # (Razorman's snow: copied in from Extras\ by Set-Snow, not a leftover)
     $oursAddons = @{}
     foreach ($k in $ours.Keys) { if ($k -match '^interface\\addons\\([^\\]+)\\') { $oursAddons[$Matches[1]] = $true } }
     # our own folders beside AddOns (Interface\BG3Glue: the new client's glue screens)
@@ -278,7 +281,7 @@ $lblServer = New-StatusRow 'Realm'   154
 $lblUpd    = New-StatusRow 'Patch'   180
 
 # News: a gold-framed scroll.
-$newsFrame = New-Object Windows.Forms.Panel -Property @{ Location = '24,214'; Size = "$($W - 48),150"; BackColor = $goldDim; Padding = '1,1,1,1' }
+$newsFrame = New-Object Windows.Forms.Panel -Property @{ Location = '24,214'; Size = "$($W - 48),128"; BackColor = $goldDim; Padding = '1,1,1,1' }
 $newsInner = New-Object Windows.Forms.Panel -Property @{ Dock = 'Fill'; BackColor = C 22 17 13; Padding = '10,8,4,6' }
 $news = New-Object Windows.Forms.TextBox -Property @{
     Dock = 'Fill'; Multiline = $true; ReadOnly = $true; ScrollBars = 'Vertical'; BorderStyle = 'None'
@@ -286,6 +289,19 @@ $news = New-Object Windows.Forms.TextBox -Property @{
     Text = 'News from the host will show up here.'
 }
 $newsInner.Controls.Add($news); $newsFrame.Controls.Add($newsInner); $form.Controls.Add($newsFrame)
+
+# Razorman Christmas: the holiday campaign, on its own realm. Ticked: its snow patch (Extras\patch-R.MPQ in the update,
+# 78 MB - fetched only once this is ticked) goes into Data\ at PLAY, the realm check looks at Razorman's, and WoW opens
+# on BG3 Razorman. Unticked, the snow comes out again: the main campaign is never snowed on (scripts/play-razorman.ps1
+# does the same on the crew's own PCs). Remembered in Launcher\razorman.txt.
+$RazormanFile = Join-Path $LauncherDir 'razorman.txt'
+$chkRazor = New-Object Windows.Forms.CheckBox -Property @{
+    Text = 'Razorman Christmas (the holiday campaign, with its snow)'; Location = "24,346"; Size = "460,24"; ForeColor = $gold
+    BackColor = [Drawing.Color]::Transparent; Font = New-Object Drawing.Font('Palatino Linotype', 10, [Drawing.FontStyle]::Bold)
+    Checked = (Test-Path $RazormanFile)
+}
+$form.Controls.Add($chkRazor)
+function Test-Razorman { return [bool]$chkRazor.Checked }
 
 # Progress: a fire-red bar in a gold frame (values 0-1000).
 $script:Progress = 0
@@ -330,6 +346,29 @@ $chkNew.Add_CheckedChanged({
     if ($chkNew.Checked) { Set-Content $NewClientFile 'yes' } else { Remove-Item $NewClientFile -ErrorAction SilentlyContinue }
 })
 $form.Controls.Add($chkNew)
+$chkRazor.Add_CheckedChanged({
+    if ($chkRazor.Checked) { Set-Content $RazormanFile 'yes' } else { Remove-Item $RazormanFile -ErrorAction SilentlyContinue }
+    if ($btnPlay.Enabled) { Update-Status }      # (the realm to check and the files to fetch change with it)
+})
+
+# an update file this launcher should fetch: Razorman's snow (Extras\) only for a Razorman player
+function Test-Wanted($rel) {
+    return (Test-SafePath $rel) -and ((Test-Razorman) -or $rel -notlike 'Extras\*')
+}
+
+# the snow in (Razorman) or out (anything else) - WoW reads its patches once, at start, so it's done at PLAY
+function Set-Snow {
+    $dst = Join-Path $ClientDir 'Data\patch-R.MPQ'
+    $src = Join-Path $ClientDir 'Extras\patch-R.MPQ'
+    if (Test-Razorman) {
+        if (-not (Test-Path -LiteralPath $src)) { Write-Log 'Razorman: no snow patch downloaded yet - the ground will be bare'; return }
+        $s = Get-Item -LiteralPath $src
+        $d = Get-Item -LiteralPath $dst -ErrorAction SilentlyContinue
+        if (-not $d -or $d.Length -ne $s.Length -or $d.LastWriteTimeUtc -ne $s.LastWriteTimeUtc) { Copy-Item -LiteralPath $src $dst -Force }
+    } else {
+        Remove-Item -LiteralPath $dst -Force -ErrorAction SilentlyContinue
+    }
+}
 
 function Set-Status($label, $t, $color) {
     $label.Text = $t; $label.ForeColor = $color
@@ -369,8 +408,8 @@ function Update-Status {
     }
 
     Set-Status $lblServer 'Checking...' $dim
-    $auth = Test-Port $AuthPort; $world = Test-Port $WorldPort
-    if ($auth -and $world) { Set-Status $lblServer 'Online' $good }
+    $auth = Test-Port $AuthPort; $world = Test-Port $(if (Test-Razorman) { $RazormanPort } else { $WorldPort })
+    if ($auth -and $world) { Set-Status $lblServer $(if (Test-Razorman) { 'Online - BG3 Razorman' } else { 'Online' }) $good }
     elseif ($auth)         { Set-Status $lblServer 'Login is up, world is starting or restarting...' $warn }
     elseif ($script:NetState -eq 'joined') { Set-Status $lblServer "Offline - the host's server isn't running (or you're not approved yet)" $bad }
     else                   { Set-Status $lblServer 'Unreachable until you are on the network' $bad }
@@ -382,7 +421,7 @@ function Update-Status {
         $state = Read-State
         foreach ($f in @($script:Manifest.files)) {
             $rel = $f.path -replace '/', '\'
-            if (-not (Test-SafePath $rel)) { continue }
+            if (-not (Test-Wanted $rel)) { continue }
             if ((Get-LocalHash $rel $state) -ne $f.sha256) { $script:Pending += $f }
         }
         Save-State $state
@@ -462,7 +501,7 @@ function Check-Live {
     $reload = $false; $restart = $false; $failed = $false
     foreach ($f in @($m.files)) {
         $rel = $f.path -replace '/', '\'
-        if (-not (Test-SafePath $rel) -or (Get-LocalHash $rel $state) -eq $f.sha256) { continue }
+        if (-not (Test-Wanted $rel) -or (Get-LocalHash $rel $state) -eq $f.sha256) { continue }
         try {   # one file failing (say, caught mid-publish) doesn't hold up the rest; it's tried again next time
             if ($rel -like 'Data\*') {
                 $staged = (Join-Path $ClientDir $rel) + '.pending'
@@ -537,6 +576,7 @@ $btnPlay.Add_Click({
                 'BG3-WoW', 'OK', 'Information') | Out-Null
         }
         Set-Realmlist
+        Set-Snow
         Set-DisplayDefaults
         # The client caches creature names and details by id; the server's bosses and rares get renamed and reworked,
         # so start from a clean cache every time (WoW rebuilds it as it goes).

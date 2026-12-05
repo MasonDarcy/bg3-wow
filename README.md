@@ -679,7 +679,9 @@ the WotLK project's) that checks it can see this PC and the realm, downloads wha
 staged for the next start). `scripts/start.ps1` publishes on every start (`tools/publish_update.py`: the newest patch,
 addon and launcher into `C:\dev\bg3-wow-friend\updates`, the version going up only on a change; a line in `news.txt`
 there shows in their launcher) and keeps `tools/update_server.py` serving it on port 8087 (opened by
-`open-firewall.ps1`).
+`open-firewall.ps1`). The launcher's **Razorman Christmas** tick box is for the holiday campaign (`RAZORMAN.md`):
+ticked, it fetches Razorman's snow patch (`Extras/patch-R.MPQ` in the update, 78 MB; only then), puts it in `Data\` at
+PLAY, checks Razorman's realm (port 8116) and opens WoW on BG3 Razorman; unticked, it takes the snow out again.
 The easy way in for a friend who has any WoW 3.3.5a client: send them `http://10.62.26.7:8087/Install-BG3-WoW.cmd` (also
 written to `C:\dev\bg3-wow-friend\Install-BG3-WoW.cmd`). It's `tools/launcher/installer.ps1` behind a few batch lines
 (`publish_update.py` builds it, address filled in): a window in the launcher's look that checks ZeroTier and the host,
