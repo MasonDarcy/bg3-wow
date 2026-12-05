@@ -18,6 +18,9 @@ the people who build the campaign, not the people who play it.
   built here first (`py tools/make_snow_patch.py --all`).
 - Make a new character there. Your main-campaign characters stay on their own realm and nothing on this realm touches
   them.
+- When a new character first comes into the world, a short opening scene of about two minutes shows what happened the
+  night before. It plays before you build your hero. Press **Escape** to skip it. Type **`/prologue`** to watch it again
+  at any time when you're not in a fight or a conversation.
 - Pick any **Horde race** and any of the nine classes. Whatever race you pick, your hero is a quillboar and looks like
   one.
 - At level 1 you choose your **tribe**, which takes the place of the main campaign's subrace:
@@ -60,6 +63,10 @@ characters databases.
 - **GM commands:** `py tools/gm.py --realm razorman-test ".dnd party"`.
 - **Self-tests:**
   - `py tools/selftest.py --realm razorman-test razorman.` runs the campaign's own rules.
+  - `py tools/selftest.py --realm razorman-test cinema.` checks the opening scene. It checks that every camera shot can
+    see what it points at, that every actor stands on the ground and walks a clear path, and that the scene plays, can
+    be skipped and cleans up after itself. `py tools/smoke_cinema.py` checks the addon's half offline: the player's
+    camera and name settings come back even after a /reload in the middle of the scene.
   - `py tools/selftest.py --realm razorman-test world.` fights every encounter and walks every conversation.
   - `py tools/selftest.py --realm razorman-test campaign.two_adventurers` plays the whole campaign from level 1 to level
     8. It takes hours.
@@ -69,6 +76,10 @@ characters databases.
   For example:
   - `py tools/check_story.py --campaign razorman`
   - `py tools/check_dialogue.py --campaign razorman`
+  - `py tools/cinema.py --campaign razorman` prints the opening scene as a screenplay (SPOILERS).
+- **The opening scene** is written in `tools/rm_prologue.py` and built into the same SQL. It also needs
+  `py tools/make_patch.py`, because the client patch carries the scene's tree and presents. To play it in game, use
+  `.dnd cinema 1` (`.dnd cinema 1 4` plays it at four times the speed). `.dnd cinema stop` stops it.
 - **Config:** `Dnd.Campaign = "razorman"`, `Dnd.MaxLevel = 8`, `Dnd.TownZones = "17,14,1637"`. Character creation is
   limited to the Horde races (`CharacterCreating.Disabled.RaceMask = 1101`).
 - **The snow:**

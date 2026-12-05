@@ -4296,6 +4296,10 @@ local function OnMessage(msg)
         if DnD_OpenThrow then DnD_OpenThrow() end           -- Throw with nothing throwable in hand: the bar instead
         return
     end
+    if msg:sub(1, 3) == "KI^" then
+        if DnD_Cinema then DnD_Cinema(msg) end              -- a cinematic (DnDCinema.lua)
+        return
+    end
     if msg == "TL" or msg:sub(1, 3) == "TL^" or msg:sub(1, 4) == "TL+^" then
         if DnD_ThrowList then DnD_ThrowList(msg) end      -- what you could throw (DnDThrow.lua)
         return

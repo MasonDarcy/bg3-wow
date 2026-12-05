@@ -1209,6 +1209,36 @@ def build_props(files):
     return d
 
 
+def build_creature_looks():
+    """CreatureModelData / CreatureDisplayInfo rows for creatures that wear a world model (tools/cinema.py LOOKS): a
+    cinematic's cast carries a Winter Veil tree off on a sledge, its presents in their arms. Each model row is a clone
+    of a stock creature tree's (2297, Ashenvale's falling tree) with the world model's path and bounds; each display row
+    a clone of that tree's display (16977) with no textures of its own (a world model carries its own)."""
+    import cinema
+    models, displays, gos = Dbc("CreatureModelData"), Dbc("CreatureDisplayInfo"), Dbc("GameObjectDisplayInfo")
+    for did, (mid, go, _what) in cinema.LOOKS.items():
+        assert did not in displays.records and mid not in models.records, f"look {did}: a stock row"
+        models.clone(2297, mid)
+        models.set(mid, 1, 0)                                        # flags
+        models.set(mid, 2, models.add_string(gos.string(gos.get(go, 1))))
+        models.set(mid, 4, 1.0)                                      # model scale
+        models.set(mid, 13, 0)                                       # no sounds of the falling tree's
+        lo = [gos.get(go, i, "f") for i in (12, 13, 14)]
+        hi = [gos.get(go, i, "f") for i in (15, 16, 17)]
+        models.set(mid, 14, max(0.3, min(hi[0] - lo[0], hi[1] - lo[1]) / 2))   # collision width
+        models.set(mid, 15, max(0.3, hi[2] - lo[2]))                             # and height
+        for i, v in enumerate(lo + hi):
+            models.set(mid, 17 + i, float(v))
+        displays.clone(16977, did)
+        displays.set(did, 1, mid)
+        displays.set(did, 2, 0)                                      # sounds
+        displays.set(did, 4, 1.0)                                    # scale
+        displays.set(did, 5, 255)                                    # alpha
+        for i in (6, 7, 8, 9):
+            displays.set(did, i, 0)                                  # no textures, no portrait
+    return models, displays
+
+
 # CharTitles.dbc: the endgame's titles and Razorman Christmas's (tools/endgame.py ALL_TITLES - one client for both
 # campaigns), cloned from a stock "%s the ..." title
 def build_titles():
@@ -1400,7 +1430,8 @@ def main():
     files = []
     ranges = build_ranges()
     skill_lines, skill_abilities = build_skills()
-    for d in (spells, classes, ranges, build_radii(), skill_lines, skill_abilities, build_items(), build_titles(), build_props(files), *visuals):
+    for d in (spells, classes, ranges, build_radii(), skill_lines, skill_abilities, build_items(), build_titles(),
+              build_props(files), *build_creature_looks(), *visuals):
         local = WORK / f"{d.name}.dbc"
         d.write(local)
         shutil.copy2(local, SERVER_DBC / local.name)

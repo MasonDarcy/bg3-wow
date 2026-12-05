@@ -558,6 +558,8 @@ def main():
     (OUT / "2026_11_21_01_dnd_throwables.sql").write_text(throwables.sql(), encoding="utf-8", newline="\n")
     import summons
     (OUT / "2026_12_04_01_dnd_summons.sql").write_text(summons.sql(), encoding="utf-8", newline="\n")
+    import cinema
+    (OUT / CINEMA_FILE).write_text(cinema.sql(cinema.campaign_scenes()), encoding="utf-8", newline="\n")
     import make_story_sql
     make_story_sql.check_dialogue(DIALOGUE)
     (OUT / "2026_11_16_00_dnd_story.sql").write_text(make_story_sql.sql(set(DIALOGUE), {e[0] for e in ENCOUNTERS}),
@@ -574,8 +576,9 @@ def main():
 # what make_world_sql writes for a campaign; every other file in the main tree is the engine's own (tables, spells,
 # items, rules) and goes into another campaign's tree as it is
 RAZORMAN_STARTS = "2026_12_02_00_razorman_starts.sql"   # (Razorman only: after every shared file)
+CINEMA_FILE = "2026_12_05_00_dnd_cinema.sql"             # the campaign's cinematics (tools/cinema.py)
 CAMPAIGN_FILES = {"2026_11_09_01_world_strip.sql", "2026_11_09_02_coldridge.sql", "2026_11_15_00_dnd_endgame.sql",
-                  "2026_11_16_00_dnd_story.sql", "2026_11_10_01_dnd_treats.sql", RAZORMAN_STARTS}
+                  "2026_11_16_00_dnd_story.sql", "2026_11_10_01_dnd_treats.sql", RAZORMAN_STARTS, CINEMA_FILE}
 
 
 def razorman_main():
@@ -591,6 +594,8 @@ def razorman_main():
                                                      encoding="utf-8", newline="\n")
     import make_treats_sql
     make_treats_sql.main()
+    import cinema
+    (OUT / CINEMA_FILE).write_text(cinema.sql(cinema.campaign_scenes()), encoding="utf-8", newline="\n")
     # the start again, last: the shared class files (dnd_classes, dnd_warlock, dnd_bard_druid) put their new race/class
     # pairs at Coldridge, after the strip file has run
     (OUT / RAZORMAN_STARTS).write_text("-- Razorman Christmas: every start, once the shared files have made theirs\n"
