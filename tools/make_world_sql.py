@@ -431,6 +431,10 @@ INSERT INTO `dnd_creature` (`entry`, `comment`, `ac`, `hp`, `speed`, `str`, `dex
 -- the engine drives these creatures; no SmartAI, no wandering
 UPDATE `creature_template` SET `AIName` = '', `ScriptName` = 'npc_dnd_combatant', `RegenHealth` = 0, `MovementType` = 0
  WHERE `entry` IN ({entries});
+-- ...and their stock spawns too: a spawn's own movement outranks its template's, and Tiragarde's sailors wandered and
+-- patrolled in real time round a turn-based fight (playtest 2026-12-05)
+UPDATE `creature` SET `MovementType` = 0, `wander_distance` = 0 WHERE `id` IN ({entries});
+UPDATE `creature_addon` a JOIN `creature` c ON c.`guid` = a.`guid` SET a.`path_id` = 0 WHERE c.`id` IN ({entries});
 -- the level WoW shows is a D&D challenge rating, not a WoW level: 1 for the rank and file, 2 for the tough, 3 for
 -- bosses (by the XP they're worth); no "elite" dragons on the portraits
 {level_sql}
