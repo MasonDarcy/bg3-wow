@@ -140,11 +140,17 @@ PROPS = [
 ]
 assert len(PROPS) < 200
 
+# stock creatures the campaign calls something else (playtest 2026-12-05: the Lushwater oasis is the Koldkar's hot spring)
+RENAMES = {3461: "Hot Spring Snapjaw"}
+# critters that don't belong in the snow, swapped in turn for Winterspring's (playtest 2026-12-05: Durotar's adders):
+# (box x1, x2, y1, y2, stock entries) -> Winterspring's Rabbit, Squirrel and Deer, by spawn guid
+DUROTAR_BOX = (-1100, 1400, -5600, -3950)
+WINTER_CRITTERS = (721, 1412, 883)
+CRITTER_SWAPS = [(DUROTAR_BOX, (3300,))]
+
 # the Razorfen's camps on the road (tools/rm_endgame.py INNS: an innkeeper at each): a fire pit in front of the innkeeper and
 # a lean-to behind, stock models (tools/props.py displays, in the client patch). Templates of their own
 # (CAMP_TEMPLATES, after the scenery's); spawned after the story's props, in PROP_BASE's range (key, x, y, z, o)
-# stock creatures the campaign calls something else (playtest 2026-12-05: the Lushwater oasis is the Koldkar's hot spring)
-RENAMES = {3461: "Hot Spring Snapjaw"}
 CAMP_TEMPLATES = {"fire": (12100, "Camp Fire", 1.3), "leanto": (12074, "", 1.0)}      # key -> (display, name, size)
 CAMP_ENTRY = 9106100
 CAMPS = [
@@ -238,6 +244,13 @@ def strip_sql(custom_guid):
     camp_tmpl = ",\n".join(f"({CAMP_ENTRY + 1 + i}, 5, {d}, '{n}', {sz})" for i, (d, n, sz) in enumerate(CAMP_TEMPLATES.values()))
     camp_addon = ",\n".join(f"({CAMP_ENTRY + 1 + i}, 0, {GO_FLAG_NOT_SELECTABLE})" for i in range(len(CAMP_TEMPLATES)))
     renames = "\n".join(f"UPDATE `creature_template` SET `name` = '{n}' WHERE `entry` = {e};" for e, n in RENAMES.items())
+    w = WINTER_CRITTERS
+    renames += "".join(
+        f"\nUPDATE `creature` SET `id` = CASE `guid` % {len(w)} "
+        + " ".join(f"WHEN {i} THEN {e}" for i, e in enumerate(w[:-1])) + f" ELSE {w[-1]} END, `equipment_id` = 0"
+        f"\n WHERE `map` = {MAP} AND `id` IN ({','.join(map(str, ids))}) AND `position_x` BETWEEN {x1} AND {x2}"
+        f" AND `position_y` BETWEEN {y1} AND {y2};"
+        for (x1, x2, y1, y2), ids in CRITTER_SWAPS)
     _m, _zone, sx, sy, sz, so = START
     pairs = ", ".join(f"({r}, {c})" for r, c in HORDE_PAIRS)
     starts = ",\n".join(f"({r}, {c}, {_m}, {_zone}, {sx}, {sy}, {sz}, {so})" for r, c in HORDE_PAIRS)
@@ -263,7 +276,7 @@ DELETE e FROM `game_event_gameobject` e
  WHERE e.`eventEntry` = {WINTER_VEIL_EVENT} AND g.`map` = {MAP} AND g.`id` <> {HOLLY_PRESERVER}
    AND g.`position_x` BETWEEN {cx1} AND {cx2} AND g.`position_y` BETWEEN {cy1} AND {cy2};
 DELETE FROM `gameobject` WHERE `id` = {HOLLY_PRESERVER};
--- stock creatures renamed for the story (RENAMES)
+-- stock creatures renamed for the story (RENAMES), and critters swapped for the snow (CRITTER_SWAPS)
 {renames}
 -- the Razorfen camps' fires and lean-tos (CAMPS)
 DELETE FROM `gameobject_template` WHERE `entry` BETWEEN {CAMP_ENTRY + 1} AND {CAMP_ENTRY + 19};
