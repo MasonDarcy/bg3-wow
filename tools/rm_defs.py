@@ -7,8 +7,10 @@ can never be confused in a log):
   spawns          G + 1..699   (act I 1-99, act II 101-299, act III 301-499, act IV 501-599, act V 601-699)
   custom NPCs     9100001-9100098 (CAMERA_ENTRY 9100099)
   contacts        9102011-9102030 (tools/rm_endgame.py)
+  camp innkeepers 9102031-9102040 (tools/rm_endgame.py INNS), spawned 9003071-9003080 (tools/endgame.py)
   story spawns    9004001-9004099 (tools/rm_story.py)
-  props           9005001-9005299 (Winter Veil gameobjects: tools/rm_world.py PROPS)
+  props           9005001-9005299 (Winter Veil gameobjects: tools/rm_world.py PROPS 9005001-9005199, CAMPS' fires
+                  and lean-tos 9005201-9005299, templates 9106101-9106199)
   snow scenery    9006001-9006999 (gameobjects: tools/make_scenery.py), templates 9106001-9106099 (tools/rm_world.py)
   treats          601-699
   cinematics      scene 1 (tools/rm_prologue.py); the cast's body 9103001 and the creature looks 32801-32809 (models

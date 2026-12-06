@@ -25,6 +25,16 @@ CONTACTS = {
     9102016: (15745, "Pipkin Frostwhistle", "Great-father Winter's Helper", 1, 1619.9, -4376.9, 12.3, 5.5),
     9102017: (3309, "Old Karg", "Bank Clerk", 1, 1627.3, -4376.1, 12.1, 4.0),
 }
+# the Razorfen's camps on the road (playtest 2026-12-05: "innkeepers at the quillboar encampments"): a quillboar innkeeper
+# by a fire and a lean-to beside each Razorfen contact - the hearthstone binds there ("(Make this inn your home.)"), the
+# tavern's dice and cards, the camp innkeeper's talk (tools/rm_townsfolk.py rm_camp_inn). Same tuple as CONTACTS; the
+# camp's fire and lean-to: tools/rm_world.py CAMPS. Each spot: flat, clear, on the contact's own ground (tools/terrain.py),
+# the Downs' clear of the prologue's marks and shots; self-test razorman.camp_innkeepers_keep_an_inn_on_the_ground.
+INNS = {
+    9102031: (4522, "Mother Mudwallow", "Razorfen Innkeeper", 1, -4628.6, -2269.4, 83.9, 0.17),
+    9102032: (4440, "Burrba Thistlecoat", "Razorfen Innkeeper", 1, -2628.3, -1928.7, 97.9, 0.79),
+    9102033: (4531, "Old Tallowtusk", "Razorfen Innkeeper", 1, 87.6, -4560.6, 54.7, 0.52),
+}
 CLOSED_CAPITALS = []
 GRAVEYARDS = [
     (1637, 1, 1632.0, -4382.0, 12.2, 2.30),       # Orgrimmar's bank

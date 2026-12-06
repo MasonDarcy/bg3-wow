@@ -43,6 +43,9 @@ the people who build the campaign, not the people who play it.
   forward. You may earn titles and achievements for the way you solved things, not only for winning.
 - The Journal tracks the main quest and the side quests. Townsfolk and contacts along the way have rumours, and those
   rumours change with what you have done.
+- The Razorfen keep **camps on the road**, each with a fire, a lean-to and an innkeeper. Talk to the innkeeper to make
+  the camp your home: your hearthstone brings you back there and gives you a long rest. They also run the same dice
+  and card games as a town inn.
 
 ## Hosting it
 

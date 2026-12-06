@@ -63,6 +63,11 @@ CONTACTS = {
     9102015: (12336, "Brother Aldous Venn", "Argent Dawn", 1, 1623.4, -4380.0, 12.2, 1.60),
     9102016: (3497, "Fizzlecog Brightwire", "Steamwheedle Cartel", 1, 1631.0, -4372.4, 12.2, 3.60),
 }
+# innkeepers of the campaign's own (Razorman's camps: tools/rm_endgame.py INNS): a contact's tuple, spawned as a villager
+# that keeps an inn (npcflag gossip + innkeeper) - its hearth, its tavern games and its role's talk (DndDialogue.cpp
+# TownRoleOf takes them outside the town zones too)
+INN_BASE = 9102031
+INNS = {}
 
 # the capitals the portal room lists that aren't built yet (level 99: the keeper says the way isn't open)
 CLOSED_CAPITALS = []          # (zone, name, 99, areas, text): a capital the portal room lists before it is built
@@ -111,7 +116,7 @@ import campaign  # noqa: E402
 import rm_titles  # noqa: E402
 ALL_TITLES = {**TITLES, **rm_titles.TITLES}
 if campaign.RAZORMAN:
-    from rm_endgame import CAPITALS, KEEPERS, PORTALS, CONTACTS, CLOSED_CAPITALS, GRAVEYARDS  # noqa: F811,E402
+    from rm_endgame import CAPITALS, KEEPERS, PORTALS, CONTACTS, INNS, CLOSED_CAPITALS, GRAVEYARDS  # noqa: F811,E402
     TITLES = rm_titles.TITLES
 
 
@@ -198,6 +203,17 @@ DROP TEMPORARY TABLE `dnd_tmp_ct`;
 INSERT INTO `creature_template_model` (`CreatureID`, `Idx`, `CreatureDisplayID`, `DisplayScale`, `Probability`, `VerifiedBuild`)
   SELECT {entry}, `Idx`, `CreatureDisplayID`, `DisplayScale`, `Probability`, 0 FROM `creature_template_model` WHERE `CreatureID` = {src};""")
         spawn_rows.append(f"({SPAWN_BASE + 20 + n}, {entry}, {mp}, 1, 1, 0, {x}, {y}, {z}, {o}, 300, 0, 0, 0)")
+    assert all(INN_BASE <= e < INN_BASE + 10 for e in INNS) and not set(INNS) & (set(CONTACTS) | set(KEEPERS))
+    for n, (entry, (src, name, sub, mp, x, y, z, o)) in enumerate(INNS.items()):
+        keeper_sql.append(f"""CREATE TEMPORARY TABLE `dnd_tmp_ct` SELECT * FROM `creature_template` WHERE `entry` = {src};
+UPDATE `dnd_tmp_ct` SET `entry` = {entry}, `name` = '{q(name)}', `subname` = '{q(sub)}', `faction` = 35, `npcflag` = 65537,
+  `type` = 7, `gossip_menu_id` = 0, `minlevel` = 5, `maxlevel` = 5, `AIName` = '', `ScriptName` = '', `MovementType` = 0,
+  `lootid` = 0, `mingold` = 0, `maxgold` = 0, `flags_extra` = 0;
+INSERT INTO `creature_template` SELECT * FROM `dnd_tmp_ct`;
+DROP TEMPORARY TABLE `dnd_tmp_ct`;
+INSERT INTO `creature_template_model` (`CreatureID`, `Idx`, `CreatureDisplayID`, `DisplayScale`, `Probability`, `VerifiedBuild`)
+  SELECT {entry}, `Idx`, `CreatureDisplayID`, `DisplayScale`, `Probability`, 0 FROM `creature_template_model` WHERE `CreatureID` = {src};""")
+        spawn_rows.append(f"({SPAWN_BASE + 70 + n}, {entry}, {mp}, 1, 1, 0, {x}, {y}, {z}, {o}, 300, 0, 0, 0)")
     gy_rows, gyz_rows, gy_zones = [], [], []
     for n, (area, mp, x, y, z, o) in enumerate(GRAVEYARDS):
         gid = GRAVEYARD_BASE + n

@@ -306,14 +306,14 @@ TAURAJO = _zone("rm_treats_taurajo", 3, [
 
 # ---------------------------------------------------------------------------------------------- Act III: the Gold Road
 GOLD_ROAD = _zone("rm_treats_goldroad", 4, [
-    {"id": 613, "at": (-1161, -2109, 0.14), "tell": "kodo_bone3", "tell_name": "Bones at the Oasis Edge", "tell_m": 1.6,
+    {"id": 613, "at": (-1161, -2109, 0.14), "tell": "kodo_bone3", "tell_name": "Bones by the Hot Spring", "tell_m": 1.6,
      "props": [("centaur_spears", -2.0, 0.8, 0.3, 2.8), ("centaur_banner", -2.4, -1.4, 0.0, 3.0),
                ("strider_skull", 0.9, 0.9, 1.2, 0.8), ("barrens_bush", -0.6, 2.4, 0.0, 2.2)],
      "kind": "passive", "skill": "Perception", "dc": 12,
-     "look": "Old bones by the oasis, under a broken Kolkar spear-rack and a centaur banner gone grey in the sun.",
+     "look": "Old bones by the hot spring, under a broken Koldkar spear-rack and a centaur banner gone grey in the steam.",
      "found": "Something curved and banded lies in the grass beside them.",
-     "claim": "A Kolkar war-horn, banded in brass, the khan's sign burned into it. The centaurs lost it when the "
-              "Kor'kron drove them from the road - and a Kolkar without his horn is a Kolkar without his voice.",
+     "claim": "A Koldkar war-horn, banded in brass, the khan's sign burned into it. The centaurs lost it when the "
+              "Kor'kron drove them from the road - and a Koldkar without his horn is a Koldkar without his voice.",
      "flag": "kolkar_horn"},
     {"id": 614, "at": (-1305, -2229, 6.15), "tell": "orc_crate_broken", "tell_name": "Burst Smokywood Crate", "tell_m": 1.2,
      "props": [("xmas_gift3", 0.8, 0.8, 0.0, 0.6), ("xmas_gift", 1.0, -0.6, 0.8, 0.5),
@@ -363,7 +363,7 @@ GOLD_ROAD = _zone("rm_treats_goldroad", 4, [
      "props": [("fishing_pole", 0.6, -1.2, 1.0, 1.8), ("tauren_sack", -0.8, 1.0, 0.0, 0.8),
                ("barrens_bush", -2.4, -0.4, 0.0, 2.2), ("rope_coil", 0.8, 0.8, 0.0, 0.5)],
      "game": "pan", "kind": "active", "skill": "Nature", "dc": 12,
-     "success": "A prospector's pan and basket left at the water's edge: the oasis washes down silt from the hills, and "
+     "success": "A prospector's pan and basket left at the water's edge: the hot spring brings silt up from deep down, and "
                 "sometimes something better. You swirl the silt out pan after pan until the bottom glints - flakes, a few "
                 "nuggets, and a tooth-shaped stone a goblin will pay well for.",
      "fail": "Mud, more mud, and a frog.",
@@ -390,7 +390,7 @@ GOLD_ROAD = _zone("rm_treats_goldroad", 4, [
      "props": [("centaur_tent_ruined", -2.8, 1.4, 0.4, 4.0), ("centaur_brazier", 1.0, 1.0, 0.0, 0.9),
                ("crystals", 0.8, -1.2, 0.0, 0.8), ("centaur_banner", -2.4, -1.8, 0.0, 3.0)],
      "game": "mirror", "kind": "active", "skill": "Arcana", "dc": 14,
-     "success": "Kolkar ruins, and a broken pillar ringed with polished bronze mirrors - a sun-lock, the centaurs' old "
+     "success": "Koldkar ruins, and a broken pillar ringed with polished bronze mirrors - a sun-lock, the centaurs' old "
                 "way of sealing a cache. You turn the mirrors one by one until the low winter sun bends round them onto "
                 "the crystal at the pillar's foot. It glows, and the stone beneath it slides aside: a khan's tribute.",
      "fail": "Light everywhere but where it should be. The crystal stays dark.",
@@ -408,9 +408,9 @@ GOLD_ROAD = _zone("rm_treats_goldroad", 4, [
      "props": [("tauren_sack", -0.8, 1.0, 0.0, 0.8), ("cactus_apple", -1.6, -0.6, 0.0, 1.2),
                ("barrens_bush", -2.6, 1.2, 0.0, 2.2), ("orc_jar", 0.7, -0.8, 0.0, 0.5)],
      "kind": "active", "skill": "Nature", "dc": 12,
-     "success": "A tauren herbalist's basket, left by the oasis with her drying herbs. Sewn into the lid: her teaching-"
+     "success": "A tauren herbalist's basket, left by the hot spring with her drying herbs. Sewn into the lid: her teaching-"
                 "cloth, every Barrens herb in stitches - what heals, what poisons, what grows where water hides. Beside "
-                "it, a jar of her salve. You study the cloth until the plants round the oasis start making sense.",
+                "it, a jar of her salve. You study the cloth until the plants round the hot spring start making sense.",
      "fail": "Herbs, drying. You can't tell the good ones from the weeds.",
      "money": 600, "item": 118, "count": 2, "grant": "Nature"},
 ])

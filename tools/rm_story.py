@@ -100,7 +100,7 @@ RUMORS = [
                                     "Somebody fed them.\""),
     (45, "story:letters_carried", "\"The orphans' letters to the Great-father went north. The matron gave them to a "
                                   "quillboar, of all things.\""),
-    (43, "story:kolkar_sworn", "\"The Kolkar at the oasis have stopped raiding the road. Somebody gave Khan Ruuk his "
+    (43, "story:kolkar_sworn", "\"The Koldkar at the hot spring have stopped raiding the road. Somebody gave Khan Ruuk his "
                                "pride back.\""),
     (43, "story:greench_slain", "\"The thing in the hills that stole the caravans' presents is dead. Good riddance.\""),
     (43, "story:greench_friend", "\"They say the big green thing in the hills gave a caravan its presents BACK. "

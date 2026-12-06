@@ -65,6 +65,10 @@ GLINT_ENTRY = 9100190      # the find that appears on a passive success (keep in
 GUID_BASE = 9001000        # gameobject spawn guids for the tells
 PROP_ENTRY_BASE = 9100200  # gameobject_template entries for props (a tell or dressing, one per model and size): ..9100799
 PROP_GUID_BASE = 9005000   # gameobject spawn guids for the dressing: 9005000..9005999
+# what the props' delete clears: Razorman's finds are 601-699 (tools/rm_defs.py), so its dressing is 9011000-9011999 and
+# nothing else - the rest of the range is its Winter Veil props (tools/rm_world.py, 9005001-9005299) and its snow
+# scenery (tools/make_scenery.py, 9006001-9006999), which the whole-range delete wiped (found 2026-12-05)
+PROP_DELETE = (PROP_GUID_BASE + 6000, PROP_GUID_BASE + 6999) if campaign.RAZORMAN else (PROP_GUID_BASE, PROP_GUID_BASE + 9999)
 # tell kind -> (display id, name shown on hover, size)
 TELLS = {
     "skulls": (293, "Pile of Skulls", 0.8),
@@ -382,7 +386,7 @@ def build():
                 # seated on the terrain - or, in a city whose floors are buildings (`seat: tell`), at the find's own height
                 pz = z if t.get("seat") == "tell" or not ground else ground[mapid].height(px, py)
                 pguid = PROP_GUID_BASE + t["id"] * 10 + n
-                assert pguid < PROP_GUID_BASE + 1000 * 10
+                assert PROP_DELETE[0] <= pguid <= PROP_DELETE[1], f"treat {t['id']}: its props' guids are outside {PROP_DELETE}"
                 prop_spawns.append(f"({pguid}, {prop_entry(key, props.scale(key, metres), False)}, {mapid}, 1, 1, {px:.3f}, {py:.3f}, "
                                    f"{pz:.3f}, {po:.4f}, {rot(po)}, 0, 100, 1)")
             spawn_rows.append(f"({guid}, {entry}, {mapid}, 1, 1, {x:.3f}, {y:.3f}, {z:.3f}, {o:.4f}, 0, 0, "
@@ -444,7 +448,7 @@ INSERT INTO `gameobject` (`guid`, `id`, `map`, `spawnMask`, `phaseMask`, `positi
 -- the props: the dressing round the finds (tools/props.py), not selectable
 DELETE FROM `gameobject_template_addon` WHERE `entry` BETWEEN {PROP_ENTRY_BASE} AND {PROP_ENTRY_BASE + 599};
 {"INSERT INTO `gameobject_template_addon` (`entry`, `faction`, `flags`) VALUES" + lf + nl.join(prop_addon) + ";" if prop_addon else ""}
-DELETE FROM `gameobject` WHERE `guid` BETWEEN {PROP_GUID_BASE} AND {PROP_GUID_BASE + 9999};
+DELETE FROM `gameobject` WHERE `guid` BETWEEN {PROP_DELETE[0]} AND {PROP_DELETE[1]};
 {"INSERT INTO `gameobject` (`guid`, `id`, `map`, `spawnMask`, `phaseMask`, `position_x`, `position_y`, `position_z`," + lf + "  `orientation`, `rotation0`, `rotation1`, `rotation2`, `rotation3`, `spawntimesecs`, `animprogress`, `state`) VALUES" + lf + nl.join(prop_spawns) + ";" if prop_spawns else ""}
 
 -- the stock quest givers whose spots the treats took

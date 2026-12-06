@@ -43,6 +43,19 @@ ROLES = [
       ("(Notice the empty space on the shelf where the holly used to hang.)", "Insight", 13)],
      '"...Aye. I used to hang holly there." A sigh, and a small red vial. "Here. You\'ve a kind eye for a boar."',
      '"I\'ve work to do." They turn back to the shelf.'),
+    # the Razorfen's own camps on the road (tools/rm_endgame.py INNS): before rm_inn, whose "innkeeper" would catch them
+    ("rm_camp_inn", "razorfen innkeeper",
+     (300, 4540), "Roast tubers wrapped in a leaf, and a few coins from the camp's pot.",
+     '"Sleep by the fire. The thorns keep the wind off, mostly."',
+     ['"Another one of ours, on the road in this cold. Come in - well, there\'s no \'in\'. Come close."',
+      '"Agamaggan keep you. There\'s a place by the fire and a hide to sleep on, and that\'s the whole inn."'],
+     ("Why keep a camp out here?", '"Somebody has to. Razorfen on the road need a fire they can find - and a hearth '
+                                   'to come back to when the road goes badly."'),
+     [("(Help stack the brushwood for the night.)", "Athletics", 12),
+      ("(Trade a story of the road for a share of the pot.)", "Performance", 12)],
+     'A grunt that might be a laugh. A leaf-wrapped tuber and a few coins come your way. "Eat. You\'ve a long way '
+     'north yet."',
+     '"Hm. The pot\'s for those who pull their weight." The tubers stay in the coals.'),
     ("rm_inn", "innkeeper,tavern,barkeep,beverage,cook,baker,butcher",
      (300, 4540), "Bread for the road and a few coins from the till.",
      '"Room\'s warm. Stew\'s hot. Carols are forbidden."',
@@ -108,7 +121,7 @@ AREA = ("c.`map` = 1 AND ((c.`position_x` BETWEEN -4800 AND 1200 AND c.`position
         " OR (c.`position_x` BETWEEN 1350 AND 2100 AND c.`position_y` BETWEEN -4900 AND -4050))")              # Orgrimmar
 TITLES = {}
 
-GAMES = {"inn": "dice,cards"}
+GAMES = {"inn": "dice,cards", "camp_inn": "dice,cards"}
 GIFT_POOLS = {
     "healer": [(0, 955, "A scroll of Cure Wounds, copied out in a careful hand."),
                (0, 954, "A scroll of Healing Word, the ink barely dry.")],

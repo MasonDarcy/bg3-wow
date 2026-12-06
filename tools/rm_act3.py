@@ -6,9 +6,10 @@ Far Watch toll his decree is read out to every caravan - no feasting, no gifts, 
 Kor'kron are tearing down the decorations. The Crossroads is the story's hub: what the heroes do there decides who in
 the north will stand with them, and what will be waiting in Orgrimmar.
 
-  317 The Kolkar at the Oasis   Khan Ruuk and his raiders, who want the gifts too (talk; drink contest)
+  317 The Koldkar Hot Spring    Khan Ruuk and his raiders, denned at a hot spring, who want the gifts too
+                                (talk; drink contest)
   318 The Lost Reindeer         Metzen, in a goblin shock-collar (talk; Metzen freed)
-  319 The Snapjaw Shallows      turtles in the oasis (fight)
+  319 The Snapjaw Shallows      turtles in the hot spring's warm shallows (fight)
   320 The Far Watch Toll        Taxmaster Grubjaw and the Warchief's decree (talk)
   321 The Abominable Greench    the beast eating presents off the Gold Road (talk; zone boss)
   322 The Decree Board          the herald reading the decree in the Crossroads (talk; the Crossroads rallied)
@@ -23,8 +24,8 @@ from dialogue_defs import (END, FIGHT, PEACE, SOUR, AMBUSH, EXCLAIM, LAUGH, NO, 
 from rm_defs import G, narr, say
 
 NPCS = {
-    9100031: (3397, "Khan Ruuk", "Kolkar", [9447], (0, 0, 0)),
-    9100032: (3273, "Kolkar Raider", "Kolkar", [9443], (0, 0, 0)),
+    9100031: (3397, "Khan Ruuk", "Koldkar", [9447], (0, 0, 0)),
+    9100032: (3273, "Koldkar Raider", "Koldkar", [9443], (0, 0, 0)),
     9100033: (15664, "Metzen the Reindeer", None, [15903], (0, 0, 0)),
     9100034: (3296, "Taxmaster Grubjaw", "Warchief's Winter Tithe", [4259], (0, 0, 0)),
     9100035: (3296, "Tithe Collector", None, [4260, 4601], (2182, 0, 0)),
@@ -38,13 +39,13 @@ NPCS = {
 }
 
 STATS = {
-    9100031: ("Khan Ruuk - a Kolkar raid-khan", 15, 45, 12, 17, 14, 15, 9, 12, 12, "Lance", 6, "1d10+3", "Piercing",
+    9100031: ("Khan Ruuk - a Koldkar raid-khan", 15, 45, 12, 17, 14, 15, 9, 12, 12, "Lance", 6, "1d10+3", "Piercing",
               "Short Bow", 5, "1d8+2", "Piercing", 24, 450, ""),
-    9100032: ("Kolkar Raider - a centaur raider", 14, 32, 12, 16, 13, 14, 8, 11, 9, "Spear", 5, "1d8+3", "Piercing",
+    9100032: ("Koldkar Raider - a centaur raider", 14, 32, 12, 16, 13, 14, 8, 11, 9, "Spear", 5, "1d8+3", "Piercing",
               "Short Bow", 4, "1d8+1", "Piercing", 24, 300, ""),
     9100033: ("Metzen the Reindeer - frightened, collared", 13, 30, 15, 16, 15, 14, 4, 13, 10, "Antlers", 5, "2d6+3",
               "Piercing", "", 0, "", "Piercing", 0, 300, "Cold"),
-    3461: ("Oasis Snapjaw - a great turtle", 15, 30, 7.5, 16, 8, 16, 2, 10, 5, "Snapping Bite", 5, "2d6+3", "Piercing", "",
+    3461: ("Hot Spring Snapjaw - a great turtle (tools/rm_world.py RENAMES)", 15, 30, 7.5, 16, 8, 16, 2, 10, 5, "Snapping Bite", 5, "2d6+3", "Piercing", "",
            0, "", "Piercing", 0, 200, ""),
     9100034: ("Taxmaster Grubjaw - the Warchief's tithe-man", 14, 40, 9, 15, 11, 15, 12, 11, 13, "Ledger Club", 5,
               "1d8+3", "Bludgeoning", "", 0, "", "Bludgeoning", 0, 450, ""),
@@ -73,7 +74,7 @@ STATS = {
 GOLD, CROSS = 43, 44
 ENCOUNTERS = [
     # ---- the Gold Road
-    (317, GOLD, "The Kolkar at the Oasis", 12, 30, 700, 0, "", [
+    (317, GOLD, "The Koldkar Hot Spring", 12, 30, 700, 0, "", [
         (G + 301, 9100031, -1168.1, -2040.5, 92.3, 3.30),
         (G + 302, 9100032, -1162.0, -2046.0, 92.3, 3.10),
         (G + 303, 9100032, -1174.0, -2034.0, 92.3, 3.60),
@@ -130,7 +131,7 @@ SETTINGS = {
     327: {"patience": 3, "snap": 32790, "meter": "Fuse"},
 }
 START = {
-    317: (31701, "The Kolkar camp by the oasis is struck. Hoofprints lead away west."),
+    317: (31701, "The Koldkar den at the hot spring is struck. Hoofprints lead away west through the steam."),
     318: (31801, "Hoofprints in the snow, and a broken goblin collar."),
     320: (32001, "The toll-gate stands open. The tithe-chest is gone."),
     321: (32101, "Torn wrapping paper, huge footprints, and silence."),
@@ -144,18 +145,18 @@ START = {
 
 def ruuk_hub():
     return [
-        ("(Read the Kolkar camp.)", "Survival", 13, 31702, 31703, "", ONCE),
+        ("(Read the Koldkar camp.)", "Survival", 13, 31702, 31703, "", ONCE),
         wager("Centaur drink, quillboar drink. Last one standing names the terms.", "drink", 800, 31704, 31705,
               {"once": True}),
         ("The gifts you're after went north with the Kor'kron. You want them, take it up with the Warchief.",
          "Persuasion", 16, 31706, 31707, "", need("", adv="raided", once=True)),
         ("(Stare the khan down. Quillboar don't run from horses.)", "Intimidation", 16, 31708, 31707, "", ONCE),
-        ("(Hold out the Kolkar war-horn you found in the grass.)", "", 0, 31709, 31709, "",
+        ("(Hold out the Koldkar war-horn you found in the grass.)", "", 0, 31709, 31709, "",
          need("found:kolkar_horn", once=True)),
         ("(Present the khan with a Thornfeast gift: a really excellent rock, wrapped in bark.)", "", 0, 31710, 31710,
          "Razorfen", ONCE),
         ("Attack.", "", 0, FIGHT, FIGHT, ""),
-        ("Leave the centaur to the oasis.", "", 0, END, END, ""),
+        ("Leave the centaur to their spring.", "", 0, END, END, ""),
     ]
 
 
@@ -301,42 +302,44 @@ def gantry_hub():
 
 
 DIALOGUE = {
-    # ------------------------------------------------------------------ 317 The Kolkar at the Oasis
-    31701: ("Kolkar centaur have pitched hide shelters by the oasis, and a dozen of them stamp round a fire. The biggest, "
+    # ------------------------------------------------------------------ 317 The Koldkar Hot Spring
+    # (playtest 2026-12-05: the Kolkar became the Koldkar, and the oasis a hot spring they hold as their den)
+    31701: ("Steam rolls off a hot spring in the snow, and the Koldkar have claimed it for their den: hide shelters round "
+            "the warm pool, and a dozen centaur stamping round a fire. The biggest, "
             "with a lance and a necklace of goblin teeth, trots out to meet you. / \"Pigs.\" Khan Ruuk looks down his "
             "long face. \"Little pigs who lost their tree. We hear about it all down the Gold Road.\" He grins. \"The "
             "gifts were ours. We were going to take them off the goblins. Now the orcs have them. So: you owe us.\"",
             ruuk_hub(), say()),
-    31702: ("Their packs are empty. Their horses - their own flanks - are thin. These Kolkar raided the Gold Road all "
+    31702: ("Their packs are empty. Their horses - their own flanks - are thin. These Koldkar raided the Gold Road all "
             "autumn, and the Kor'kron convoys beat them off every time. They're hungry, and angry, and looking for "
             "someone to take it out on who won't fight back.", ruuk_hub(), narr(sets="raided")),
     31703: ("Centaur, a fire, and a lot of spears.", ruuk_hub(), narr(patience=-1)),
     31704: ("Ruuk drinks like a horse - which is, after all, half of what he is - but you drink like a quillboar on "
             "Thornfeast Eve. He goes down slowly, legs first, then the rest, and lies in the snow laughing. \"Terms,\" "
-            "he says. \"Name them.\" You do: the Kolkar stay off the Gold Road until the feast. He swears it on his "
+            "he says. \"Name them.\" You do: the Koldkar stay off the Gold Road until the feast. He swears it on his "
             "lance, and tells you the tree went north on a goblin feast-engineer's convoy, by Far Watch.",
             [("A pleasure, khan.", "", 0, PEACE, PEACE, "")], say(emote=LAUGH, story="kolkar_sworn")),
     31705: ("You go down first, face in the snow. Ruuk stamps and crows. \"Pigs can't drink! Pay up, or bleed.\"",
             ruuk_hub(), say(emote=LAUGH, patience=-1)),
     31706: ("Ruuk scowls - but he looks at his thin warriors and his empty packs, and he knows who's been beating him "
             "all autumn. \"The Warchief.\" He spits. \"Fine. When you go north, little pigs, take our hate with you.\" "
-            "The Kolkar strike camp and go west, and leave the Gold Road be.",
+            "The Koldkar strike camp and go west, and leave the Gold Road be.",
             [("We'll carry it.", "", 0, PEACE, PEACE, "")], say(leaves="0", story="kolkar_sworn")),
     31707: ("\"Ha!\" The centaur level their spears.", ruuk_hub(), say(emote=RUDE, patience=-1)),
     31708: ("You don't blink. The khan's horse-half sidesteps; his warriors go quiet. \"...Brave pigs,\" Ruuk says at "
-            "last, and there's respect in it. \"Go on, then. The oasis is yours tonight.\"",
+            "last, and there's respect in it. \"Go on, then. Walk past our spring tonight. Nobody will stop you.\"",
             [("(Hold your ground until they go.)", "", 0, PEACE, PEACE, "")], say(leaves="0", story="kolkar_sworn")),
     31709: ("Ruuk's eyes go wide. The horn - curled, carved with running horses - is his father's, lost in a stampede. "
-            "He takes it in both hands and blows it, and every Kolkar at the fire answers. \"A debt,\" he says hoarsely. "
-            "\"The Kolkar pay their debts.\" He tells you all of it: the tree went north on a goblin convoy, through "
+            "He takes it in both hands and blows it, and every Koldkar at the fire answers. \"A debt,\" he says hoarsely. "
+            "\"The Koldkar pay their debts.\" He tells you all of it: the tree went north on a goblin convoy, through "
             "the Far Watch toll, behind a monster that eats anything wrapped in paper.",
             [("Go well, khan.", "", 0, PEACE, PEACE, "")], say(emote=BOW, story="kolkar_sworn")),
     31710: ("You hold out the gift with both hooves: a rock - a really good rock, round and grey, the best one in the "
             "Downs - wrapped in bark and tied with thorn twine. Khan Ruuk unwraps it. He looks at it for a long time. "
             "\"It is a rock,\" he says. \"It's a GOOD rock,\" you tell him. His warriors look at him. He looks at the "
-            "rock. And then the khan of the Kolkar laughs until he has to lean on his lance. \"Nobody,\" he says, \"has "
+            "rock. And then the khan of the Koldkar laughs until he has to lean on his lance. \"Nobody,\" he says, \"has "
             "brought me a present in twenty winters. Not even a rock.\" He puts it in his saddlebag. \"When you go "
-            "north, little pigs, take our hate for the Warchief with you.\" The Kolkar strike camp and leave the Gold "
+            "north, little pigs, take our hate for the Warchief with you.\" The Koldkar strike camp and leave the Gold "
             "Road be.", [("(Thornfeast, Khan.)", "", 0, PEACE, PEACE, "")], say(emote=LAUGH, leaves="0",
                                                                              story="kolkar_sworn")),
     31790: ("\"Enough talking to pigs!\" Ruuk's lance comes down.", [("Fight.", "", 0, FIGHT, FIGHT, "")],
@@ -631,7 +634,7 @@ OUTCOMES = {
 
 def tells(dialogue, settings):
     retell(dialogue, settings, 317, [
-        (0, "The Kolkar camp by the oasis: hide shelters, a fire, a lot of spears."),
+        (0, "The Koldkar den round the hot spring: hide shelters, steam, a fire, a lot of spears."),
         (13, "Their packs are empty and their ribs show. They've been beaten off the Gold Road all autumn, and they want "
              "someone to blame.", "raided"),
     ], fits=[("The gifts you're after went north", "raided")])
@@ -702,7 +705,7 @@ LAIR = {
          "among the goblins.", "2d8", "Piercing", "DEX", 0, 0.0, 0, 0, "if:wind_riders_free"),
         ("aid", "Metzen", "Out of the fog at a gallop comes Metzen the reindeer, antlers down and bells ringing.", "2d8",
          "Piercing", "DEX", 0, 0.0, 0, 0, "if:metzen_freed"),
-        ("aid", "Khan Ruuk's Arrows", "Kolkar arrows hiss out of the dark. The khan said he'd send his hate north with "
+        ("aid", "Khan Ruuk's Arrows", "Koldkar arrows hiss out of the dark. The khan said he'd send his hate north with "
          "you; he's sent some of it early.", "2d6", "Piercing", "DEX", 0, 0.0, 0, 0, "if:kolkar_sworn"),
         ("mend", "The Crossroads Carol", "Up the road the Crossroads are still singing. It's hard to stay frightened of "
          "fireworks while they are.", "2d4", "Bludgeoning", "DEX", 0, 0.0, 0, 0, "if:crossroads_rallied"),

@@ -137,7 +137,7 @@ Main quest stage: **carver**. Side quest: **Three Tribes at One Fire** (begins h
 
 | # | Scene | Kind | Ways through |
 |---|---|---|---|
-| 317 | The Kolkar at the Oasis | social / contest | Khan Ruuk: a drinking contest or his pride restored (`kolkar_sworn`), or fight |
+| 317 | The Koldkar Hot Spring | social / contest | Khan Ruuk: a drinking contest or his pride restored (`kolkar_sworn`), or fight |
 | 318 | The Lost Reindeer | puzzle / rescue | Metzen in a goblin shock-collar: free him gently (`metzen_freed`) or roughly (`metzen_hurt`) |
 | 319 | The Snapjaw Shallows | combat | Turtles |
 | 320 | The Far Watch Toll | social / disguise | Taxmaster Grubjaw: the decree (`decree_known`); bluff through as tithe-men (`toll_passed`) |
@@ -286,7 +286,7 @@ the most.
 | 9100020 | Ledger Pinchcoin | goblin quartermaster | Smokywood vendor |
 | 9100022 | Kor'kron Escort | enemy | Kor'kron Elite |
 | 9100023 | Kennelmaster Grizzlerump | the way out | grunt |
-| 9100031-32 | Khan Ruuk, Kolkar Raiders | Kolkar | Kolkar |
+| 9100031-32 | Khan Ruuk, Koldkar Raiders | Koldkar (denned at a hot spring) | Kolkar |
 | 9100033, 9100093 | Metzen the Reindeer | the lost reindeer | Metzen |
 | 9100034-35 | Taxmaster Grubjaw, Tithe Collectors | the Warchief's tithe | grunt |
 | 9100036 | The Abominable Greench | Gold Road boss | Greench |
@@ -319,6 +319,10 @@ the most.
 - Ziggle Sparkwhistle, at the Crossroads.
 - Grizzle Thornhide, at Razor Hill.
 - Pipkin Frostwhistle and Old Karg, at the Orgrimmar bank.
+
+**Camp innkeepers** (9102031-33, `tools/rm_endgame.py` INNS; fire and lean-to in `tools/rm_world.py` CAMPS): a
+Razorfen camp beside each Razorfen contact, where the hearthstone can be bound - Mother Mudwallow in the Downs, Burrba
+Thistlecoat west of Taurajo, Old Tallowtusk at Razor Hill. Their talk is `rm_camp_inn` (`tools/rm_townsfolk.py`).
 
 **Stock enemies used:**
 

@@ -60,7 +60,7 @@ ZONES = [
      "Tauren braves walk the palisade, and the gate is shut against quillboar. You are not ready for Camp Taurajo "
      "yet.", "Camp Taurajo is behind you. The Gold Road runs north toward the Crossroads."),
     (43, "The Gold Road", 4, "458,387,388,386,1700,1699,1704,379,384,2138",
-     "Kolkar, crocolisks and the Warchief's tithe-men work the Gold Road. It is no place for a quillboar who is not "
+     "Koldkar, crocolisks and the Warchief's tithe-men work the Gold Road. It is no place for a quillboar who is not "
      "ready for it.", "The Gold Road is safe to walk. The Crossroads' towers are close now."),
     (44, "The Crossroads", 5, "380,17,382,381,383,1703,1599,815,391,392,385",
      "The heart of the Barrens: Kor'kron on every road, harpies in the hills. You are not ready for the Crossroads "
@@ -138,7 +138,21 @@ PROPS = [
     (178426, 1930.0, -4243.5, 42.1, 1.6),
     (180798, 1914.5, -4129.0, 43.6, 0.4), (180798, 1925.0, -4129.0, 43.6, 2.8), (178431, 1919.8, -4131.0, 43.6, 1.6),
 ]
-assert len(PROPS) < 300
+assert len(PROPS) < 200
+
+# the Razorfen's camps on the road (tools/rm_endgame.py INNS: an innkeeper at each): a fire pit in front of the innkeeper and
+# a lean-to behind, stock models (tools/props.py displays, in the client patch). Templates of their own
+# (CAMP_TEMPLATES, after the scenery's); spawned after the story's props, in PROP_BASE's range (key, x, y, z, o)
+# stock creatures the campaign calls something else (playtest 2026-12-05: the Lushwater oasis is the Koldkar's hot spring)
+RENAMES = {3461: "Hot Spring Snapjaw"}
+CAMP_TEMPLATES = {"fire": (12100, "Camp Fire", 1.3), "leanto": (12074, "", 1.0)}      # key -> (display, name, size)
+CAMP_ENTRY = 9106100
+CAMPS = [
+    ("fire", -4626.0, -2269.0, 83.9, 0.0), ("leanto", -4631.7, -2270.0, 83.9, 0.17),          # the Downs
+    ("fire", -2626.5, -1926.9, 97.8, 0.0), ("leanto", -2630.6, -1931.0, 98.0, 0.79),          # by Camp Taurajo
+    ("fire", 89.9, -4559.3, 54.6, 0.0), ("leanto", 84.8, -4562.2, 54.7, 0.52),                # by Razor Hill
+]
+assert len(CAMPS) < 100
 
 
 # ---------------------------------------------------------------------------- the snow scenery (not story: decoration)
@@ -218,6 +232,12 @@ def strip_sql(custom_guid):
     props = ",\n".join(f"({PROP_BASE + i}, {e}, {MAP}, 1, 1, {x}, {y}, {z}, {o}, 0, 0, {math.sin(o / 2):.5f}, "
                        f"{math.cos(o / 2):.5f}, 300, 100, 1)"
                        for i, (e, x, y, z, o) in enumerate(PROPS, 1))
+    keys = list(CAMP_TEMPLATES)
+    props += "".join(f",\n({PROP_BASE + 200 + i}, {CAMP_ENTRY + 1 + keys.index(k)}, {MAP}, 1, 1, {x}, {y}, {z}, {o}, 0, 0, "
+                     f"{math.sin(o / 2):.5f}, {math.cos(o / 2):.5f}, 300, 100, 1)" for i, (k, x, y, z, o) in enumerate(CAMPS, 1))
+    camp_tmpl = ",\n".join(f"({CAMP_ENTRY + 1 + i}, 5, {d}, '{n}', {sz})" for i, (d, n, sz) in enumerate(CAMP_TEMPLATES.values()))
+    camp_addon = ",\n".join(f"({CAMP_ENTRY + 1 + i}, 0, {GO_FLAG_NOT_SELECTABLE})" for i in range(len(CAMP_TEMPLATES)))
+    renames = "\n".join(f"UPDATE `creature_template` SET `name` = '{n}' WHERE `entry` = {e};" for e, n in RENAMES.items())
     _m, _zone, sx, sy, sz, so = START
     pairs = ", ".join(f"({r}, {c})" for r, c in HORDE_PAIRS)
     starts = ",\n".join(f"({r}, {c}, {_m}, {_zone}, {sx}, {sy}, {sz}, {so})" for r, c in HORDE_PAIRS)
@@ -243,7 +263,16 @@ DELETE e FROM `game_event_gameobject` e
  WHERE e.`eventEntry` = {WINTER_VEIL_EVENT} AND g.`map` = {MAP} AND g.`id` <> {HOLLY_PRESERVER}
    AND g.`position_x` BETWEEN {cx1} AND {cx2} AND g.`position_y` BETWEEN {cy1} AND {cy2};
 DELETE FROM `gameobject` WHERE `id` = {HOLLY_PRESERVER};
--- the story's Winter Veil props
+-- stock creatures renamed for the story (RENAMES)
+{renames}
+-- the Razorfen camps' fires and lean-tos (CAMPS)
+DELETE FROM `gameobject_template` WHERE `entry` BETWEEN {CAMP_ENTRY + 1} AND {CAMP_ENTRY + 19};
+DELETE FROM `gameobject_template_addon` WHERE `entry` BETWEEN {CAMP_ENTRY + 1} AND {CAMP_ENTRY + 19};
+INSERT INTO `gameobject_template` (`entry`, `type`, `displayId`, `name`, `size`) VALUES
+{camp_tmpl};
+INSERT INTO `gameobject_template_addon` (`entry`, `faction`, `flags`) VALUES
+{camp_addon};
+-- the story's Winter Veil props, and the camps'
 DELETE FROM `gameobject` WHERE `guid` BETWEEN {PROP_BASE + 1} AND {PROP_BASE + 299};
 INSERT INTO `gameobject` (`guid`, `id`, `map`, `spawnMask`, `phaseMask`, `position_x`, `position_y`, `position_z`,
   `orientation`, `rotation0`, `rotation1`, `rotation2`, `rotation3`, `spawntimesecs`, `animprogress`, `state`) VALUES

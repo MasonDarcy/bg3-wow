@@ -738,6 +738,17 @@ do
     -- "Q^zone^done^total^name|cleared^..." from the server; every encounter in the zone, ticked off once won. A list
     -- too long for one message runs on in "QC^name|cleared^..." (OnMessage sends those here too: kind is "Q")
     function RenderQuest(parts)
+        if parts[1] == "QB" then
+            -- a note under the list: an earlier zone left unfinished, or "you're outside it" (DndProgress.cpp PushProgress)
+            local n = (Q.n or 0) + 1
+            local r = Row(n)
+            r.icon:SetTexture("Interface\\GossipFrame\\AvailableQuestIcon")
+            r.text:SetText(table.concat(parts, "^", 2))
+            r.bg:SetVertexColor(0.55, 0.3, 0.1, 0.22)
+            Q.n = n
+            quest:ApplyFold()
+            return
+        end
         local first, n, all = 5, Q.enc or 0, Q.all
         if parts[1] == "QC" then
             first = 2
@@ -790,8 +801,42 @@ local orderTitle = order:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 orderTitle:SetPoint("TOP", order, "BOTTOM", 0, -2)
 local slotByGuid = {}
 -- until a creature has been targeted or moused over (when its real portrait loads), guess an icon from its name
+-- (first match wins: the quillboar before "Boar". The Barrens' foes, playtest 2026-12-05: Wow.exe shows real portraits
+-- only for the target, the mouseover and four "boss" units, and the new client for the target alone - the rest is this)
 local NAME_ICONS = {
+    { "Razormane", "Interface\\Icons\\INV_Misc_Head_Quillboar_01" },
+    { "Bristleback", "Interface\\Icons\\INV_Misc_Head_Quillboar_01" },
+    { "Razorfen", "Interface\\Icons\\INV_Misc_Head_Quillboar_01" },
+    { "Quillboar", "Interface\\Icons\\INV_Misc_Head_Quillboar_01" },
     { "Boar", "Interface\\Icons\\Ability_Hunter_Pet_Boar" },
+    { "Hyena", "Interface\\Icons\\Ability_Hunter_Pet_Hyena" },
+    { "Raptor", "Interface\\Icons\\Ability_Hunter_Pet_Raptor" },
+    { "Scorpid", "Interface\\Icons\\Ability_Hunter_Pet_Scorpid" },
+    { "Kodo", "Interface\\Icons\\Ability_Mount_Kodo_01" },
+    { "strider", "Interface\\Icons\\Ability_Hunter_Pet_TallStrider" },
+    { "Turtle", "Interface\\Icons\\Ability_Hunter_Pet_Turtle" },
+    { "Snapjaw", "Interface\\Icons\\Ability_Hunter_Pet_Turtle" },
+    { "Crocolisk", "Interface\\Icons\\Ability_Hunter_Pet_Crocolisk" },
+    { "Lion", "Interface\\Icons\\Ability_Hunter_Pet_Cat" },
+    { "Spider", "Interface\\Icons\\Ability_Hunter_Pet_Spider" },
+    { "Bear", "Interface\\Icons\\Ability_Hunter_Pet_Bear" },
+    { "Vulture", "Interface\\Icons\\Ability_Hunter_Pet_Vulture" },
+    { "Harpy", "Interface\\Icons\\INV_Misc_MonsterClaw_04" },
+    { "Witchwing", "Interface\\Icons\\INV_Misc_MonsterClaw_04" },
+    { "Centaur", "Interface\\Icons\\INV_Misc_Head_Centaur_01" },
+    { "Kolkar", "Interface\\Icons\\INV_Misc_Head_Centaur_01" },
+    { "Koldkar", "Interface\\Icons\\INV_Misc_Head_Centaur_01" },
+    { "Kor'kron", "Interface\\Icons\\INV_Misc_Head_Orc_01" },
+    { "Grunt", "Interface\\Icons\\INV_Misc_Head_Orc_01" },
+    { "Burning Blade", "Interface\\Icons\\INV_Misc_Head_Orc_01" },
+    { "Orc", "Interface\\Icons\\INV_Misc_Head_Orc_01" },
+    { "Darkspear", "Interface\\Icons\\INV_Misc_Head_Troll_01" },
+    { "Troll", "Interface\\Icons\\INV_Misc_Head_Troll_01" },
+    { "Tauren", "Interface\\Icons\\INV_Misc_Head_Tauren_01" },
+    { "Marine", "Interface\\Icons\\INV_Misc_Head_Human_01" },
+    { "Gnoll", "Interface\\Icons\\INV_Misc_Head_Gnoll_01" },
+    { "Kobold", "Interface\\Icons\\INV_Misc_Head_Kobold_01" },
+    { "Murloc", "Interface\\Icons\\INV_Misc_Head_Murloc_01" },
     { "Wolf", "Interface\\Icons\\Ability_Hunter_Pet_Wolf" },
     { "Trogg", "Interface\\Icons\\Spell_Nature_EarthElemental_Totem" },
     { "Frostmane", "Interface\\Icons\\INV_Misc_Head_Troll_01" },
@@ -808,7 +853,13 @@ local function NameIcon(name)
 end
 local FALLBACK = {
     [1] = "Interface\\Icons\\Ability_Hunter_Pet_Wolf",       -- beast
+    [2] = "Interface\\Icons\\INV_Misc_Head_Dragon_01",       -- dragonkin
+    [3] = "Interface\\Icons\\Spell_Shadow_SummonImp",        -- demon
+    [4] = "Interface\\Icons\\Spell_Frost_SummonWaterElemental", -- elemental
+    [6] = "Interface\\Icons\\Spell_Shadow_RaiseDead",        -- undead
     [7] = "Interface\\Icons\\Ability_Warrior_Charge",        -- humanoid
+    [8] = "Interface\\Icons\\Spell_Nature_Polymorph_Cow",    -- critter
+    [9] = "Interface\\Icons\\INV_Gizmo_02",                  -- mechanical
 }
 local TOKENS = { "player", "target", "mouseover", "targettarget", "focus", "party1", "party2", "party3", "party4",
     "boss1", "boss2", "boss3", "boss4" }
