@@ -65,6 +65,18 @@ EXACT = {
 }
 KEEP = ("underwater", "black.blp", "cobrapillar")       # under the water, the void, carved stone: as they are
 
+# Orgrimmar's streets and cliffs aren't terrain: the city is one WMO (World\wmo\Kalimdor\Ogrimmar\Ogrimmar.wmo) with the
+# real ground metres under its floor, so the chunk swap never reaches them (playtest 2026-12-05: "Orgrimmar is not
+# snow-covered"). Its outdoor ground, roads and canyon rock are these five textures: the patch carries Winterspring's
+# under their names (a patch file wins over the stock one). Buildings, interiors and rugs keep their own.
+WMO_SNOW = {
+    "DUNGEONS\\TEXTURES\\FLOOR\\MM_OGRMR_GROUND_01.BLP": SNOW,
+    "DUNGEONS\\TEXTURES\\FLOOR\\MM_OGRMR_ROAD_01.BLP": TRODDEN,
+    "DUNGEONS\\TEXTURES\\TRIM\\MM_OGRMR_ROAD_TRIM_01.BLP": TRODDEN,
+    "DUNGEONS\\TEXTURES\\ROCK\\MM_OGRMR_ROCK_01.BLP": SNOWROCK,
+    "DUNGEONS\\TEXTURES\\ROCK\\MM_OGRMR_ROCK_02.BLP": SNOWROCK,
+}
+
 
 def snow_for(name):
     if name in EXACT:
@@ -178,6 +190,12 @@ def main():
     dbc_local.parent.mkdir(parents=True, exist_ok=True)
     light.write(dbc_local)
     files.append((dbc_local, "DBFilesClient\\Light.dbc"))
+    if everything:
+        for target, source in WMO_SNOW.items():
+            local = WORK / "wmo" / target.replace("\\", "/")
+            local.parent.mkdir(parents=True, exist_ok=True)
+            local.write_bytes(chain.read(source))
+            files.append((local, target))
     chain.close()
 
     mpq.write_mpq(OUT, files)

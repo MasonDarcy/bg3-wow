@@ -335,10 +335,18 @@ def coldridge_sql():
             assert len(text) <= 400, f"encounter {eid}: a tell of at most 400 characters"
             tell_rows.append(f"({eid}, {dc}, '{q(text)}', '{clues}')")
     npc_sql = []
+    # who only ever fights - in encounters with no conversation and no other opening line (story.py STARTS) - is a
+    # monster from the start (faction 14, nothing to say): friendly, a fight-only group could never be pulled
+    # (playtest 2026-12-05: the Snowfall Sentries stood friendly with no dialogue; the Kor'kron Escort and Searer Krazz
+    # had the same flaw). Everyone else spawns friendly and talks until the fight (StartEncounter turns them).
+    import story
+    talks = {sp[1] for e in ENCOUNTERS if e[6] or e[0] in story.STARTS for sp in e[-1]}
+    fights = {sp[1] for e in ENCOUNTERS for sp in e[-1]} - talks
     for entry, (src, name, sub, displays, (w1, w2, w3)) in NPCS.items():
         subname = "NULL" if sub is None else f"'{q(sub)}'"
+        faction, npcflag = (14, 0) if entry in fights else (35, 1)
         npc_sql.append(f"""CREATE TEMPORARY TABLE `dnd_tmp_ct` SELECT * FROM `creature_template` WHERE `entry` = {src};
-UPDATE `dnd_tmp_ct` SET `entry` = {entry}, `name` = '{q(name)}', `subname` = {subname}, `faction` = 35, `npcflag` = 1,
+UPDATE `dnd_tmp_ct` SET `entry` = {entry}, `name` = '{q(name)}', `subname` = {subname}, `faction` = {faction}, `npcflag` = {npcflag},
   `gossip_menu_id` = 0, `minlevel` = 1, `maxlevel` = 1, `AIName` = '', `ScriptName` = 'npc_dnd_combatant', `RegenHealth` = 0,
   `MovementType` = 0, `lootid` = 0, `mingold` = 0, `maxgold` = 0;
 INSERT INTO `creature_template` SELECT * FROM `dnd_tmp_ct`;
